@@ -44,7 +44,7 @@ export interface LevelSpec {
  */
 export const LEVELS: readonly LevelSpec[] = [
   { level: 1, strikes: false, drift: false, boss: false, speed: 1 / 7.5, spawn: 1.9, cap: 3 },
-  { level: 2, strikes: false, drift: false, boss: false, speed: 1 / 7.5, spawn: 1.9, cap: 3 },
+  { level: 2, strikes: true, drift: false, boss: false, speed: 1 / 7.5, spawn: 1.9, cap: 3 },
   { level: 3, strikes: true, drift: false, boss: false, speed: 1 / 6, spawn: 1.4, cap: 4 },
   { level: 4, strikes: true, drift: false, boss: false, speed: 1 / 5, spawn: 1.1, cap: 4 },
   { level: 5, strikes: true, drift: true, boss: false, speed: 1 / 4.25, spawn: 1.1, cap: 4 },
@@ -75,6 +75,8 @@ export interface Balloon {
   lane: number
   /** Lane center this balloon stays near. */
   home: number
+  /** Stays in the middle of the field so a target is always on screen. */
+  anchor: boolean
 }
 
 const LANE_CLEAR = 0.36
@@ -245,7 +247,10 @@ function pairFor(
 }
 
 function laneBlocked(balloons: readonly Balloon[], lane: number): boolean {
-  return balloons.some((balloon) => balloon.alive && !balloon.boss && balloon.lane === lane && balloon.y > 1.2 - LANE_CLEAR)
+  return balloons.some(
+    (balloon) =>
+      balloon.alive && !balloon.boss && balloon.lane === lane && (balloon.anchor || balloon.y > 1.2 - LANE_CLEAR),
+  )
 }
 
 function centersFor(state: RoundState): number[] {
@@ -290,6 +295,7 @@ function makeBalloon(state: RoundState, id: number, rng: () => number, spec: Lev
     hold: 0,
     lane,
     home: center,
+    anchor: false,
   }
 }
 
@@ -312,11 +318,17 @@ function makeBoss(state: RoundState): Balloon {
     hold: 0,
     lane: 1,
     home: 0.5,
+    anchor: false,
   }
 }
 
 function move(balloon: Balloon, dt: number): Balloon {
   const hold = Math.max(0, (balloon.hold || 0) - dt)
+  if (balloon.anchor) {
+    const phase = balloon.phase + dt
+    const home = balloon.home ?? 0.5
+    return { ...balloon, hold: 0, phase, x: home + Math.sin(phase * 0.7) * 0.012, y: 0.54 + Math.sin(phase * 1.2) * 0.045 }
+  }
   if (balloon.boss) {
     const phase = balloon.phase + dt
     return {
@@ -338,6 +350,38 @@ function move(balloon: Balloon, dt: number): Balloon {
     y: balloon.y - balloon.speed * dt,
     phase: balloon.phase + dt,
   }
+}
+
+/** A matching balloon parked in the middle, so the target never leaves the screen. */
+export function ensureAnchor(state: RoundState): RoundState {
+  if (state.won || state.retry || state.boss) return state
+  if (state.balloons.some((balloon) => balloon.anchor && balloon.alive && matches(balloon, state.target))) return state
+  const centers = laneCenters(state.laneCount || 3)
+  const lane = Math.floor(centers.length / 2)
+  const home = centers[lane] ?? 0.5
+  const id = state.nextId
+  const pair = pairFor(state.target, true, () => 0.5, id)
+  const anchor: Balloon = {
+    id,
+    color: pair.color,
+    shape: pair.shape,
+    treat: 'none',
+    boss: false,
+    taps: 0,
+    x: home,
+    y: 0.54,
+    vx: 0,
+    speed: 0,
+    sway: 0,
+    phase: 0,
+    scale: 1,
+    alive: true,
+    hold: 0,
+    lane,
+    home,
+    anchor: true,
+  }
+  return { ...state, balloons: [...state.balloons, anchor], nextId: id + 1, sinceMatch: 0 }
 }
 
 export function tick(state: RoundState, dt: number, rng: () => number, laneCount = state.laneCount || 3): RoundState {

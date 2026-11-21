@@ -35,6 +35,7 @@ function balloon(partial: Partial<Balloon> & Pick<Balloon, 'id'>): Balloon {
     hold: 0,
     lane: 0,
     home: 0.5,
+    anchor: false,
     ...partial,
   }
 }
@@ -81,14 +82,18 @@ describe('monkey levels', () => {
     expect(starsFor(state)).toBe(3)
   })
 
-  it('treats a wrong color as a gentle no before strikes begin', () => {
-    const state = withBalloon(createRound(2, () => 0), balloon({ id: 1, color: 'blue' }))
+  it('counts every wrong tap on the same balloon and restarts on the third', () => {
+    let state = withBalloon(createRound(2, () => 0), balloon({ id: 1, color: 'blue' }))
     expect(state.target.color).toBe('red')
-    const wrong = popBalloon(state, 1)
-    expect(wrong.result).toMatchObject({ type: 'wrong', gentle: true, strikes: 0, retry: false })
-    expect(wrong.state.popped).toBe(0)
-    expect(wrong.state.won).toBe(false)
-    expect(starsFor({ ...wrong.state, strikes: 2 })).toBe(3)
+    for (let tap = 1; tap <= 3; tap++) {
+      const wrong = popBalloon(state, 1)
+      expect(wrong.result).toMatchObject({ type: 'wrong', gentle: false, strikes: tap, retry: tap === 3 })
+      expect(wrong.state.popped).toBe(0)
+      expect(wrong.state.balloons.some((item) => item.id === 1)).toBe(true)
+      state = wrong.state
+    }
+    expect(state.retry).toBe(true)
+    expect(starsFor(createRound(1, () => 0))).toBe(3)
   })
 
   it('spends a strike on a wrong shape and replays after three', () => {

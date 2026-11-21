@@ -620,8 +620,16 @@ button:focus-visible, .sun:focus-visible {
   100% { transform: scale(1); }
 }
 .field { position: relative; z-index: 5; min-height: 0; overflow: hidden; pointer-events: none; }
+.field::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 248, 232, 0.55);
+  z-index: 1;
+  pointer-events: none;
+}
 .perch {
-  height: clamp(64px, 13vh, 140px);
+  height: clamp(96px, 20vmin, 240px);
   display: flex;
   align-items: flex-end;
   padding: 0 12px 4px;
@@ -739,7 +747,7 @@ button:focus-visible, .sun:focus-visible {
   background: #c4843a;
   transform: translateX(-50%);
 }
-.balloon svg { width: 46%; height: 46%; position: relative; z-index: 1; }
+.balloon svg { width: 78%; height: 88%; position: relative; z-index: 1; filter: drop-shadow(0 8px 0 rgba(40, 24, 12, 0.28)); }
 .monkey-top {
   position: relative;
   z-index: 6;
@@ -758,14 +766,38 @@ button:focus-visible, .sun:focus-visible {
   align-items: center;
   gap: 10px;
 }
-.target-badge {
-  width: clamp(120px, 16vmin, 188px);
-  min-width: 120px;
-  height: clamp(120px, 16vmin, 188px);
-  min-height: 120px;
+.badge-stack {
   justify-self: center;
-  filter: drop-shadow(0 8px 0 rgba(80, 40, 20, 0.12));
-  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.target-badge {
+  width: clamp(110px, 14vmin, 240px);
+  min-width: 110px;
+  height: clamp(110px, 14vmin, 240px);
+  min-height: 110px;
+  background: #fffaf2;
+  border-radius: 28px;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 8px 0 rgba(80, 40, 20, 0.12);
+  animation: badge-pulse 2.4s ease-in-out infinite;
+}
+@keyframes badge-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.05); }
+}
+.lives { display: flex; gap: 8px; min-height: 48px; align-items: center; }
+.life { width: 46px; height: 46px; display: block; }
+.life svg { width: 100%; height: 100%; }
+.life.gone { opacity: 0.25; filter: grayscale(1); transform: scale(0.8); }
+.life.breaking { animation: life-pop 0.45s ease; }
+@keyframes life-pop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.35) rotate(-8deg); }
+  100% { transform: scale(0.7); opacity: 0.3; }
 }
 .target-badge.remind { animation: badge-remind 0.7s ease-in-out infinite; }
 @keyframes badge-remind {
@@ -808,6 +840,13 @@ button:focus-visible, .sun:focus-visible {
   z-index: 3;
 }
 .balloon.wobble .nope { animation: nope-flash 0.42s ease forwards; }
+.demo-hold .nope { animation: nope-demo 1.2s ease forwards; }
+@keyframes nope-demo {
+  0% { opacity: 0; transform: scale(0.6); }
+  12% { opacity: 1; transform: scale(1); }
+  78% { opacity: 1; }
+  100% { opacity: 0; }
+}
 @keyframes nope-flash {
   0% { opacity: 0; transform: scale(0.5); }
   16%, 78% { opacity: 1; transform: scale(1); }
@@ -951,7 +990,7 @@ button:focus-visible, .sun:focus-visible {
 }
 .balloon { background: transparent; border-width: 0; box-shadow: none; touch-action: manipulation; pointer-events: auto; }
 .balloon::after { content: ""; position: absolute; inset: 0; }
-.balloon svg { width: 83.333%; height: 83.333%; filter: drop-shadow(0 8px 0 rgba(80, 40, 20, 0.12)); }
+.balloon svg { width: 86%; height: 92%; filter: drop-shadow(0 7px 0 rgba(40, 24, 12, 0.35)) drop-shadow(0 12px 10px rgba(20, 30, 10, 0.28)); }
 .balloon .string { z-index: 2; }
 .treat-gold svg { filter: drop-shadow(0 0 6px #fff6b0); }
 .sparkles {
@@ -1065,6 +1104,13 @@ button:focus-visible, .sun:focus-visible {
   background: radial-gradient(circle at 50% 32%, #ffe08a, #ffb703 58%, #f0943a);
   box-shadow: 0 10px 0 #d07a22;
 }
+.celebrate .replay,
+.celebrate .home { width: 84px; height: 84px; }
+.theme-balloon {
+  width: clamp(120px, 18vmin, 210px);
+  height: clamp(120px, 18vmin, 210px);
+}
+.theme-balloon svg { width: 100%; height: 100%; filter: drop-shadow(0 8px 0 rgba(40, 24, 12, 0.2)); }
 
 .celebrate {
   position: absolute;
@@ -1183,18 +1229,19 @@ input[type="range"]::-webkit-slider-thumb {
 .reset-hold .hold-ring circle { stroke: #f0943a; }
 
 @media (max-height: 460px) {
-  .target-badge { width: 120px; height: 120px; min-width: 120px; min-height: 120px; }
   .monkey-top { padding: 2px 8px 0; gap: 6px; }
   .basket { padding-top: 12px; }
   .basket-handle { height: 14px; border-width: 6px; }
-  .perch { height: 52px; }
   .pip { width: 28px; height: 28px; }
   .monkey-top .meter { min-height: 46px; border-width: 5px; padding: 4px 8px 2px; }
+  .life { width: 36px; height: 36px; }
   .open-map { width: 88px; height: 88px; }
 }
 
 @media (max-width: 520px) {
-  .monkey-top { gap: 6px; padding: 6px 8px; }
+  .monkey-top { gap: 6px; padding: 6px 8px; align-items: center; }
+  .life { width: 34px; height: 34px; }
+  .badge-stack { z-index: 2; }
   .pip { width: 30px; height: 30px; }
   .monkey-top .meter { min-width: 0; padding: 6px 6px 4px; }
   .open-map { width: 88px; height: 88px; }

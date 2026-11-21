@@ -9,8 +9,12 @@ export interface WinDetail {
   stars?: number
   /** Show a Next button that returns to the game. */
   next?: boolean
-  /** Short theme spoken between levels, such as "Colors!". */
+  /** Short theme for the level that is about to start, such as "Shapes!". */
   theme?: string
+  /** Markup for that next level's target balloon. */
+  previewHtml?: string
+  /** CSS color for the preview balloon. */
+  previewColor?: string
 }
 
 export interface GameApi {

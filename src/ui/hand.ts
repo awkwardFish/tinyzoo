@@ -35,6 +35,11 @@ export class Hand {
       lost?.()
       return
     }
+    if (target.classList.contains('balloon') && (target.dataset.match !== 'yes' || (target as HTMLElement).hidden)) {
+      this.el.classList.remove('on')
+      this.raf = requestAnimationFrame(this.track)
+      return
+    }
     const face = target.querySelector('svg')
     const rect = (face ?? target).getBoundingClientRect()
     const fully =

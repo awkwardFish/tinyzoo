@@ -72,6 +72,9 @@ export function mountPlay(screen: HTMLElement, ctx: AppContext, animal: AnimalId
     live.setAttribute('aria-hidden', 'true')
     const earned = Math.min(3, Math.max(1, detail?.stars ?? 3))
     const theme = detail?.theme ?? ''
+    const preview = detail?.previewHtml
+      ? `<div class="theme-balloon" style="color:${detail.previewColor ?? ''}">${detail.previewHtml}</div>`
+      : ''
     const stars = [0, 1, 2]
       .map((index) => `<span class="pop-star${index < earned ? '' : ' dim'}">${iconStar}</span>`)
       .join('')
@@ -80,6 +83,7 @@ export function mountPlay(screen: HTMLElement, ctx: AppContext, animal: AnimalId
     overlay.innerHTML = `
       <div class="cele-stars" aria-hidden="true">${stars}</div>
       ${theme ? `<p class="theme-line">${theme}</p>` : ''}
+      ${preview}
       <img class="buddy cheer cele-buddy" alt="" src="${CHARACTER_SRC[animal]}" />
       <div class="sticker"><img alt="" src="${CHARACTER_SRC[animal]}" /></div>
       <div class="cele-actions">
@@ -97,13 +101,9 @@ export function mountPlay(screen: HTMLElement, ctx: AppContext, animal: AnimalId
       overlay.remove()
       stage.style.visibility = 'visible'
     }
-    let auto = 0
-    const opened = performance.now()
-    const ripe = () => performance.now() - opened >= 2500
     const go = () => {
       if (advancing) return
       advancing = true
-      window.clearTimeout(auto)
       ctx.audio.play('ui')
       closeCelebration()
       const shield = document.createElement('div')
@@ -118,13 +118,11 @@ export function mountPlay(screen: HTMLElement, ctx: AppContext, animal: AnimalId
     next?.addEventListener('click', (event) => {
       event.preventDefault()
       event.stopPropagation()
-      if (performance.now() - opened < 2500) return
       go()
     })
     replay.addEventListener('click', (event) => {
       event.preventDefault()
       event.stopPropagation()
-      window.clearTimeout(auto)
       if (advancing) return
       advancing = true
       ctx.audio.play('ui')
@@ -134,22 +132,9 @@ export function mountPlay(screen: HTMLElement, ctx: AppContext, animal: AnimalId
       advancing = false
     })
     home.addEventListener('click', () => {
-      window.clearTimeout(auto)
       ctx.audio.play('ui')
       ctx.go({ name: 'hub' })
     })
-    overlay.addEventListener('pointerdown', (event) => {
-      if (!ripe()) return
-      if ((event.target as Element | null)?.closest('.home, .replay, .next')) return
-      event.preventDefault()
-      go()
-    })
-    next?.addEventListener('pointerdown', (event) => {
-      if (ripe()) return
-      event.stopPropagation()
-      event.preventDefault()
-    })
-    auto = window.setTimeout(go, 4800)
     screen.append(overlay)
   }
 

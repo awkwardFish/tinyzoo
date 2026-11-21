@@ -75,24 +75,65 @@ async function tapAt(page: Page, locator: Locator, kind: 'touch' | 'mouse'): Pro
   return true
 }
 
+async function targetVisible(page: Page): Promise<boolean> {
+  return page.evaluate(() => {
+    const field = document.querySelector('.field')?.getBoundingClientRect()
+    if (!field || field.height < 40) return false
+    return [...document.querySelectorAll<HTMLElement>('.balloon:not([hidden])')].some((node) => {
+      if (node.dataset.match !== 'yes') return false
+      const rect = node.getBoundingClientRect()
+      return (
+        rect.width > 40 &&
+        rect.top >= field.top - 2 &&
+        rect.bottom <= field.bottom + 2 &&
+        rect.left >= field.left - 2 &&
+        rect.right <= field.right + 2
+      )
+    })
+  })
+}
+
 async function idle(page: Page, level: number) {
   await expect(page.locator('.monkey-game')).toHaveAttribute('data-level', String(level))
+  await page.locator('.level-intro').waitFor({ state: 'visible', timeout: 8_000 })
+  await page.locator('.level-intro').waitFor({ state: 'hidden', timeout: 8_000 })
   const before = await monkey(page)
   let sawMatchHint = false
   let sawBadHint = false
   const idleSeconds = Number(process.env.TINYZOO_IDLE ?? 60)
-  for (let second = 1; second <= idleSeconds; second++) {
-    await page.waitForTimeout(1000)
-    await expect(page.locator('.celebrate')).toHaveCount(0)
-    await expect(page.locator('.meter')).toHaveAttribute('data-filled', '0')
-    if (second === 3 && level >= 3) {
-      expect(await page.locator('.balloon[data-hint="yes"]').count()).toBe(0)
+  const started = Date.now()
+  let marked = 0
+  while (Date.now() - started < idleSeconds * 1000) {
+    await page.waitForTimeout(250)
+    const elapsed = Date.now() - started
+    if (elapsed >= 1_500) {
+      expect(await targetVisible(page)).toBe(true)
+      if ((await page.locator('.hand.on').count()) > 0) {
+        const onTarget = await page.evaluate(() => {
+          const hand = document.querySelector('.hand.on')
+          if (!hand) return false
+          const rect = hand.getBoundingClientRect()
+          const hit = document.elementFromPoint(rect.left + 38, rect.top + 14)
+          const balloon = hit?.closest('.balloon')
+          return Boolean(balloon && (balloon as HTMLElement).dataset.match === 'yes' && !(balloon as HTMLElement).hidden)
+        })
+        expect(onTarget).toBe(true)
+      }
     }
-    const hints = page.locator('.balloon[data-hint="yes"]')
-    const count = await hints.count()
-    for (let i = 0; i < count; i++) {
-      if ((await hints.nth(i).getAttribute('data-match')) === 'yes') sawMatchHint = true
-      else sawBadHint = true
+    const second = Math.floor(elapsed / 1000)
+    if (second > marked) {
+      marked = second
+      await expect(page.locator('.celebrate')).toHaveCount(0)
+      await expect(page.locator('.meter')).toHaveAttribute('data-filled', '0')
+      if (second === 3 && level >= 3) {
+        expect(await page.locator('.balloon[data-hint="yes"]').count()).toBe(0)
+      }
+      const hints = page.locator('.balloon[data-hint="yes"]')
+      const count = await hints.count()
+      for (let i = 0; i < count; i++) {
+        if ((await hints.nth(i).getAttribute('data-match')) === 'yes') sawMatchHint = true
+        else sawBadHint = true
+      }
     }
   }
   expect(sawBadHint).toBe(false)
@@ -102,8 +143,43 @@ async function idle(page: Page, level: number) {
   expect(await bodyText(page)).not.toContain('Hooray')
 }
 
-async function wrongTap(page: Page, kind: 'touch' | 'mouse', expectBanana: boolean) {
-  const bananas = await page.locator('.strike-banana').count()
+async function sameBalloonRestart(page: Page) {
+  const badge = page.locator('.target-badge')
+  const rule = await badge.getAttribute('data-rule')
+  const color = await badge.getAttribute('data-color')
+  const shape = await badge.getAttribute('data-shape')
+  const started = Date.now()
+  let id: string | null = null
+  while (!id && Date.now() - started < 8_000) {
+    id = await page.evaluate(() => {
+      const node = [...document.querySelectorAll<HTMLElement>('.balloon:not([hidden])')].find((item) => {
+        if (item.dataset.match !== 'no') return false
+        const rect = item.getBoundingClientRect()
+        return rect.width > 40 && rect.top > 40 && rect.bottom < window.innerHeight - 40
+      })
+      return node?.dataset.id ?? null
+    })
+    if (!id) await page.waitForTimeout(150)
+  }
+  if (!id) throw new Error('no decoy to tap three times')
+  for (let tap = 0; tap < 3; tap++) {
+    const balloon = page.locator(`.balloon[data-id="${id}"]`)
+    const box = await balloon.boundingBox()
+    if (!box) throw new Error('decoy left before the third tap')
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+    await expect(balloon).toHaveClass(/wobble/, { timeout: 600 })
+    await page.waitForTimeout(350)
+  }
+  await expect(page.locator('.level-intro')).toBeVisible({ timeout: 4_000 })
+  await expect(badge).toHaveAttribute('data-rule', rule ?? '')
+  await expect(badge).toHaveAttribute('data-color', color ?? '')
+  await expect(badge).toHaveAttribute('data-shape', shape ?? '')
+  await expect(page.locator('.life.on')).toHaveCount(3)
+  await expect(page.locator('.meter')).toHaveAttribute('data-filled', '0')
+}
+
+async function wrongTap(page: Page, kind: 'touch' | 'mouse', expectLife: boolean) {
+  const hearts = await page.locator('.life.on').count()
   const started = Date.now()
   let id: string | null = null
   while (!id && Date.now() - started < 12_000) {
@@ -143,16 +219,13 @@ async function wrongTap(page: Page, kind: 'touch' | 'mouse', expectBanana: boole
   }
   if (!id) throw new Error('no clear decoy to tap')
   await expect(page.locator('.meter')).toHaveAttribute('data-filled', '0')
-  if (expectBanana) {
-    await expect(page.locator('.banana-fall')).toBeVisible()
-    await expect(page.locator('.strike-banana')).toHaveCount(bananas - 1)
-  } else {
-    expect(await page.locator('.strike-banana').count()).toBe(bananas)
-  }
-  await page.waitForTimeout(750)
+  if (expectLife) await expect(page.locator('.life.on')).toHaveCount(hearts - 1)
+  else expect(await page.locator('.life.on').count()).toBe(hearts)
+  await page.waitForTimeout(400)
 }
 
 async function finishLevel(page: Page) {
+  await page.locator('.level-intro').waitFor({ state: 'visible', timeout: 8_000 })
   await page.locator('.level-intro').waitFor({ state: 'hidden', timeout: 8_000 })
   let checkedFx = false
   for (let n = 0; n < 24; n++) {
@@ -202,8 +275,9 @@ async function pressNext(page: Page, from: number, rapid: boolean) {
   await expect(next).toBeVisible()
   const box = await next.boundingBox()
   if (!box || box.width < 120 || box.height < 120) throw new Error('Next is too small')
-  await page.waitForTimeout(2600)
+  await page.waitForTimeout(2200)
   await expect(card).toBeVisible()
+  await expect(page.locator('.monkey-game')).toHaveAttribute('data-level', String(from))
   await expect(page.locator('.theme-line')).toBeVisible()
   const fresh = await next.boundingBox()
   if (!fresh) throw new Error('Next has no box')
@@ -267,9 +341,11 @@ test('levels sit still, miss for real, and unlock one at a time', async ({ page 
 
     if (level === 1) {
       expect(await page.locator('.balloon[data-match="no"]').count()).toBe(0)
+    } else if (level === 2) {
+      await sameBalloonRestart(page)
     } else {
       const kind = level % 2 === 0 ? 'mouse' : 'touch'
-      await wrongTap(page, kind, level >= 3)
+      await wrongTap(page, kind, true)
       if (level >= 3) {
         const badge = page.locator('.monkey-top .target-badge')
         const rule = await badge.getAttribute('data-rule')
@@ -281,7 +357,7 @@ test('levels sit still, miss for real, and unlock one at a time', async ({ page 
         await expect(badge).toHaveAttribute('data-rule', rule ?? '')
         await expect(badge).toHaveAttribute('data-color', color ?? '')
         await expect(badge).toHaveAttribute('data-shape', shape ?? '')
-        await expect(page.locator('.strike-banana')).toHaveCount(3)
+        await expect(page.locator('.life.on')).toHaveCount(3)
         await expect(page.locator('.meter')).toHaveAttribute('data-filled', '0')
       }
     }

@@ -571,6 +571,12 @@ button:focus-visible, .sun:focus-visible {
   box-shadow: inset 0 0 0 3px #fff;
 }
 .pip.on { background: #ffd24a; }
+.pip.fill { animation: pip-fill 0.45s cubic-bezier(0.2, 1.4, 0.4, 1); }
+@keyframes pip-fill {
+  0% { transform: scale(0.2); }
+  55% { transform: scale(1.45); }
+  100% { transform: scale(1); }
+}
 .field { position: absolute; inset: 0; overflow: hidden; }
 .monkey-game .mascot-wrap {
   position: absolute;
@@ -683,45 +689,60 @@ button:focus-visible, .sun:focus-visible {
   0%, 100% { filter: brightness(1); }
   50% { filter: brightness(1.18); }
 }
-.balloon.wobble { animation: uh-uh 0.48s ease; }
+.balloon.wobble { animation: uh-uh 0.7s ease; }
 @keyframes uh-uh {
   0%, 100% { transform: translateX(0); }
-  20% { transform: translateX(-16px); }
-  45% { transform: translateX(14px); }
-  70% { transform: translateX(-8px); }
+  18% { transform: translateX(-22px); }
+  40% { transform: translateX(18px); }
+  62% { transform: translateX(-12px); }
+  82% { transform: translateX(6px); }
 }
 .balloon .nope {
   position: absolute;
-  inset: 18%;
+  inset: 12%;
   opacity: 0;
   z-index: 3;
 }
-.balloon.wobble .nope { animation: nope-flash 0.48s ease; }
+.balloon.wobble .nope { animation: nope-flash 0.7s ease; }
 @keyframes nope-flash {
-  0%, 100% { opacity: 0; transform: scale(0.6); }
-  30%, 70% { opacity: 1; transform: scale(1); }
+  0% { opacity: 0; transform: scale(0.5); }
+  16%, 78% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(0.8); }
 }
-.strike-banana.falling, .strike-banana.gone { animation: banana-drop 0.55s ease-in forwards; }
-@keyframes banana-drop {
-  to { transform: translateY(70px) rotate(28deg); opacity: 0.15; }
+.banana-fall {
+  position: absolute;
+  width: 64px;
+  height: 64px;
+  z-index: 8;
+  pointer-events: none;
+  animation: banana-fall-spin 0.6s ease-in forwards;
+}
+.banana-fall svg { width: 100%; height: 100%; }
+@keyframes banana-fall-spin {
+  0% { transform: translateY(0) rotate(0deg) scale(1); opacity: 1; }
+  100% { transform: translateY(190px) rotate(240deg) scale(0.7); opacity: 0; }
 }
 .pop-check, .plus-one { position: absolute; z-index: 9; pointer-events: none; }
-.pop-check { width: 76px; height: 76px; animation: check-pop 0.55s ease forwards; }
+.pop-check { width: 92px; height: 92px; animation: check-pop 0.9s ease forwards; }
 .pop-check svg { width: 100%; height: 100%; }
 @keyframes check-pop {
   0% { transform: scale(0.2); opacity: 0; }
-  35% { transform: scale(1.15); opacity: 1; }
-  100% { transform: scale(1); opacity: 0; }
+  16% { transform: scale(1.16); opacity: 1; }
+  72% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(0.94); opacity: 0; }
 }
 .plus-one {
-  font-size: 42px;
+  font-size: 52px;
   font-weight: 700;
   color: #178a30;
   text-shadow: 0 3px 0 #fff;
-  animation: fly-plus 0.6s ease-in forwards;
+  animation: fly-plus 1s ease forwards;
 }
 @keyframes fly-plus {
-  to { transform: translate(var(--dx), var(--dy)) scale(0.35); opacity: 0.2; }
+  0% { transform: translate(0, 0) scale(0.4); opacity: 0; }
+  14% { transform: translate(0, -36px) scale(1.25); opacity: 1; }
+  48% { transform: translate(0, -36px) scale(1.25); opacity: 1; }
+  100% { transform: translate(var(--dx), var(--dy)) scale(0.45); opacity: 0; }
 }
 .level-intro {
   position: absolute;
@@ -734,7 +755,7 @@ button:focus-visible, .sun:focus-visible {
 .intro-card { display: flex; flex-direction: column; align-items: center; gap: 18px; }
 .intro-badge { width: 180px; height: 180px; animation: pop-in 0.35s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
 .intro-badge svg { width: 100%; height: 100%; }
-.intro-balloon { width: 120px; height: 120px; position: relative; }
+.intro-balloon { width: 120px; height: 120px; position: relative; pointer-events: none; }
 .intro-balloon svg { width: 100%; height: 100%; }
 .intro-check {
   position: absolute;
@@ -764,8 +785,9 @@ button:focus-visible, .sun:focus-visible {
   top: calc(var(--safe-t) + 12px);
   right: calc(var(--safe-r) + 12px);
 }
-.balloon { background: transparent; border-color: transparent; box-shadow: none; }
-.balloon svg { width: 100%; height: 100%; filter: drop-shadow(0 8px 0 rgba(80, 40, 20, 0.12)); }
+.balloon { background: transparent; border-color: transparent; box-shadow: none; touch-action: manipulation; }
+.balloon::after { content: ""; position: absolute; inset: -16px; }
+.balloon svg { width: 68%; height: 68%; filter: drop-shadow(0 8px 0 rgba(80, 40, 20, 0.12)); }
 .balloon .string { z-index: 2; }
 .treat-gold svg { filter: drop-shadow(0 0 6px #fff6b0); }
 .sparkles {
@@ -810,7 +832,7 @@ button:focus-visible, .sun:focus-visible {
 @keyframes catch-banana {
   to { transform: translate(-20px, 180px) scale(0.6); opacity: 0.2; }
 }
-.buddy.shake { animation: head-shake 0.5s ease; }
+.buddy.shake { animation: head-shake 0.7s ease; }
 @keyframes head-shake {
   0%, 100% { transform: rotate(0); }
   30% { transform: rotate(-8deg); }
@@ -860,6 +882,11 @@ button:focus-visible, .sun:focus-visible {
   to { transform: translate(-50%, -50%) scale(1); }
 }
 .pop-star.dim { filter: grayscale(1) brightness(1.5); opacity: 0.4; }
+.input-shield, .unlock-veil { position: absolute; inset: 0; z-index: 20; }
+.unlock-veil { display: grid; place-items: center; background: rgba(255, 248, 232, 0.55); color: #ffd23a; }
+.unlock-pop { width: 168px; height: 168px; animation: pop-in 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+.unlock-pop svg { width: 100%; height: 100%; filter: drop-shadow(0 10px 0 rgba(80, 40, 20, 0.12)); }
+
 .big.next {
   width: 112px;
   height: 112px;
@@ -997,5 +1024,14 @@ input[type="range"]::-webkit-slider-thumb {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+  .balloon.wobble,
+  .balloon.wobble .nope,
+  .banana-fall,
+  .pop-check,
+  .plus-one,
+  .pip.fill,
+  .unlock-pop {
+    animation-duration: 0.7s !important;
   }
 }

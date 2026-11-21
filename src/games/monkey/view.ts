@@ -12,6 +12,7 @@ import {
   oopsLine,
   popBalloon,
   promptLine,
+  shouldHint,
   specFor,
   starsFor,
   tick,
@@ -54,7 +55,15 @@ export function createMonkeyGame(api: GameApi): RunningGame {
   let ready = false
   let retryTimer = 0
   let introTimer = 0
+  let winTimer = 0
+  let unlockTimer = 0
+  let roundToken = 0
+  let savedToken = -1
+  let advancing = false
+  let loop = 0
   let lastCorrect = 0
+  let shownFilled = 0
+  const recentTap = new Map<number, number>()
 
   const cheer = () => {
     if (!mascot) return
@@ -76,12 +85,16 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     const bossPhase = state.boss || Boolean(bossBalloon)
     const total = bossPhase ? BOSS_TAPS : state.target.goal
     const filled = bossBalloon ? bossBalloon.taps : bossPhase ? 0 : state.popped
+    meter.dataset.filled = String(filled)
+    meter.dataset.goal = String(total)
+    const justFilled = filled > shownFilled
     meter.replaceChildren()
     for (let i = 0; i < total; i++) {
       const pip = document.createElement('span')
-      pip.className = i < filled ? 'pip on' : 'pip'
+      pip.className = i < filled ? `pip on${justFilled && i === filled - 1 ? ' fill' : ''}` : 'pip'
       meter.append(pip)
     }
+    shownFilled = filled
     if (bossPhase) {
       badge.hidden = true
       badge.replaceChildren()
@@ -93,13 +106,30 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     strikesEl.hidden = !spec.strikes || bossPhase
     strikesEl.replaceChildren()
     if (spec.strikes && !bossPhase) {
-      for (let i = 0; i < MAX_STRIKES; i++) {
+      const left = MAX_STRIKES - state.strikes
+      for (let i = 0; i < left; i++) {
         const banana = document.createElement('span')
-        banana.className = i < state.strikes ? 'strike-banana falling' : 'strike-banana'
+        banana.className = 'strike-banana'
         banana.innerHTML = iconBanana()
         strikesEl.append(banana)
       }
     }
+  }
+
+  const dropBanana = () => {
+    if (!field || !strikesEl) return
+    const row = Array.from(strikesEl.querySelectorAll<HTMLElement>('.strike-banana'))
+    const lost = row[row.length - 1]
+    if (!lost) return
+    const from = lost.getBoundingClientRect()
+    const box = field.getBoundingClientRect()
+    const ghost = document.createElement('span')
+    ghost.className = 'banana-fall'
+    ghost.innerHTML = iconBanana()
+    ghost.style.left = `${from.left - box.left}px`
+    ghost.style.top = `${from.top - box.top}px`
+    field.append(ghost)
+    window.setTimeout(() => ghost.remove(), 700)
   }
 
   const launchBird = (x: number, y: number) => {
@@ -145,6 +175,7 @@ export function createMonkeyGame(api: GameApi): RunningGame {
         face.className = 'balloon-face'
         button.append(face)
         button.addEventListener('pointerdown', (event) => {
+          if (event.pointerType === 'mouse' && event.button !== 0) return
           event.preventDefault()
           event.stopPropagation()
           onPop(balloon.id, button)
@@ -167,9 +198,15 @@ export function createMonkeyGame(api: GameApi): RunningGame {
       pos.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%)`
       const base = Math.max(88, Math.min(150, Math.min(width, height) * 0.2))
       if (button) {
-        const size = base * balloon.scale
+        const visual = base * balloon.scale
+        const size = Math.max(96, visual)
         button.style.width = `${size}px`
         button.style.height = `${size}px`
+        const match = balloon.boss || matches(balloon, state.target)
+        button.dataset.match = match ? 'yes' : 'no'
+        const quiet = performance.now() - lastCorrect
+        const hinted = ready && shouldHint(state.level, quiet) && hintId(state) === balloon.id
+        button.dataset.hint = hinted ? 'yes' : 'no'
       }
     }
     for (const [id, node] of nodes) {
@@ -181,16 +218,24 @@ export function createMonkeyGame(api: GameApi): RunningGame {
   }
 
   const win = () => {
-    if (celebrating || dead) return
+    if (celebrating || dead || advancing || mode !== 'play' || !state.won) return
+    if (state.popped < state.target.goal) return
     celebrating = true
+    ready = false
     cancelAnimationFrame(raf)
+    const token = roundToken
     const stars = starsFor(state)
-    const before = progress.unlocked
-    progress = api.saveMonkeyWin(state.level, stars)
-    justUnlocked = progress.unlocked > before ? progress.unlocked : null
+    const finished = state.level
+    if (savedToken !== token) {
+      savedToken = token
+      const before = progress.unlocked
+      progress = api.saveMonkeyWin(finished, stars)
+      justUnlocked = progress.unlocked > before ? progress.unlocked : null
+    }
     api.play('cheer')
-    window.setTimeout(() => {
-      if (!dead) api.onWin({ stars, next: true })
+    window.clearTimeout(winTimer)
+    winTimer = window.setTimeout(() => {
+      if (!dead && roundToken === token && mode === 'play') api.onWin({ stars, next: true })
     }, 420)
   }
 
@@ -206,27 +251,34 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     const mark = document.createElement('span')
     mark.className = 'pop-check'
     mark.innerHTML = `<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="#3dce5a"/><path d="M18 33l9 9 19-20" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>`
-    mark.style.left = `${cx - box.left - 36}px`
-    mark.style.top = `${cy - box.top - 36}px`
+    const left = Math.min(box.width - 96, Math.max(8, cx - box.left - 46))
+    const top = Math.min(box.height - 140, Math.max(96, cy - box.top - 46))
+    mark.style.left = `${left}px`
+    mark.style.top = `${top}px`
     const plus = document.createElement('span')
     plus.className = 'plus-one'
     plus.textContent = '+1'
-    plus.style.left = `${cx - box.left - 18}px`
-    plus.style.top = `${cy - box.top - 20}px`
+    plus.style.left = `${left + 18}px`
+    plus.style.top = `${top - 36}px`
     const meterBox = meter?.getBoundingClientRect()
     if (meterBox) {
-      plus.style.setProperty('--dx', `${meterBox.left + meterBox.width / 2 - cx}px`)
-      plus.style.setProperty('--dy', `${meterBox.top + meterBox.height / 2 - cy}px`)
+      const plusX = box.left + left + 18
+      const plusY = box.top + top - 36
+      plus.style.setProperty('--dx', `${meterBox.left + meterBox.width / 2 - plusX}px`)
+      plus.style.setProperty('--dy', `${meterBox.top + meterBox.height / 2 - plusY}px`)
     }
     root.append(mark, plus)
     window.setTimeout(() => {
       mark.remove()
       plus.remove()
-    }, 700)
+    }, 1000)
   }
 
   const onPop = (id: number, button: HTMLButtonElement) => {
-    if (dead || celebrating || !ready || mode !== 'play') return
+    if (dead || celebrating || advancing || !ready || mode !== 'play') return
+    const now = performance.now()
+    if ((recentTap.get(id) ?? 0) > now - 650) return
+    recentTap.set(id, now)
     const popped = popBalloon(state, id)
     if (popped.result.type === 'none') return
     state = popped.state
@@ -240,12 +292,20 @@ export function createMonkeyGame(api: GameApi): RunningGame {
       button.classList.remove('wobble')
       void button.offsetWidth
       button.classList.add('wobble')
+      window.clearTimeout(Number(button.dataset.wobbleTimer || 0))
+      button.dataset.wobbleTimer = String(
+        window.setTimeout(() => {
+          button.classList.remove('wobble')
+        }, 720),
+      )
       badge?.classList.add('remind')
+      if (!result.gentle) dropBanana()
       if (result.retry) {
         api.speak('monkeyRetry')
         window.clearTimeout(retryTimer)
+        const same = state.target
         retryTimer = window.setTimeout(() => {
-          if (!dead) startLevel(state.level)
+          if (!dead) startLevel(state.level, same)
         }, 700)
       } else {
         api.say(oopsLine(state.target))
@@ -298,6 +358,7 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     mascot = null
     progress = api.loadMonkey()
     root.className = 'monkey-game'
+    root.dataset.mode = 'map'
     root.replaceChildren()
     const map = document.createElement('div')
     map.className = 'level-map'
@@ -320,7 +381,7 @@ export function createMonkeyGame(api: GameApi): RunningGame {
       button.disabled = locked
       button.setAttribute('aria-label', locked ? `Level ${n}, locked` : `Level ${n}`)
       const stars = progress.stars[n - 1] ?? 0
-      const starRow = [1, 2, 3].map((i) => `<i class="${i <= stars ? 'on' : ''}">${iconStar}</i>`).join('')
+      const starRow = Array.from({ length: stars }, () => `<i class="on">${iconStar}</i>`).join('')
       button.innerHTML = `${balloonSvg('circle')}${locked ? `<span class="lock">${iconLock}</span>` : ''}<span class="node-stars">${starRow}</span>`
       if (!locked) {
         button.addEventListener('click', () => {
@@ -356,8 +417,11 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     mapButton.setAttribute('aria-label', 'Levels')
     mapButton.innerHTML = iconLevels
     mapButton.addEventListener('click', () => {
+      if (celebrating || advancing) return
       api.play('ui')
       window.clearTimeout(retryTimer)
+      window.clearTimeout(introTimer)
+      window.clearTimeout(winTimer)
       renderMap()
     })
     field = document.createElement('div')
@@ -369,6 +433,8 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     mascot.alt = ''
     mascot.src = CHARACTER_SRC.monkey
     mascotWrap.append(mascot)
+    root.dataset.level = String(state.level)
+    root.dataset.mode = 'play'
     root.append(top, mapButton, field, mascotWrap)
     paintChrome()
   }
@@ -376,6 +442,7 @@ export function createMonkeyGame(api: GameApi): RunningGame {
   const showIntro = () => {
     if (!root) return
     ready = false
+    const token = roundToken
     const intro = document.createElement('div')
     intro.className = 'level-intro'
     if (badge) badge.style.visibility = 'hidden'
@@ -397,10 +464,10 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     root.append(intro)
     api.say(promptLine(state.target))
     introTimer = window.setTimeout(() => {
-      if (dead) return
+      if (dead || token !== roundToken || mode !== 'play') return
       intro.classList.add('fly')
       introTimer = window.setTimeout(() => {
-        if (dead) return
+        if (dead || token !== roundToken || mode !== 'play') return
         intro.remove()
         if (badge) badge.style.visibility = ''
         ready = true
@@ -412,29 +479,58 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     }, 1550)
   }
 
-  const startLevel = (next: number) => {
+  const startLevel = (next: number, keep?: Target) => {
+    if (dead) return
     window.clearTimeout(retryTimer)
     window.clearTimeout(introTimer)
+    window.clearTimeout(winTimer)
+    window.clearTimeout(unlockTimer)
     cancelAnimationFrame(raf)
+    loop += 1
+    roundToken += 1
     celebrating = false
+    advancing = false
     ready = false
+    shownFilled = 0
+    recentTap.clear()
+    lastCorrect = performance.now()
     level = next
-    state = createRound(next, Math.random)
+    state = createRound(next, Math.random, keep)
     justUnlocked = null
     renderPlay()
     showIntro()
   }
 
+  const showUnlock = (done: () => void) => {
+    if (!root) {
+      done()
+      return
+    }
+    ready = false
+    const veil = document.createElement('div')
+    veil.className = 'unlock-veil'
+    veil.innerHTML = `<div class="unlock-pop">${balloonSvg('circle')}</div>`
+    root.append(veil)
+    window.clearTimeout(unlockTimer)
+    unlockTimer = window.setTimeout(() => {
+      veil.remove()
+      if (!dead) done()
+    }, 700)
+  }
+
   const frame = (now: number) => {
-    if (dead || mode !== 'play' || celebrating || !ready) return
+    const generation = loop
+    if (dead || generation !== loop || mode !== 'play' || celebrating || !ready) return
     const dt = Math.min(0.05, (now - last) / 1000 || 0.016)
     last = now
     const speed = api.reducedMotion() ? 0.65 : 1
     const beforeBoss = state.boss
     state = tick(state, dt * speed, Math.random)
+    if (generation !== loop || mode !== 'play') return
     if (state.boss && !beforeBoss) paintChrome()
     if (!state.boss && now - lastCorrect > 4000) badge?.classList.add('remind')
     sync()
+    if (generation !== loop) return
     raf = requestAnimationFrame(frame)
   }
 
@@ -448,26 +544,46 @@ export function createMonkeyGame(api: GameApi): RunningGame {
       dead = true
       window.clearTimeout(retryTimer)
       window.clearTimeout(introTimer)
+      window.clearTimeout(winTimer)
+      window.clearTimeout(unlockTimer)
       cancelAnimationFrame(raf)
       nodes.clear()
       root?.remove()
       root = null
     },
     hintEl() {
-      if (!root || celebrating) return null
+      if (!root || celebrating || advancing || !ready) return null
       if (mode === 'map') return root.querySelector<HTMLElement>('.level-node.current')
+      if (!shouldHint(state.level, performance.now() - lastCorrect)) return null
       const id = hintId(state)
       if (id == null) return null
-      return nodes.get(id)?.querySelector('button') ?? null
+      const balloon = state.balloons.find((item) => item.id === id)
+      if (!balloon || (!balloon.boss && !matches(balloon, state.target))) return null
+      const button = nodes.get(id)?.querySelector('button')
+      if (!(button instanceof HTMLButtonElement) || !button.isConnected) return null
+      return button
     },
     onNext() {
-      if (dead) return
+      if (dead || advancing) return
+      advancing = true
       celebrating = false
-      renderMap()
+      ready = false
+      window.clearTimeout(winTimer)
+      cancelAnimationFrame(raf)
+      const nextLevel = state.level + 1
+      showUnlock(() => {
+        if (dead) return
+        if (nextLevel > LEVEL_COUNT) {
+          advancing = false
+          renderMap()
+          return
+        }
+        startLevel(nextLevel)
+      })
     },
     replay() {
       if (dead) return
-      startLevel(level)
+      startLevel(level, state.target)
     },
   }
 }
@@ -539,14 +655,14 @@ function sampleBalloon(target: Target): HTMLElement {
 }
 
 function paintBalloon(button: HTMLButtonElement, balloon: Balloon, shimmer = false) {
-  const color: BalloonColor = balloon.treat === 'gold' ? 'yellow' : balloon.color
+  const color: BalloonColor = balloon.color
   const shape: BalloonShape = balloon.shape
   button.dataset.color = balloon.color
   button.dataset.shape = shape
   button.dataset.treat = balloon.treat
   button.dataset.match = shimmer ? 'yes' : 'no'
   button.className = `balloon shape-${shape}${balloon.treat === 'none' ? '' : ` treat-${balloon.treat}`}${balloon.boss ? ' boss' : ''}${shimmer ? ' shimmer' : ''}`
-  button.style.color = balloon.treat === 'gold' ? '#ffd24a' : COLOR_HEX[color]
+  button.style.color = COLOR_HEX[color]
   button.setAttribute(
     'aria-label',
     balloon.boss ? 'Big balloon' : balloon.treat === 'gold' ? 'Golden balloon' : `${balloon.color} ${shape}`,

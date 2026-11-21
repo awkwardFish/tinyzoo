@@ -1,0 +1,209 @@
+import { expect, test, type Locator, type Page } from '@playwright/test'
+
+test.describe.configure({ mode: 'serial', timeout: 900_000 })
+
+interface MonkeySave {
+  unlocked: number
+  stars: number[]
+}
+
+async function monkey(page: Page): Promise<MonkeySave | null> {
+  return page.evaluate(() => {
+    const raw = localStorage.getItem('tinyzoo.save.v2')
+    if (!raw) return null
+    const data = JSON.parse(raw) as { monkey?: MonkeySave }
+    return data.monkey ?? null
+  })
+}
+
+async function bodyText(page: Page): Promise<string> {
+  return page.evaluate(() => document.body.textContent ?? '')
+}
+
+async function enterMonkey(page: Page) {
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      'tinyzoo.save.v2',
+      JSON.stringify({
+        v: 2,
+        stickers: {},
+        sfx: 0,
+        music: 0,
+        voice: false,
+        monkey: { unlocked: 1, stars: [0, 0, 0, 0, 0, 0] },
+      }),
+    )
+  })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Play' }).tap({ force: true })
+  await page.locator('[data-animal="monkey"]').tap({ force: true })
+  await expect(page.locator('.monkey-game[data-mode="play"]')).toBeVisible()
+}
+
+async function onScreen(page: Page, selector: string): Promise<Locator | null> {
+  if ((await page.locator('.celebrate').count()) > 0) return null
+  const all = page.locator(selector)
+  const count = await all.count()
+  for (let i = 0; i < count; i++) {
+    const item = all.nth(i)
+    const box = await item.boundingBox()
+    if (!box) continue
+    const cy = box.y + box.height / 2
+    if (cy > 120 && cy < 780 && box.x > -10 && box.x < 400) return item
+  }
+  return null
+}
+
+async function tapAt(page: Page, locator: Locator, kind: 'touch' | 'mouse') {
+  const box = await locator.boundingBox()
+  if (!box) throw new Error('balloon has no box')
+  const x = box.x + box.width / 2
+  const y = box.y + box.height / 2
+  if (kind === 'mouse') await page.mouse.click(x, y)
+  else await page.touchscreen.tap(x, y)
+}
+
+async function idle(page: Page, level: number) {
+  await expect(page.locator('.monkey-game')).toHaveAttribute('data-level', String(level))
+  const before = await monkey(page)
+  for (let second = 1; second <= 60; second++) {
+    await page.waitForTimeout(1000)
+    await expect(page.locator('.celebrate')).toHaveCount(0)
+    await expect(page.locator('.meter')).toHaveAttribute('data-filled', '0')
+    if (second === 3 && level >= 3) {
+      expect(await page.locator('.balloon[data-hint="yes"]').count()).toBe(0)
+    }
+  }
+  expect(await monkey(page)).toEqual(before)
+  expect(await page.locator('.monkey-game').getAttribute('data-level')).toBe(String(level))
+  expect(await bodyText(page)).not.toContain('Hooray')
+  const hinted = page.locator('.balloon[data-hint="yes"]')
+  if ((await hinted.count()) > 0) {
+    await expect(hinted.first()).toHaveAttribute('data-match', 'yes')
+  }
+}
+
+async function wrongTap(page: Page, kind: 'touch' | 'mouse', expectBanana: boolean) {
+  let miss: Locator | null = null
+  const started = Date.now()
+  while (!miss && Date.now() - started < 12_000) {
+    miss = await onScreen(page, '.balloon[data-match="no"]')
+    if (!miss) await page.waitForTimeout(150)
+  }
+  if (!miss) throw new Error('no decoy on screen')
+  const id = await miss.getAttribute('data-id')
+  const bananas = await page.locator('.strike-banana').count()
+  await tapAt(page, miss, kind)
+  const same = page.locator(`.balloon[data-id="${id}"]`)
+  await expect(same).toBeVisible()
+  await expect(same).toHaveClass(/wobble/)
+  await expect(page.locator('.meter')).toHaveAttribute('data-filled', '0')
+  if (expectBanana) {
+    await expect(page.locator('.banana-fall')).toBeVisible()
+    await expect(page.locator('.strike-banana')).toHaveCount(bananas - 1)
+  } else {
+    expect(await page.locator('.strike-banana').count()).toBe(bananas)
+  }
+  await page.waitForTimeout(750)
+}
+
+async function finishLevel(page: Page) {
+  await page.locator('.level-intro').waitFor({ state: 'hidden', timeout: 8_000 })
+  for (let n = 0; n < 24; n++) {
+    if ((await page.locator('.celebrate').count()) > 0) return
+    const boss = page.locator('.balloon.boss')
+    if ((await boss.count()) > 0) {
+      await tapAt(page, boss.first(), n % 2 === 0 ? 'mouse' : 'touch')
+      await page.waitForTimeout(200)
+      continue
+    }
+    let match: Locator | null = null
+    const started = Date.now()
+    while (!match && Date.now() - started < 12_000) {
+      if ((await page.locator('.celebrate').count()) > 0) return
+      match = await onScreen(page, '.balloon[data-match="yes"]:not(.boss)')
+      if (!match) await page.waitForTimeout(150)
+    }
+    if (!match) {
+      if ((await page.locator('.celebrate').count()) > 0) return
+      throw new Error('no target on screen')
+    }
+    await tapAt(page, match, n % 2 === 0 ? 'mouse' : 'touch')
+    await page.waitForTimeout(240)
+  }
+  await expect(page.locator('.celebrate')).toBeVisible({ timeout: 8_000 })
+}
+
+async function pressNext(page: Page, from: number, rapid: boolean) {
+  const next = page.getByRole('button', { name: 'Next' })
+  await expect(next).toBeVisible()
+  const box = await next.boundingBox()
+  if (!box) throw new Error('Next has no box')
+  const x = box.x + box.width / 2
+  const y = box.y + box.height / 2
+  await page.mouse.click(x, y)
+  if (rapid) {
+    for (let i = 0; i < 6; i++) {
+      await page.mouse.click(x, y)
+      await page.touchscreen.tap(x, y)
+    }
+  }
+  if (from >= 6) {
+    await expect(page.locator('.level-map')).toBeVisible({ timeout: 5_000 })
+    return
+  }
+  await expect(page.locator('.monkey-game')).toHaveAttribute('data-level', String(from + 1), { timeout: 5_000 })
+  await page.waitForTimeout(1_200)
+  await expect(page.locator('.monkey-game')).toHaveAttribute('data-level', String(from + 1))
+  await expect(page.locator('.celebrate')).toHaveCount(0)
+  const saved = await monkey(page)
+  expect(saved?.unlocked).toBe(from + 1)
+  expect(saved?.stars.slice(from).every((score) => score === 0)).toBe(true)
+  expect((saved?.stars[from - 1] ?? 0) > 0).toBe(true)
+}
+
+test('levels sit still, miss for real, and unlock one at a time', async ({ page }) => {
+  await enterMonkey(page)
+
+  for (let level = 1; level <= 6; level++) {
+    await idle(page, level)
+
+    if (level === 1) {
+      expect(await page.locator('.balloon[data-match="no"]').count()).toBe(0)
+    } else {
+      const kind = level % 2 === 0 ? 'mouse' : 'touch'
+      await wrongTap(page, kind, level >= 3)
+      if (level >= 3) {
+        const badge = page.locator('.monkey-top .target-badge')
+        const rule = await badge.getAttribute('data-rule')
+        const color = await badge.getAttribute('data-color')
+        const shape = await badge.getAttribute('data-shape')
+        await wrongTap(page, 'touch', true)
+        await wrongTap(page, 'mouse', true)
+        await expect(page.locator('.level-intro')).toBeVisible({ timeout: 4_000 })
+        await expect(badge).toHaveAttribute('data-rule', rule ?? '')
+        await expect(badge).toHaveAttribute('data-color', color ?? '')
+        await expect(badge).toHaveAttribute('data-shape', shape ?? '')
+        await expect(page.locator('.strike-banana')).toHaveCount(3)
+        await expect(page.locator('.meter')).toHaveAttribute('data-filled', '0')
+      }
+    }
+
+    if (level === 3) {
+      await page.screenshot({ path: '/opt/cursor/artifacts/replay-same-target.png' })
+    }
+
+    await finishLevel(page)
+    expect(await bodyText(page)).not.toContain('Hooray')
+    if (level === 1) await page.screenshot({ path: '/opt/cursor/artifacts/level-clear.png' })
+    await pressNext(page, level, level === 1)
+  }
+
+  await expect(page.locator('.level-node:not(.locked)')).toHaveCount(6)
+  await expect(page.locator('.level-node.done')).toHaveCount(6)
+  await expect(page.locator('.level-node.locked')).toHaveCount(0)
+  const saved = await monkey(page)
+  expect(saved?.unlocked).toBe(6)
+  expect(saved?.stars.every((score) => score > 0)).toBe(true)
+  await page.screenshot({ path: '/opt/cursor/artifacts/level-map-cleared.png' })
+})

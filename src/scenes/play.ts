@@ -29,12 +29,13 @@ export function mountPlay(screen: HTMLElement, ctx: AppContext, animal: AnimalId
   back.innerHTML = iconBack
   const live = document.createElement('div')
   live.className = 'sr-only'
-  live.setAttribute('aria-live', 'polite')
+  live.setAttribute('aria-hidden', 'true')
   screen.append(stage, back, live)
 
   let stopped = false
   let session: RunningGame | null = null
   let replayButton: HTMLButtonElement | null = null
+  let advancing = false
 
   const api: GameApi = {
     reducedMotion: ctx.reducedMotion,
@@ -67,7 +68,8 @@ export function mountPlay(screen: HTMLElement, ctx: AppContext, animal: AnimalId
     ctx.speak(game.win)
     ctx.particles.confetti(ctx.reducedMotion())
     stage.style.visibility = 'hidden'
-    live.textContent = 'Hooray'
+    live.textContent = ''
+    live.setAttribute('aria-hidden', 'true')
     const earned = Math.min(3, Math.max(1, detail?.stars ?? 3))
     const stars = [0, 1, 2]
       .map((index) => `<span class="pop-star${index < earned ? '' : ' dim'}">${iconStar}</span>`)
@@ -88,18 +90,37 @@ export function mountPlay(screen: HTMLElement, ctx: AppContext, animal: AnimalId
     const home = overlay.querySelector<HTMLButtonElement>('.home')!
     const next = overlay.querySelector<HTMLButtonElement>('.next')
     replayButton = next ?? replay
-    next?.addEventListener('click', () => {
-      ctx.audio.play('ui')
+    const closeCelebration = () => {
+      replayButton = null
       overlay.remove()
       stage.style.visibility = 'visible'
-      session?.onNext?.()
+    }
+    next?.addEventListener('click', (event) => {
+      event.preventDefault()
+      event.stopPropagation()
+      if (advancing) return
+      advancing = true
+      ctx.audio.play('ui')
+      closeCelebration()
+      const shield = document.createElement('div')
+      shield.className = 'input-shield'
+      screen.append(shield)
+      window.setTimeout(() => {
+        shield.remove()
+        if (!stopped) session?.onNext?.()
+        advancing = false
+      }, 80)
     })
-    replay.addEventListener('click', () => {
+    replay.addEventListener('click', (event) => {
+      event.preventDefault()
+      event.stopPropagation()
+      if (advancing) return
+      advancing = true
       ctx.audio.play('ui')
-      overlay.remove()
-      stage.style.visibility = 'visible'
+      closeCelebration()
       if (session?.replay) session.replay()
       else start()
+      advancing = false
     })
     home.addEventListener('click', () => {
       ctx.audio.play('ui')
@@ -115,8 +136,13 @@ export function mountPlay(screen: HTMLElement, ctx: AppContext, animal: AnimalId
 
   const stopIdle = idleWatch(
     ctx.hand,
-    () => replayButton ?? session?.hintEl() ?? null,
-    () => ctx.speak(replayButton ? game.win : game.hint),
+    () => (replayButton?.isConnected ? replayButton : null) ?? session?.hintEl() ?? null,
+    () => {
+      if (replayButton?.isConnected) return
+      ctx.speak(game.hint)
+    },
+    animal === 'monkey' ? 400 : 5000,
+    animal !== 'monkey',
   )
 
   start()

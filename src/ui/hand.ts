@@ -55,18 +55,23 @@ export function idleWatch(
   getTarget: () => HTMLElement | null,
   onShow: () => void,
   delay = 5000,
+  resetOnPointer = true,
 ): () => void {
   let timer = 0
   let spoken = false
 
-  const show = () => {
+  const connected = () => {
     const target = getTarget()
-    if (!target) {
+    return target?.isConnected ? target : null
+  }
+
+  const show = () => {
+    if (!connected()) {
       timer = window.setTimeout(show, 500)
       return
     }
-    hand.show(getTarget, () => {
-      if (getTarget()) show()
+    hand.show(connected, () => {
+      if (connected()) show()
       else timer = window.setTimeout(show, 500)
     })
     if (!spoken) {
@@ -82,11 +87,11 @@ export function idleWatch(
     timer = window.setTimeout(show, delay)
   }
 
-  window.addEventListener('pointerdown', arm)
+  if (resetOnPointer) window.addEventListener('pointerdown', arm)
   arm()
   return () => {
     window.clearTimeout(timer)
-    window.removeEventListener('pointerdown', arm)
+    if (resetOnPointer) window.removeEventListener('pointerdown', arm)
     hand.hide()
   }
 }

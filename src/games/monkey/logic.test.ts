@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import {
   BOSS_TAPS,
+  LEVELS,
   createRound,
   hintId,
   matches,
   oopsLine,
   popBalloon,
   promptLine,
+  shouldHint,
   starsFor,
   tick,
   type Balloon,
@@ -30,6 +32,7 @@ function balloon(partial: Partial<Balloon> & Pick<Balloon, 'id'>): Balloon {
     phase: 0,
     scale: 1,
     alive: true,
+    hold: 0,
     ...partial,
   }
 }
@@ -143,18 +146,85 @@ describe('monkey levels', () => {
     expect(state.won).toBe(false)
   })
 
-  it('resets strikes when the level is replayed', () => {
-    let state = createRound(3, () => 0)
+  it('resets strikes when the level is replayed and keeps the same target', () => {
+    let state = createRound(4, () => 0.1)
+    const target = state.target
     for (let i = 1; i <= 3; i++) {
-      state = popBalloon(withBalloon(state, balloon({ id: i, shape: 'star' })), i).state
+      state = popBalloon(withBalloon(state, balloon({ id: i, color: 'blue', shape: 'circle' })), i).state
     }
     expect(state.strikes).toBe(3)
     expect(state.retry).toBe(true)
-    const again = createRound(state.level, () => 0)
+    const again = createRound(state.level, () => 0.95, target)
+    expect(again.target).toEqual(target)
     expect(again.strikes).toBe(0)
     expect(again.popped).toBe(0)
     expect(again.retry).toBe(false)
     expect(again.won).toBe(false)
+    const fresh = createRound(4, () => 0.95)
+    expect(fresh.target).not.toEqual(target)
+  })
+
+  it('pauses a missed balloon so the shake stays in view', () => {
+    const started = withBalloon(createRound(3, () => 0), balloon({ id: 1, shape: 'star', y: 0.5 }))
+    const wrong = popBalloon(started, 1)
+    expect(wrong.state.balloons[0]?.hold).toBeGreaterThan(0.6)
+    const y = wrong.state.balloons[0]?.y ?? 0
+    const held = tick(wrong.state, 0.2, () => 0.5)
+    expect(held.balloons[0]?.y).toBeCloseTo(y)
+    const released = tick(held, 0.6, () => 0.5)
+    expect(released.balloons[0]?.y ?? 0).toBeLessThan(y)
+  })
+
+  it('cannot finish or save progress by waiting a full minute', () => {
+    for (const level of [1, 2, 3, 4, 5, 6]) {
+      let state = createRound(level, mixedRng(level))
+      const before = freshMonkey()
+      for (let elapsed = 0; elapsed < 60; elapsed += 0.05) {
+        state = tick(state, 0.05, mixedRng(level + elapsed))
+        const miss = state.balloons.find((item) => !item.boss && !matches(item, state.target))
+        if (miss && elapsed > 5 && Math.floor(elapsed * 10) % 17 === 0) {
+          const tapped = popBalloon(state, miss.id)
+          expect(tapped.result.type).toBe('wrong')
+          expect(tapped.state.popped).toBe(0)
+          expect(tapped.state.won).toBe(false)
+          state = tapped.state.retry ? createRound(level, mixedRng(level), state.target) : tapped.state
+        }
+      }
+      expect(state.popped).toBe(0)
+      expect(state.won).toBe(false)
+      expect(state.boss).toBe(false)
+      expect(before).toEqual(freshMonkey())
+    }
+  })
+
+  it('hints only a matching balloon that is on screen', () => {
+    const state = {
+      ...createRound(2, () => 0),
+      balloons: [
+        balloon({ id: 1, color: 'red', y: 0.2 }),
+        balloon({ id: 2, color: 'blue', y: 0.8 }),
+        balloon({ id: 4, color: 'red', y: -0.1 }),
+        balloon({ id: 3, color: 'red', y: 0.7 }),
+      ],
+    }
+    expect(hintId(state)).toBe(3)
+    expect(matches(state.balloons.find((item) => item.id === hintId(state))!, state.target)).toBe(true)
+    const decoysOnly = { ...state, balloons: [balloon({ id: 2, color: 'blue', y: 0.8 })] }
+    expect(hintId(decoysOnly)).toBeNull()
+    expect(shouldHint(1, 0)).toBe(true)
+    expect(shouldHint(2, 1000)).toBe(true)
+    expect(shouldHint(3, 4999)).toBe(false)
+    expect(shouldHint(3, 5000)).toBe(true)
+  })
+
+  it('records one unlock when the same win is saved twice', () => {
+    const once = recordWin(freshMonkey(), 1, 1)
+    const twice = recordWin(once, 1, 3)
+    expect(twice.unlocked).toBe(2)
+    expect(twice.stars).toEqual([3, 0, 0, 0, 0, 0])
+    expect(LEVELS[0]?.speed).toBeLessThan(0.14)
+    expect(LEVELS[3]?.speed).toBeLessThan(0.2)
+    expect(LEVELS[4]?.speed).toBe(0.38)
   })
 
   it('spawns at least 40% decoys and keeps a real target available', () => {

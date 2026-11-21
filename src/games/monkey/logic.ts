@@ -37,15 +37,18 @@ export interface LevelSpec {
   cap: number
 }
 
-/** Tuned so a 3-year-old can finish 1–2 and a 5-year-old works at 5–6. */
+/** Tuned so a 3-year-old can finish 1–2 and a 5-year-old works at 5–6. Levels 1–4 rise about a third slower. */
 export const LEVELS: readonly LevelSpec[] = [
-  { level: 1, strikes: false, drift: false, boss: false, speed: 0.18, spawn: 0.9, cap: 4 },
-  { level: 2, strikes: false, drift: false, boss: false, speed: 0.2, spawn: 0.82, cap: 4 },
-  { level: 3, strikes: true, drift: false, boss: false, speed: 0.24, spawn: 0.78, cap: 4 },
-  { level: 4, strikes: true, drift: false, boss: false, speed: 0.26, spawn: 0.72, cap: 4 },
+  { level: 1, strikes: false, drift: false, boss: false, speed: 0.12, spawn: 0.9, cap: 4 },
+  { level: 2, strikes: false, drift: false, boss: false, speed: 0.13, spawn: 0.82, cap: 4 },
+  { level: 3, strikes: true, drift: false, boss: false, speed: 0.16, spawn: 0.78, cap: 4 },
+  { level: 4, strikes: true, drift: false, boss: false, speed: 0.17, spawn: 0.72, cap: 4 },
   { level: 5, strikes: true, drift: true, boss: false, speed: 0.38, spawn: 0.52, cap: 5 },
   { level: 6, strikes: true, drift: false, boss: true, speed: 0.28, spawn: 0.78, cap: 4 },
 ]
+
+/** How long a missed balloon stops rising so the shake can be seen. */
+export const MISS_HOLD = 0.7
 
 export interface Balloon {
   id: number
@@ -62,6 +65,8 @@ export interface Balloon {
   phase: number
   scale: number
   alive: boolean
+  /** Seconds left to pause the rise after a miss. */
+  hold: number
 }
 
 export interface RoundState {
@@ -150,11 +155,11 @@ export function makeTarget(level: number, rng: () => number): Target {
   return { mode: 'color', color, shape: null, uniform: null, goal: 3, count: true }
 }
 
-export function createRound(level: number, rng: () => number): RoundState {
+export function createRound(level: number, rng: () => number, keep?: Target): RoundState {
   const safe = Math.min(LEVEL_COUNT, Math.max(1, level))
   return {
     level: safe,
-    target: makeTarget(safe, rng),
+    target: keep ?? makeTarget(safe, rng),
     balloons: [],
     popped: 0,
     strikes: 0,
@@ -216,6 +221,7 @@ function makeBalloon(state: RoundState, id: number, rng: () => number, spec: Lev
     phase: rng() * Math.PI * 2,
     scale: 0.84 + rng() * 0.32,
     alive: true,
+    hold: 0,
   }
 }
 
@@ -235,23 +241,28 @@ function makeBoss(state: RoundState): Balloon {
     phase: 0,
     scale: 2.35,
     alive: true,
+    hold: 0,
   }
 }
 
 function move(balloon: Balloon, dt: number): Balloon {
+  const hold = Math.max(0, (balloon.hold || 0) - dt)
   if (balloon.boss) {
     const phase = balloon.phase + dt
     return {
       ...balloon,
+      hold,
       phase,
       x: 0.5 + Math.sin(phase * 0.8) * 0.14,
       y: 0.46 + Math.sin(phase * 1.3) * 0.03,
     }
   }
+  if (hold > 0) return { ...balloon, hold }
   let x = balloon.x + balloon.vx * dt
   if (x < 0.1 || x > 0.9) x = Math.min(0.9, Math.max(0.1, x))
   return {
     ...balloon,
+    hold: 0,
     x,
     y: balloon.y - balloon.speed * dt,
     phase: balloon.phase + dt,
@@ -311,8 +322,9 @@ export function popBalloon(state: RoundState, id: number): { state: RoundState; 
     const gentle = !specFor(state.level).strikes
     const strikes = gentle ? state.strikes : state.strikes + 1
     const retry = !gentle && strikes >= MAX_STRIKES
+    const balloons = state.balloons.map((item) => (item.id === id ? { ...item, hold: MISS_HOLD } : item))
     return {
-      state: { ...state, strikes, combo: 0, retry },
+      state: { ...state, balloons, strikes, combo: 0, retry },
       result: { type: 'wrong', strikes, retry, gentle },
     }
   }
@@ -327,14 +339,21 @@ export function popBalloon(state: RoundState, id: number): { state: RoundState; 
   return { state: next, result: { type: 'correct', treat: balloon.treat, combo, done } }
 }
 
-/** Lowest matching balloon, or the giant one when it is up. */
+/** Learning levels always hint. Later levels hint only after a quiet stretch with no correct pop. */
+export function shouldHint(level: number, msSinceCorrect: number): boolean {
+  if (level <= 2) return true
+  return msSinceCorrect >= 5000
+}
+
+/** Lowest on-screen matching balloon, or the giant one when it is up. Never a decoy. */
 export function hintId(state: RoundState): number | null {
   if (state.won || state.retry) return null
-  const boss = state.balloons.find((balloon) => balloon.boss && balloon.alive)
+  const boss = state.balloons.find((balloon) => balloon.boss && balloon.alive && balloon.y > 0.05 && balloon.y < 0.92)
   if (boss) return boss.id
   let best: Balloon | null = null
   for (const balloon of state.balloons) {
-    if (!balloon.alive || !matches(balloon, state.target)) continue
+    if (!balloon.alive || balloon.y < 0.05 || balloon.y > 0.92) continue
+    if (!matches(balloon, state.target)) continue
     if (!best || balloon.y > best.y) best = balloon
   }
   return best?.id ?? null

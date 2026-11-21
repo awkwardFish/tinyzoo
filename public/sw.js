@@ -1,4 +1,4 @@
-const CACHE = 'tinyzoo-v1'
+const CACHE = 'tinyzoo-v2'
 
 self.addEventListener('install', (event) => {
   event.waitUntil(self.skipWaiting())
@@ -20,16 +20,14 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return
 
   event.respondWith(
-    (async () => {
-      const cache = await caches.open(CACHE)
-      const cached = await cache.match(request)
-      const network = fetch(request)
-        .then((response) => {
-          if (response.ok && response.type === 'basic') cache.put(request, response.clone())
-          return response
-        })
-        .catch(() => cached)
-      return cached || network
-    })(),
+    fetch(request)
+      .then((response) => {
+        if (response.ok && response.type === 'basic') {
+          const copy = response.clone()
+          void caches.open(CACHE).then((cache) => cache.put(request, copy))
+        }
+        return response
+      })
+      .catch(() => caches.open(CACHE).then((cache) => cache.match(request).then((cached) => cached || Promise.reject(new Error('offline'))))),
   )
 })

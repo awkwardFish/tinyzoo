@@ -8,6 +8,7 @@ import {
   MAX_STRIKES,
   createRound,
   hintId,
+  matches,
   oopsLine,
   popBalloon,
   promptLine,
@@ -18,6 +19,7 @@ import {
   type BalloonColor,
   type BalloonShape,
   type RoundState,
+  type Target,
 } from './logic.ts'
 import type { MonkeyProgress } from './progress.ts'
 
@@ -49,7 +51,10 @@ export function createMonkeyGame(api: GameApi): RunningGame {
   let last = 0
   let dead = false
   let celebrating = false
+  let ready = false
   let retryTimer = 0
+  let introTimer = 0
+  let lastCorrect = 0
 
   const cheer = () => {
     if (!mascot) return
@@ -77,18 +82,12 @@ export function createMonkeyGame(api: GameApi): RunningGame {
       pip.className = i < filled ? 'pip on' : 'pip'
       meter.append(pip)
     }
-    if (state.target.mode === 'any' || bossPhase) {
+    if (bossPhase) {
       badge.hidden = true
       badge.replaceChildren()
     } else {
       badge.hidden = false
-      const shape = state.target.shape ?? 'circle'
-      const color = state.target.color
-      const shapeHue: Record<BalloonShape, string> = { heart: '#ff4b5c', star: '#ffd23a', circle: '#3aa0ff' }
-      badge.style.color = color ? COLOR_HEX[color] : shapeHue[shape]
-      badge.dataset.color = color ?? ''
-      badge.dataset.shape = shape
-      badge.innerHTML = balloonSvg(shape)
+      paintBadge(badge, state.target)
     }
     const spec = specFor(state.level)
     strikesEl.hidden = !spec.strikes || bossPhase
@@ -96,7 +95,7 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     if (spec.strikes && !bossPhase) {
       for (let i = 0; i < MAX_STRIKES; i++) {
         const banana = document.createElement('span')
-        banana.className = i < state.strikes ? 'strike-banana gone' : 'strike-banana'
+        banana.className = i < state.strikes ? 'strike-banana falling' : 'strike-banana'
         banana.innerHTML = iconBanana()
         strikesEl.append(banana)
       }
@@ -142,7 +141,9 @@ export function createMonkeyGame(api: GameApi): RunningGame {
         button.type = 'button'
         button.className = 'balloon'
         button.dataset.id = String(balloon.id)
-        button.append(document.createElement('span'))
+        const face = document.createElement('span')
+        face.className = 'balloon-face'
+        button.append(face)
         button.addEventListener('pointerdown', (event) => {
           event.preventDefault()
           event.stopPropagation()
@@ -150,8 +151,11 @@ export function createMonkeyGame(api: GameApi): RunningGame {
         })
         const string = document.createElement('span')
         string.className = 'string'
-        button.append(string)
-        paintBalloon(button, balloon)
+        const nope = document.createElement('span')
+        nope.className = 'nope'
+        nope.innerHTML = `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M18 18l28 28M46 18 18 46" fill="none" stroke="#8a6244" stroke-width="8" stroke-linecap="round"/></svg>`
+        button.append(string, nope)
+        paintBalloon(button, balloon, state.level <= 2 && matches(balloon, state.target))
         pos.append(button)
         field.append(pos)
         nodes.set(balloon.id, pos)
@@ -196,8 +200,33 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     api.particles.burst(x, y, '#ffd24a', 6 + combo, true)
   }
 
+  const showCheck = (cx: number, cy: number) => {
+    if (!root) return
+    const box = root.getBoundingClientRect()
+    const mark = document.createElement('span')
+    mark.className = 'pop-check'
+    mark.innerHTML = `<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="#3dce5a"/><path d="M18 33l9 9 19-20" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+    mark.style.left = `${cx - box.left - 36}px`
+    mark.style.top = `${cy - box.top - 36}px`
+    const plus = document.createElement('span')
+    plus.className = 'plus-one'
+    plus.textContent = '+1'
+    plus.style.left = `${cx - box.left - 18}px`
+    plus.style.top = `${cy - box.top - 20}px`
+    const meterBox = meter?.getBoundingClientRect()
+    if (meterBox) {
+      plus.style.setProperty('--dx', `${meterBox.left + meterBox.width / 2 - cx}px`)
+      plus.style.setProperty('--dy', `${meterBox.top + meterBox.height / 2 - cy}px`)
+    }
+    root.append(mark, plus)
+    window.setTimeout(() => {
+      mark.remove()
+      plus.remove()
+    }, 700)
+  }
+
   const onPop = (id: number, button: HTMLButtonElement) => {
-    if (dead || celebrating || mode !== 'play') return
+    if (dead || celebrating || !ready || mode !== 'play') return
     const popped = popBalloon(state, id)
     if (popped.result.type === 'none') return
     state = popped.state
@@ -206,40 +235,45 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     const cy = rect.top + rect.height / 2
     const result = popped.result
     if (result.type === 'wrong') {
-      api.play('boing')
+      api.play('uhuh')
       shake()
+      button.classList.remove('wobble')
+      void button.offsetWidth
+      button.classList.add('wobble')
+      badge?.classList.add('remind')
       if (result.retry) {
         api.speak('monkeyRetry')
-        api.play('cheer')
         window.clearTimeout(retryTimer)
         retryTimer = window.setTimeout(() => {
           if (!dead) startLevel(state.level)
-        }, 650)
+        }, 700)
       } else {
         api.say(oopsLine(state.target))
       }
     }
-    if (result.type === 'gold') {
-      api.play('gold')
-      api.awardSticker()
-      api.particles.burst(cx, cy, '#ffd24a', 24, true)
-      cheer()
-      sparkle(result.combo, cx, cy)
-      if (result.done) win()
-    }
     if (result.type === 'correct') {
-      api.play(result.treat === 'none' ? 'pop' : 'special')
+      api.play('pop')
+      api.play('chime')
+      lastCorrect = performance.now()
+      badge?.classList.remove('remind')
       cheer()
-      if (result.treat === 'confetti') api.particles.confetti(api.reducedMotion())
+      showCheck(cx, cy)
+      if (result.treat === 'gold') {
+        api.play('gold')
+        api.awardSticker()
+        api.particles.burst(cx, cy, '#ffd24a', 18, true)
+      } else if (result.treat === 'confetti') api.particles.confetti(api.reducedMotion())
       else if (result.treat === 'bird') launchBird(cx, cy)
       else if (result.treat === 'banana') tossBanana(cx, cy)
-      else api.particles.burst(cx, cy, '#fff', 12)
       sparkle(result.combo, cx, cy)
       if (result.done) win()
     }
     if (result.type === 'boss') {
       api.play('pop')
-      api.particles.burst(cx, cy, '#fff6c8', result.done ? 26 : 8, result.done)
+      api.play('chime')
+      lastCorrect = performance.now()
+      cheer()
+      showCheck(cx, cy)
       button.classList.remove('boss-hit')
       void button.offsetWidth
       button.classList.add('boss-hit')
@@ -339,27 +373,67 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     paintChrome()
   }
 
+  const showIntro = () => {
+    if (!root) return
+    ready = false
+    const intro = document.createElement('div')
+    intro.className = 'level-intro'
+    if (badge) badge.style.visibility = 'hidden'
+    const card = document.createElement('div')
+    card.className = 'intro-card'
+    const big = document.createElement('div')
+    big.className = 'intro-badge'
+    paintBadge(big, state.target)
+    const sample = document.createElement('div')
+    sample.className = 'intro-sample'
+    const example = sampleBalloon(state.target)
+    const check = document.createElement('span')
+    check.className = 'intro-check'
+    check.innerHTML = `<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="#3dce5a"/><path d="M18 33l9 9 19-20" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+    example.append(check)
+    sample.append(example)
+    card.append(big, sample)
+    intro.append(card)
+    root.append(intro)
+    api.say(promptLine(state.target))
+    introTimer = window.setTimeout(() => {
+      if (dead) return
+      intro.classList.add('fly')
+      introTimer = window.setTimeout(() => {
+        if (dead) return
+        intro.remove()
+        if (badge) badge.style.visibility = ''
+        ready = true
+        lastCorrect = performance.now()
+        last = performance.now()
+        cancelAnimationFrame(raf)
+        raf = requestAnimationFrame(frame)
+      }, 450)
+    }, 1550)
+  }
+
   const startLevel = (next: number) => {
     window.clearTimeout(retryTimer)
+    window.clearTimeout(introTimer)
+    cancelAnimationFrame(raf)
     celebrating = false
+    ready = false
     level = next
     state = createRound(next, Math.random)
     justUnlocked = null
     renderPlay()
-    api.say(promptLine(state.target))
-    last = performance.now()
-    cancelAnimationFrame(raf)
-    raf = requestAnimationFrame(frame)
+    showIntro()
   }
 
   const frame = (now: number) => {
-    if (dead || mode !== 'play' || celebrating) return
+    if (dead || mode !== 'play' || celebrating || !ready) return
     const dt = Math.min(0.05, (now - last) / 1000 || 0.016)
     last = now
     const speed = api.reducedMotion() ? 0.65 : 1
     const beforeBoss = state.boss
     state = tick(state, dt * speed, Math.random)
     if (state.boss && !beforeBoss) paintChrome()
+    if (!state.boss && now - lastCorrect > 4000) badge?.classList.add('remind')
     sync()
     raf = requestAnimationFrame(frame)
   }
@@ -373,6 +447,7 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     unmount() {
       dead = true
       window.clearTimeout(retryTimer)
+      window.clearTimeout(introTimer)
       cancelAnimationFrame(raf)
       nodes.clear()
       root?.remove()
@@ -406,29 +481,77 @@ const COLOR_HEX: Record<BalloonColor, string> = {
   purple: '#b06bff',
 }
 
-function balloonSvg(shape: BalloonShape): string {
+function balloonSvg(shape: BalloonShape, outline = false): string {
+  const stroke = outline ? 'fill="#fff" stroke="#6a4632" stroke-width="6"' : 'fill="currentColor"'
   if (shape === 'heart') {
-    return `<svg viewBox="0 0 80 80" aria-hidden="true"><path d="M40 68C16 50 8 34 16 22c8-12 22-8 24 4 2-12 16-16 24-4 8 12 0 28-24 46z" fill="currentColor"/><ellipse cx="30" cy="28" rx="8" ry="5" fill="#fff" opacity=".75" transform="rotate(-20 30 28)"/></svg>`
+    return `<svg viewBox="0 0 80 80" aria-hidden="true"><path d="M40 68C16 50 8 34 16 22c8-12 22-8 24 4 2-12 16-16 24-4 8 12 0 28-24 46z" ${stroke}/></svg>`
   }
   if (shape === 'star') {
-    return `<svg viewBox="0 0 80 80" aria-hidden="true"><path d="M40 6l9 20 22 2-16 14 5 21-20-12-20 12 5-21L8 28l22-2z" fill="currentColor"/><ellipse cx="32" cy="30" rx="7" ry="4" fill="#fff" opacity=".8" transform="rotate(-18 32 30)"/></svg>`
+    return `<svg viewBox="0 0 80 80" aria-hidden="true"><path d="M40 6l9 20 22 2-16 14 5 21-20-12-20 12 5-21L8 28l22-2z" ${stroke}/></svg>`
   }
-  return `<svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="36" r="28" fill="currentColor"/><ellipse cx="30" cy="26" rx="8" ry="5" fill="#fff" opacity=".82" transform="rotate(-18 30 26)"/></svg>`
+  const gloss = outline ? '' : `<ellipse cx="30" cy="26" rx="8" ry="5" fill="#fff" opacity=".8" transform="rotate(-18 30 26)"/>`
+  return `<svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="36" r="26" ${stroke}/>${gloss}</svg>`
 }
 
-function paintBalloon(button: HTMLButtonElement, balloon: Balloon) {
+const paintDrop = `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3C16 3 5 16 5 22a11 11 0 0 0 22 0C27 16 16 3 16 3z" fill="currentColor"/></svg>`
+
+function paintBadge(el: HTMLElement, target: Target) {
+  el.classList.add('target-badge')
+  el.dataset.rule = target.mode
+  el.dataset.color = target.color ?? ''
+  el.dataset.shape = target.shape ?? ''
+  el.classList.toggle('rule-shape', target.mode === 'shape')
+  el.classList.toggle('rule-both', target.mode === 'both')
+  if (target.mode === 'color' && target.color) {
+    el.style.color = COLOR_HEX[target.color]
+    el.innerHTML = balloonSvg('circle')
+    return
+  }
+  if (target.mode === 'shape' && target.shape) {
+    el.style.color = ''
+    el.innerHTML = balloonSvg(target.shape, true)
+    return
+  }
+  if (target.mode === 'both' && target.color && target.shape) {
+    el.style.color = COLOR_HEX[target.color]
+    el.innerHTML = `${balloonSvg(target.shape)}<span class="hint-icons"><i class="drop">${paintDrop}</i><i class="mini">${balloonSvg(target.shape, true)}</i></span>`
+    return
+  }
+  el.style.color = '#ff8a2a'
+  el.innerHTML = balloonSvg('circle')
+}
+
+function sampleBalloon(target: Target): HTMLElement {
+  const el = document.createElement('div')
+  el.className = 'intro-balloon'
+  if (target.mode === 'shape' && target.shape) el.innerHTML = balloonSvg(target.shape, true)
+  else if (target.mode === 'both' && target.color && target.shape) {
+    el.style.color = COLOR_HEX[target.color]
+    el.innerHTML = balloonSvg(target.shape)
+  } else if (target.color) {
+    el.style.color = COLOR_HEX[target.color]
+    el.innerHTML = balloonSvg('circle')
+  } else {
+    el.style.color = '#ff8a2a'
+    el.innerHTML = balloonSvg('circle')
+  }
+  return el
+}
+
+function paintBalloon(button: HTMLButtonElement, balloon: Balloon, shimmer = false) {
   const color: BalloonColor = balloon.treat === 'gold' ? 'yellow' : balloon.color
   const shape: BalloonShape = balloon.shape
   button.dataset.color = balloon.color
   button.dataset.shape = shape
   button.dataset.treat = balloon.treat
-  button.className = `balloon shape-${shape}${balloon.treat === 'none' ? '' : ` treat-${balloon.treat}`}${balloon.boss ? ' boss' : ''}`
+  button.dataset.match = shimmer ? 'yes' : 'no'
+  button.className = `balloon shape-${shape}${balloon.treat === 'none' ? '' : ` treat-${balloon.treat}`}${balloon.boss ? ' boss' : ''}${shimmer ? ' shimmer' : ''}`
   button.style.color = balloon.treat === 'gold' ? '#ffd24a' : COLOR_HEX[color]
   button.setAttribute(
     'aria-label',
     balloon.boss ? 'Big balloon' : balloon.treat === 'gold' ? 'Golden balloon' : `${balloon.color} ${shape}`,
   )
-  const face = button.querySelector('span:not(.string)')
+  const face = button.querySelector('.balloon-face')
   if (face) {
     face.innerHTML = balloonSvg(shape)
     if (balloon.treat === 'gold') {

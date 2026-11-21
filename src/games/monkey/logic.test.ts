@@ -3,6 +3,7 @@ import {
   BOSS_TAPS,
   createRound,
   hintId,
+  matches,
   oopsLine,
   popBalloon,
   promptLine,
@@ -37,17 +38,25 @@ function withBalloon(state: RoundState, item: Balloon): RoundState {
   return { ...state, balloons: [item] }
 }
 
+function mixedRng(seed: number): () => number {
+  let value = seed + 17
+  return () => {
+    value = (value * 16807) % 2147483647
+    return value / 2147483647
+  }
+}
+
 describe('monkey levels', () => {
   it('speaks a target a child can follow without reading', () => {
-    const color: Target = { mode: 'color', color: 'red', shape: null, goal: 6, count: false }
-    const count: Target = { mode: 'color', color: 'blue', shape: 'circle', goal: 3, count: true }
-    const shape: Target = { mode: 'shape', color: null, shape: 'heart', goal: 6, count: false }
-    const both: Target = { mode: 'both', color: 'red', shape: 'heart', goal: 6, count: false }
-    expect(promptLine({ mode: 'any', color: null, shape: null, goal: 5, count: false })).toBe('Pop the balloons!')
+    const color: Target = { mode: 'color', color: 'red', shape: null, uniform: null, goal: 6, count: false }
+    const count: Target = { mode: 'color', color: 'blue', shape: null, uniform: null, goal: 3, count: true }
+    const shape: Target = { mode: 'shape', color: null, shape: 'heart', uniform: 'blue', goal: 6, count: false }
+    const both: Target = { mode: 'both', color: 'red', shape: 'heart', uniform: null, goal: 6, count: false }
+    expect(promptLine({ mode: 'any', color: null, shape: null, uniform: null, goal: 5, count: false })).toBe('Pop the balloons!')
     expect(promptLine(color)).toBe('Pop the red balloons!')
     expect(promptLine(count)).toBe('Pop 3 blue balloons!')
     expect(promptLine(shape)).toBe('Pop the hearts!')
-    expect(promptLine(both)).toBe('Pop the red hearts!')
+    expect(promptLine(both)).toBe('Red hearts!')
     expect(oopsLine(color)).toBe('Oops, find the red one!')
     expect(oopsLine(shape)).toBe('Oops, find the heart!')
     expect(oopsLine(both)).toBe('Oops, find the red heart!')
@@ -101,11 +110,84 @@ describe('monkey levels', () => {
     expect(hit.result).toMatchObject({ type: 'correct', combo: 1 })
   })
 
-  it('counts a golden balloon even when the color is wrong', () => {
-    const state = withBalloon(createRound(2, () => 0), balloon({ id: 3, color: 'purple', treat: 'gold' }))
-    const next = popBalloon(state, 3)
-    expect(next.result).toMatchObject({ type: 'gold', combo: 1, done: false })
-    expect(next.state.popped).toBe(1)
+  it('does not let a wrong tap, a miss, or a golden decoy add progress', () => {
+    const wrong = popBalloon(withBalloon(createRound(2, () => 0), balloon({ id: 1, color: 'blue' })), 1)
+    expect(wrong.result.type).toBe('wrong')
+    expect(wrong.state.popped).toBe(0)
+    expect(wrong.state.won).toBe(false)
+    expect(wrong.state.balloons.map((item) => item.id)).toEqual([1])
+    const gold = popBalloon(withBalloon(createRound(2, () => 0), balloon({ id: 3, color: 'purple', treat: 'gold' })), 3)
+    expect(gold.result.type).toBe('wrong')
+    expect(gold.state.popped).toBe(0)
+    expect(gold.state.balloons).toHaveLength(1)
+    const good = popBalloon(withBalloon(createRound(2, () => 0), balloon({ id: 4, color: 'red', treat: 'gold' })), 4)
+    expect(good.result).toMatchObject({ type: 'correct', treat: 'gold' })
+    expect(good.state.popped).toBe(1)
+  })
+
+  it('cannot be finished by wrong taps or by waiting', () => {
+    let state = createRound(4, () => 0.2)
+    for (let step = 0; step < 40; step++) state = tick(state, 0.5, () => 0.8)
+    expect(state.popped).toBe(0)
+    expect(state.won).toBe(false)
+    for (let tap = 0; tap < 12; tap++) {
+      const miss = state.balloons.find((item) => !matches(item, state.target))
+      if (!miss) break
+      const next = popBalloon(state, miss.id)
+      expect(next.state.popped).toBe(0)
+      expect(next.state.won).toBe(false)
+      expect(next.state.balloons.some((item) => item.id === miss.id)).toBe(true)
+      state = next.state
+    }
+    expect(state.popped).toBe(0)
+    expect(state.won).toBe(false)
+  })
+
+  it('resets strikes when the level is replayed', () => {
+    let state = createRound(3, () => 0)
+    for (let i = 1; i <= 3; i++) {
+      state = popBalloon(withBalloon(state, balloon({ id: i, shape: 'star' })), i).state
+    }
+    expect(state.strikes).toBe(3)
+    expect(state.retry).toBe(true)
+    const again = createRound(state.level, () => 0)
+    expect(again.strikes).toBe(0)
+    expect(again.popped).toBe(0)
+    expect(again.retry).toBe(false)
+    expect(again.won).toBe(false)
+  })
+
+  it('spawns at least 40% decoys and keeps a real target available', () => {
+    for (const level of [2, 3, 4, 5, 6]) {
+      const rng = mixedRng(level * 3)
+      let state = createRound(level, mixedRng(level))
+      const seen: Balloon[] = []
+      for (let step = 0; step < 36; step++) {
+        const ids = new Set(state.balloons.map((item) => item.id))
+        state = tick(state, 0.85, rng)
+        for (const item of state.balloons) {
+          if (!ids.has(item.id) && !item.boss) seen.push(item)
+        }
+      }
+      const decoys = seen.filter((item) => !matches(item, state.target))
+      expect(seen.length).toBeGreaterThan(8)
+      expect(decoys.length / seen.length).toBeGreaterThanOrEqual(0.4)
+      expect(seen.some((item) => matches(item, state.target))).toBe(true)
+      const bare = tick({ ...state, balloons: decoys.slice(0, 1), spawnIn: 0 }, 0.05, rng)
+      const fresh = bare.balloons.find((item) => !decoys.slice(0, 1).some((old) => old.id === item.id))
+      expect(fresh && matches(fresh, state.target)).toBe(true)
+      if (state.target.mode === 'both') {
+        for (const decoy of decoys) {
+          const sameColor = decoy.color === state.target.color
+          const sameShape = decoy.shape === state.target.shape
+          expect(sameColor !== sameShape).toBe(true)
+        }
+      }
+      if (state.target.mode === 'color') expect(seen.every((item) => item.shape === 'circle')).toBe(true)
+      if (state.target.mode === 'shape') {
+        expect(new Set(seen.map((item) => item.color)).size).toBe(1)
+      }
+    }
   })
 
   it('opens the giant balloon after the count and finishes it in five taps', () => {

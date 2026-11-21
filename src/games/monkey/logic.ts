@@ -11,13 +11,21 @@ export type BalloonShape = (typeof SHAPES)[number]
 export type Treat = 'none' | 'confetti' | 'bird' | 'banana' | 'gold'
 
 export interface Target {
+  /** Exactly one rule, except `both` on level 4. */
   mode: 'any' | 'color' | 'shape' | 'both'
+  /** The color that matters. Null when color is not part of the rule. */
   color: BalloonColor | null
+  /** The shape that matters. Null when shape is not part of the rule. */
   shape: BalloonShape | null
+  /** Every balloon uses this color when the rule ignores color. */
+  uniform: BalloonColor | null
   goal: number
   /** Level 6 speaks a number: "Pop 3 blue balloons!" */
   count: boolean
 }
+
+/** Shared balloon color on shape-only levels, so color is not a clue. */
+export const SHAPE_INK: BalloonColor = 'blue'
 
 export interface LevelSpec {
   level: number
@@ -75,7 +83,6 @@ export interface RoundState {
 export type PopResult =
   | { type: 'none' }
   | { type: 'correct'; treat: Treat; combo: number; done: boolean }
-  | { type: 'gold'; combo: number; done: boolean }
   | { type: 'wrong'; strikes: number; retry: boolean; gentle: boolean }
   | { type: 'boss'; taps: number; done: boolean }
 
@@ -91,11 +98,15 @@ export function shapeWord(shape: BalloonShape, plural = false): string {
   return plural ? 'circles' : 'circle'
 }
 
+function capital(word: string): string {
+  return word.charAt(0).toUpperCase() + word.slice(1)
+}
+
 export function promptLine(target: Target): string {
   if (target.mode === 'any') return 'Pop the balloons!'
   if (target.mode === 'shape' && target.shape) return `Pop the ${shapeWord(target.shape, true)}!`
   if (target.mode === 'both' && target.color && target.shape) {
-    return `Pop the ${target.color} ${shapeWord(target.shape, true)}!`
+    return `${capital(target.color)} ${shapeWord(target.shape, true)}!`
   }
   if (target.color && target.count) return `Pop ${target.goal} ${target.color} balloons!`
   if (target.color) return `Pop the ${target.color} balloons!`
@@ -111,8 +122,9 @@ export function oopsLine(target: Target): string {
   return 'Oops, try another one!'
 }
 
+/** True only when the balloon satisfies the level rule. Gold and surprises do not bypass it. */
 export function matches(balloon: Balloon, target: Target): boolean {
-  if (balloon.treat === 'gold' || balloon.boss) return true
+  if (balloon.boss) return false
   if (target.mode === 'any') return true
   if (target.mode === 'color') return balloon.color === target.color
   if (target.mode === 'shape') return balloon.shape === target.shape
@@ -127,15 +139,15 @@ function pick<T>(items: readonly T[], rng: () => number): T {
 export function makeTarget(level: number, rng: () => number): Target {
   const color = pick(COLORS, rng)
   const shape = pick(SHAPES, rng)
-  if (level <= 1) return { mode: 'any', color: null, shape: null, goal: 5, count: false }
-  if (level === 2) return { mode: 'color', color, shape: null, goal: 6, count: false }
-  if (level === 3) return { mode: 'shape', color: null, shape, goal: 6, count: false }
-  if (level === 4) return { mode: 'both', color, shape, goal: 6, count: false }
+  if (level <= 1) return { mode: 'any', color: null, shape: null, uniform: null, goal: 5, count: false }
+  if (level === 2) return { mode: 'color', color, shape: null, uniform: null, goal: 6, count: false }
+  if (level === 3) return { mode: 'shape', color: null, shape, uniform: SHAPE_INK, goal: 6, count: false }
+  if (level === 4) return { mode: 'both', color, shape, uniform: null, goal: 6, count: false }
   if (level === 5) {
-    if (rng() < 0.5) return { mode: 'color', color, shape: null, goal: 8, count: false }
-    return { mode: 'shape', color: null, shape, goal: 8, count: false }
+    if (rng() < 0.5) return { mode: 'color', color, shape: null, uniform: null, goal: 8, count: false }
+    return { mode: 'shape', color: null, shape, uniform: SHAPE_INK, goal: 8, count: false }
   }
-  return { mode: 'color', color, shape: 'circle', goal: 3, count: true }
+  return { mode: 'color', color, shape: null, uniform: null, goal: 3, count: true }
 }
 
 export function createRound(level: number, rng: () => number): RoundState {
@@ -156,33 +168,43 @@ export function createRound(level: number, rng: () => number): RoundState {
   }
 }
 
+function pairFor(target: Target, wantMatch: boolean, rng: () => number): { color: BalloonColor; shape: BalloonShape } {
+  if (target.mode === 'any') return { color: pick(COLORS, rng), shape: 'circle' }
+  if (wantMatch) {
+    if (target.mode === 'color') return { color: target.color ?? 'red', shape: 'circle' }
+    if (target.mode === 'shape') return { color: target.uniform ?? SHAPE_INK, shape: target.shape ?? 'circle' }
+    return { color: target.color ?? 'red', shape: target.shape ?? 'heart' }
+  }
+  if (target.mode === 'color') {
+    return { color: pick(COLORS.filter((item) => item !== target.color), rng), shape: 'circle' }
+  }
+  if (target.mode === 'shape') {
+    return {
+      color: target.uniform ?? SHAPE_INK,
+      shape: pick(SHAPES.filter((item) => item !== target.shape), rng),
+    }
+  }
+  // Combined level: every decoy shares exactly one attribute.
+  if (rng() < 0.5) {
+    return { color: target.color ?? 'red', shape: pick(SHAPES.filter((item) => item !== target.shape), rng) }
+  }
+  return { color: pick(COLORS.filter((item) => item !== target.color), rng), shape: target.shape ?? 'heart' }
+}
+
 function makeBalloon(state: RoundState, id: number, rng: () => number, spec: LevelSpec): Balloon {
   const target = state.target
-  const wantMatch = rng() < (state.level <= 2 ? 0.55 : 0.42)
-  let color: BalloonColor = pick(COLORS, rng)
-  let shape: BalloonShape = state.level <= 2 || state.level === 6 ? 'circle' : pick(SHAPES, rng)
-  if (wantMatch && target.mode !== 'any') {
-    if (target.color) color = target.color
-    if (target.shape) shape = target.shape
-    if (target.mode === 'color') shape = state.level === 6 ? 'circle' : pick(SHAPES, rng)
-    if (target.mode === 'shape' && target.shape) shape = target.shape
-  } else if (target.mode === 'color' && color === target.color && rng() < 0.7) {
-    color = pick(COLORS.filter((item) => item !== target.color), rng)
-  } else if (target.mode === 'shape' && shape === target.shape && rng() < 0.7) {
-    shape = pick(SHAPES.filter((item) => item !== target.shape), rng)
-  } else if (target.mode === 'both' && target.color && target.shape && color === target.color && shape === target.shape) {
-    if (rng() < 0.5) color = pick(COLORS.filter((item) => item !== target.color), rng)
-    else shape = pick(SHAPES.filter((item) => item !== target.shape), rng)
-  }
+  const hasTarget = state.balloons.some((balloon) => balloon.alive && matches(balloon, target))
+  const wantMatch = target.mode === 'any' || !hasTarget || rng() >= 0.7
+  const pair = pairFor(target, wantMatch, rng)
   const treatRoll = rng()
   let treat: Treat = 'none'
-  if (treatRoll < 0.08) treat = 'gold'
-  else if (treatRoll < 0.26) treat = pick(TREATS, rng)
+  if (treatRoll < 0.07) treat = 'gold'
+  else if (treatRoll < 0.2) treat = pick(TREATS, rng)
   const drift = spec.drift ? (rng() - 0.5) * 0.28 : 0
   return {
     id,
-    color,
-    shape,
+    color: pair.color,
+    shape: pair.shape,
     treat,
     boss: false,
     taps: 0,
@@ -290,13 +312,7 @@ export function popBalloon(state: RoundState, id: number): { state: RoundState; 
     const strikes = gentle ? state.strikes : state.strikes + 1
     const retry = !gentle && strikes >= MAX_STRIKES
     return {
-      state: {
-        ...state,
-        balloons: state.balloons.filter((item) => item.id !== id),
-        strikes,
-        combo: 0,
-        retry,
-      },
+      state: { ...state, strikes, combo: 0, retry },
       result: { type: 'wrong', strikes, retry, gentle },
     }
   }
@@ -308,7 +324,6 @@ export function popBalloon(state: RoundState, id: number): { state: RoundState; 
   const done = goalMet && !boss
   const balloons = boss ? [] : state.balloons.filter((item) => item.id !== id)
   const next = { ...state, balloons, popped, combo, won: done, boss }
-  if (balloon.treat === 'gold') return { state: next, result: { type: 'gold', combo, done } }
   return { state: next, result: { type: 'correct', treat: balloon.treat, combo, done } }
 }
 

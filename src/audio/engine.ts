@@ -1,6 +1,6 @@
 import { LINES, type LineId } from './lines.ts'
 
-export type SfxName = 'tap' | 'match' | 'miss' | 'pop' | 'special' | 'cheer' | 'snore' | 'win' | 'ui' | 'boing' | 'chime' | 'gold'
+export type SfxName = 'tap' | 'match' | 'miss' | 'pop' | 'special' | 'cheer' | 'snore' | 'win' | 'ui' | 'boing' | 'chime' | 'gold' | 'uhuh'
 
 const MELODY: Array<[number, number]> = [
   [523.25, 1],
@@ -111,8 +111,14 @@ export class AudioEngine {
     }
     if (name === 'boing') this.spring(now)
     if (name === 'chime') {
-      this.blip(now, 880, 0.12, 0.16)
-      this.blip(now + 0.09, 1175, 0.16, 0.14)
+      this.blip(now, 523, 0.1, 0.16)
+      this.blip(now + 0.08, 659, 0.12, 0.18)
+      this.blip(now + 0.16, 880, 0.14, 0.2)
+      this.blip(now + 0.26, 1175, 0.2, 0.18)
+    }
+    if (name === 'uhuh') {
+      this.blip(now, 311, 0.14, 0.22, 'sine')
+      this.blip(now + 0.18, 196, 0.2, 0.2, 'sine')
     }
     if (name === 'gold') {
       ;[659, 880, 1175, 1568].forEach((freq, index) => this.blip(now + index * 0.07, freq, 0.16, 0.16))

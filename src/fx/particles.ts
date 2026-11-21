@@ -10,7 +10,7 @@ interface Bit {
   rot: number
   spin: number
   gravity: number
-  shape: 'circle' | 'rect'
+  shape: 'circle' | 'rect' | 'star'
 }
 
 export class Particles {
@@ -37,7 +37,7 @@ export class Particles {
     this.ctx?.clearRect(0, 0, window.innerWidth, window.innerHeight)
   }
 
-  burst(x: number, y: number, color: string, count = 14) {
+  burst(x: number, y: number, color: string, count = 14, stars = false) {
     for (let i = 0; i < count; i++) {
       const angle = (Math.PI * 2 * i) / count + Math.random() * 0.4
       const speed = 80 + Math.random() * 180
@@ -53,7 +53,7 @@ export class Particles {
         rot: Math.random() * 6,
         spin: (Math.random() - 0.5) * 8,
         gravity: 420,
-        shape: i % 3 === 0 ? 'rect' : 'circle',
+        shape: stars ? 'star' : i % 3 === 0 ? 'rect' : 'circle',
       })
     }
     this.kick()
@@ -120,6 +120,7 @@ export class Particles {
       ctx.globalAlpha = Math.max(0, fade)
       ctx.fillStyle = bit.color
       if (bit.shape === 'rect') ctx.fillRect(-bit.size / 2, -bit.size / 4, bit.size, bit.size / 2)
+      else if (bit.shape === 'star') fillStar(ctx, bit.size / 2)
       else {
         ctx.beginPath()
         ctx.arc(0, 0, bit.size / 2, 0, Math.PI * 2)
@@ -130,4 +131,18 @@ export class Particles {
     if (this.bits.length) requestAnimationFrame(this.frame)
     else this.running = false
   }
+}
+
+function fillStar(ctx: CanvasRenderingContext2D, radius: number) {
+  ctx.beginPath()
+  for (let i = 0; i < 10; i++) {
+    const angle = -Math.PI / 2 + i * (Math.PI / 5)
+    const r = i % 2 === 0 ? radius : radius * 0.42
+    const x = Math.cos(angle) * r
+    const y = Math.sin(angle) * r
+    if (i === 0) ctx.moveTo(x, y)
+    else ctx.lineTo(x, y)
+  }
+  ctx.closePath()
+  ctx.fill()
 }

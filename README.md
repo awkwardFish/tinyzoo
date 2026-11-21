@@ -25,7 +25,9 @@ npm run preview   # serve the production build
 
 ## Deploy
 
-`npm run build` writes a static `dist/` folder. Host it anywhere that serves files (Netlify, Cloudflare Pages, GitHub Pages, S3, or `npx serve dist`). The app is a PWA: after the first visit it caches itself and can be added to a home screen. Paths are relative, so a subfolder deploy works.
+`npm run build` writes a static `dist/` folder. The app is a PWA: after the first visit it caches itself and can be added to a home screen. Paths are relative, so a subfolder deploy works.
+
+Netlify: `npx netlify deploy --dir=dist --prod`. Cloudflare Pages: `npx wrangler pages deploy dist`.
 
 Grown-up settings (sound, music, voice) open by pressing and holding the sun for about three seconds. Stickers and volumes are saved in `localStorage`.
 

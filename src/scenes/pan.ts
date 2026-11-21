@@ -1,5 +1,6 @@
 export interface Pan {
   clamp: () => void
+  jump: (x: number, y: number) => void
   consumed: () => boolean
   destroy: () => void
 }
@@ -21,15 +22,21 @@ export function attachPan(viewport: HTMLElement, map: HTMLElement): Pan {
   let vy = 0
   let raf = 0
 
-  const limits = () => ({
-    maxX: Math.min(0, viewport.clientWidth - map.offsetWidth),
-    maxY: Math.min(0, viewport.clientHeight - map.offsetHeight),
-  })
+  const limits = () => {
+    const extraX = viewport.clientWidth - map.offsetWidth
+    const extraY = viewport.clientHeight - map.offsetHeight
+    return {
+      minX: Math.min(0, extraX),
+      maxX: Math.max(0, extraX),
+      minY: Math.min(0, extraY),
+      maxY: Math.max(0, extraY),
+    }
+  }
 
   const apply = (nextX: number, nextY: number) => {
-    const { maxX, maxY } = limits()
-    x = Math.max(maxX, Math.min(0, nextX))
-    y = Math.max(maxY, Math.min(0, nextY))
+    const { minX, maxX, minY, maxY } = limits()
+    x = Math.max(minX, Math.min(maxX, nextX))
+    y = Math.max(minY, Math.min(maxY, nextY))
     map.style.transform = `translate3d(${x}px, ${y}px, 0)`
   }
 
@@ -93,6 +100,7 @@ export function attachPan(viewport: HTMLElement, map: HTMLElement): Pan {
 
   return {
     clamp: () => apply(x, y),
+    jump: (nx: number, ny: number) => apply(nx, ny),
     consumed: () => {
       const was = suppress
       suppress = false

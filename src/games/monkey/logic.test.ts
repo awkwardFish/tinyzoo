@@ -14,6 +14,7 @@ function balloon(partial: Partial<Balloon> & Pick<Balloon, 'id' | 'y'>): Balloon
     sway: 0,
     phase: 0,
     hue: 20,
+    scale: 1,
     alive: true,
     ...partial,
   }

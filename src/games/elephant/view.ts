@@ -72,7 +72,7 @@ export function createElephantGame(api: GameApi): RunningGame {
       button.dataset.index = String(index)
       button.dataset.face = card.face
       button.innerHTML = `<span class="card-inner"><span class="face back">${pawSvg}</span><span class="face front">${faceSvg(card.face, `${card.id}`)}</span></span>`
-      button.addEventListener('click', () => onFlip(index, button))
+      button.addEventListener('click', () => onFlip(index))
       grid?.append(button)
       return button
     })
@@ -80,15 +80,12 @@ export function createElephantGame(api: GameApi): RunningGame {
     requestAnimationFrame(layout)
   }
 
-  const onFlip = (index: number, button: HTMLButtonElement) => {
+  const onFlip = (index: number) => {
     if (dead) return
     const result = flip(state, index)
     if (result.effect.type === 'none') return
     state = result.state
     sync()
-    const rect = button.getBoundingClientRect()
-    const cx = rect.left + rect.width / 2
-    const cy = rect.top + rect.height / 2
     if (result.effect.type === 'flip') api.play('tap')
     if (result.effect.type === 'mismatch') {
       api.play('miss')
@@ -103,7 +100,15 @@ export function createElephantGame(api: GameApi): RunningGame {
     }
     if (result.effect.type === 'match' || result.effect.type === 'round-clear' || result.effect.type === 'win') {
       api.play('match')
-      api.particles.burst(cx, cy, '#ffd24a', 16)
+      const face = state.cards[index]?.face
+      for (const cardButton of buttons) {
+        if (cardButton.dataset.face !== face || !cardButton.classList.contains('matched')) continue
+        const pair = cardButton.getBoundingClientRect()
+        const px = pair.left + pair.width / 2
+        const py = pair.top + pair.height / 2
+        api.particles.burst(px, py, '#ffd24a', 12, true)
+        api.particles.burst(px, py, '#fff', 8)
+      }
       cheer()
     }
     if (result.effect.type === 'round-clear') {

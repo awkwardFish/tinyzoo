@@ -50,7 +50,7 @@ export function createMonkeyGame(api: GameApi): RunningGame {
         button.className = `balloon kind-${balloon.kind}`
         button.dataset.id = String(balloon.id)
         button.setAttribute('aria-label', balloon.kind === 'plain' ? 'Balloon' : 'Special balloon')
-        button.innerHTML = `${balloonGlyph(balloon)}<span class="string"></span>`
+        button.innerHTML = `<span class="gloss"></span>${balloonGlyph(balloon)}<span class="string"></span>`
         if (balloon.kind === 'plain') {
           button.style.background = `radial-gradient(circle at 32% 28%, #fff 0 8%, hsl(${balloon.hue} 88% 64%) 9% 64%, hsl(${balloon.hue} 78% 46%) 100%)`
         }
@@ -67,7 +67,9 @@ export function createMonkeyGame(api: GameApi): RunningGame {
       const x = balloon.x * width + sway
       const y = balloon.y * height
       pos.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%)`
-      const size = Math.max(88, Math.min(150, Math.min(width, height) * (balloon.kind === 'plain' ? 0.22 : 0.25)))
+      const size =
+        Math.max(84, Math.min(158, Math.min(width, height) * 0.2)) *
+        (balloon.kind === 'plain' ? balloon.scale : balloon.scale + 0.08)
       const button = pos.querySelector('button')
       if (button) {
         button.style.width = `${size}px`
@@ -89,7 +91,10 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     state = result.state
     const rect = button.getBoundingClientRect()
     const color = result.kind === 'star' ? '#ffd24a' : result.kind === 'banana' ? '#ffe14a' : '#ffffff'
-    api.particles.burst(rect.left + rect.width / 2, rect.top + rect.height / 2, color, result.kind === 'plain' ? 16 : 24)
+    const cx = rect.left + rect.width / 2
+    const cy = rect.top + rect.height / 2
+    api.particles.burst(cx, cy, color, result.kind === 'plain' ? 14 : 18)
+    api.particles.burst(cx, cy, '#ffe14a', result.kind === 'plain' ? 6 : 12, true)
     api.play(result.kind === 'plain' ? 'pop' : 'special')
     cheer()
     paintPips()
@@ -127,8 +132,6 @@ export function createMonkeyGame(api: GameApi): RunningGame {
       }
       field = document.createElement('div')
       field.className = 'field'
-      const branch = document.createElement('div')
-      branch.className = 'branch'
       const mascotWrap = document.createElement('div')
       mascotWrap.className = 'mascot-wrap'
       mascot = document.createElement('img')
@@ -136,7 +139,7 @@ export function createMonkeyGame(api: GameApi): RunningGame {
       mascot.alt = ''
       mascot.src = CHARACTER_SRC.monkey
       mascotWrap.append(mascot)
-      root.append(meter, field, branch, mascotWrap)
+      root.append(meter, field, mascotWrap)
       stage.append(root)
       last = performance.now()
       raf = requestAnimationFrame(frame)

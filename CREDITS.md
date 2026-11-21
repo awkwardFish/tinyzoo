@@ -2,9 +2,9 @@
 
 ## Character art
 
-The eight animal characters were created for tinyZoo in a soft clay style matching the approved title-screen reference. Source masters live in `art/masters/`. `scripts/cutout.py` removes the cream backdrop, trims each character, and writes transparent WebP files under `src/assets/characters/`.
+The eight animal characters are cutouts of the approved 1024×1024 clay masters. Source plates live in `art/masters/`. `scripts/cutout.py` removes the cream backdrop, trims each character, and writes transparent WebP files under `src/assets/characters/`.
 
-The attached production master PNGs were not present in this build environment, so these characters were drawn to match that approved look rather than cut from the original files. Drop replacement masters into `art/masters/` and rerun the script if the original plates become available.
+The zoo, savanna, and jungle backdrops are the approved painted scenes, stored as WebP under `src/assets/backgrounds/`.
 
 ## Font
 

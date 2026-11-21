@@ -16,6 +16,13 @@ export const iconVoice = `<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx
 
 export const iconClose = `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M18 18l28 28M46 18 18 46" fill="none" stroke="#6a4632" stroke-width="8" stroke-linecap="round"/></svg>`
 
+/** A little sticker book, used to leave the zoo for the title. */
+export const iconBook = `<svg viewBox="0 0 64 64" aria-hidden="true">
+  <path d="M14 12h16c6 4 10 4 16 0h4v40h-4c-6 4-10 4-16 0H14z" fill="#fff6e4" stroke="#6a4632" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M32 14v38" stroke="#e7c98a" stroke-width="3"/>
+  <path d="M32 28l3.2 6.6 7.2.8-5.4 4.8 1.5 7.2L32 44l-6.5 3.4 1.5-7.2-5.4-4.8 7.2-.8z" fill="#ffd24a"/>
+</svg>`
+
 export const iconHand = `<svg viewBox="0 0 80 90" aria-hidden="true">
   <path d="M30 34V16a6 6 0 0 1 12 0v18" fill="#fff6e8" stroke="#6a4632" stroke-width="4" stroke-linejoin="round"/>
   <path d="M42 34V20a6 6 0 0 1 12 0v22" fill="#fff6e8" stroke="#6a4632" stroke-width="4"/>

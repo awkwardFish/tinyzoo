@@ -1,69 +1,44 @@
+import { SCENE_SRC } from '../assets/scenes.ts'
 import { CHARACTER_SRC } from '../assets/characters.ts'
 import type { AppContext } from '../app.ts'
 import { ANIMALS, type AnimalId } from '../core/types.ts'
 import { GAMES } from '../games/registry.ts'
 import { idleWatch } from '../ui/hand.ts'
 import { createSun } from '../ui/hold.ts'
-import { iconStar } from '../ui/icons.ts'
+import { iconBook, iconStar } from '../ui/icons.ts'
 import { attachPan } from './pan.ts'
 
-const PADS: Record<AnimalId, string> = {
-  elephant: 'grass',
-  penguin: 'ice',
-  lion: 'sand',
-  monkey: 'grass',
-  giraffe: 'grass',
-  panda: 'bamboo',
-  hippo: 'pond',
-  turtle: 'pond',
+/** Centers of the painted enclosures, as percentages of the hub artwork. */
+const SPOTS: Record<AnimalId, [number, number]> = {
+  turtle: [74, 18],
+  hippo: [26, 22],
+  panda: [71, 33],
+  giraffe: [31, 38],
+  monkey: [68, 51],
+  lion: [28, 55],
+  penguin: [66, 69],
+  elephant: [31, 84],
 }
 
-const PORTRAIT: Record<AnimalId, [number, number]> = {
-  elephant: [6, 5],
-  penguin: [52, 14],
-  lion: [4, 27],
-  monkey: [50, 39],
-  giraffe: [6, 52],
-  panda: [50, 64],
-  hippo: [4, 76],
-  turtle: [48, 86],
-}
-
-const LANDSCAPE: Record<AnimalId, [number, number]> = {
-  elephant: [2, 14],
-  penguin: [15, 62],
-  lion: [28, 12],
-  monkey: [40, 60],
-  giraffe: [53, 12],
-  panda: [65, 60],
-  hippo: [77, 14],
-  turtle: [88, 58],
-}
-
-const PROPS: Record<AnimalId, string> = {
-  elephant: '<i class="puddle"></i>',
-  penguin: '<i class="ice-shine"></i>',
-  lion: '<i class="rock"></i>',
-  monkey: '<i class="vine"></i>',
-  giraffe: '<i class="acacia"></i>',
-  panda: '<i class="bamboo"></i><i class="bamboo b"></i>',
-  hippo: '<i class="ripple"></i>',
-  turtle: '<i class="lily"></i>',
-}
+const ART_RATIO = 720 / 1280
 
 export function mountHub(screen: HTMLElement, ctx: AppContext): () => void {
   screen.classList.add('hub-screen')
   screen.dataset.screen = 'hub'
   screen.innerHTML = `
     <div class="viewport">
-      <div class="map">
-        <div class="map-sky"></div>
+      <div class="map-extend" style="background-image:url('${SCENE_SRC.hub}')"></div>
+      <div class="map" style="background-image:url('${SCENE_SRC.hub}')">
+        <div class="ambient" aria-hidden="true">
+          <span class="float-cloud a"></span>
+          <span class="float-cloud b"></span>
+          <span class="butterfly"></span>
+        </div>
       </div>
     </div>
   `
   const viewport = screen.querySelector<HTMLElement>('.viewport')!
   const map = screen.querySelector<HTMLElement>('.map')!
-  decorate(map)
 
   for (const id of ANIMALS) {
     const game = GAMES[id]
@@ -72,8 +47,10 @@ export function mountHub(screen: HTMLElement, ctx: AppContext): () => void {
     button.className = `enclosure${game.available ? ' awake' : ' asleep'}`
     button.dataset.animal = id
     button.setAttribute('aria-label', game.available ? id : `${id}, sleeping`)
+    const spot = SPOTS[id]
+    button.style.left = `${spot[0]}%`
+    button.style.top = `${spot[1]}%`
     button.innerHTML = `
-      <span class="pad ${PADS[id]}">${PROPS[id]}</span>
       <span class="buddy-slot"><img class="buddy" alt="" src="${CHARACTER_SRC[id]}" /></span>
       ${game.available ? '' : '<span class="zzz" aria-hidden="true"><i>z</i><i>z</i><i>z</i></span>'}
       <span class="badges"></span>
@@ -98,19 +75,34 @@ export function mountHub(screen: HTMLElement, ctx: AppContext): () => void {
   paintStars()
 
   const pan = attachPan(viewport, map)
+  let framed = false
+  let mode: 'cover' | 'contain' = 'cover'
   const place = () => {
-    const landscape = viewport.clientWidth > viewport.clientHeight
-    map.classList.toggle('is-landscape', landscape)
-    map.classList.toggle('is-portrait', !landscape)
-    const layout = landscape ? LANDSCAPE : PORTRAIT
-    for (const id of ANIMALS) {
-      const spot = layout[id]
-      const el = map.querySelector<HTMLElement>(`[data-animal="${id}"]`)
-      if (!el || !spot) continue
-      el.style.left = `${spot[0]}%`
-      el.style.top = `${spot[1]}%`
-    }
+    const vw = viewport.clientWidth
+    const vh = viewport.clientHeight
+    const coverW = Math.max(vw, vh * ART_RATIO)
+    const coverH = coverW / ART_RATIO
+    const cropX = 1 - vw / coverW
+    const cropY = 1 - vh / coverH
+    // Cover when only a sliver of trees is lost. Otherwise fit the whole
+    // painting and let the blurred edges fill the bars, so every pen stays
+    // on screen (phones in landscape, tablets).
+    const next = cropX < 0.2 && cropY < 0.2 ? 'cover' : 'contain'
+    const mapW = next === 'cover' ? coverW : Math.min(vw, vh * ART_RATIO)
+    const mapH = mapW / ART_RATIO
+    map.style.width = `${mapW}px`
+    map.style.height = `${mapH}px`
     pan.clamp()
+    if (!framed || next !== mode) {
+      mode = next
+      framed = true
+      if (next === 'contain') {
+        pan.jump((vw - mapW) / 2, (vh - mapH) / 2)
+      } else {
+        const focusY = mapH * (SPOTS.elephant[1] / 100)
+        pan.jump((vw - mapW) / 2, vh * 0.72 - focusY)
+      }
+    }
   }
   place()
   const observer = new ResizeObserver(place)
@@ -119,9 +111,9 @@ export function mountHub(screen: HTMLElement, ctx: AppContext): () => void {
   const sun = createSun('Grown-up settings. Press and hold.', () => ctx.openSettings())
   const home = document.createElement('button')
   home.type = 'button'
-  home.className = 'mini-logo'
+  home.className = 'icon-btn book'
   home.setAttribute('aria-label', 'tiny zoo')
-  home.innerHTML = `<span>t</span><span>Z</span>`
+  home.innerHTML = iconBook
   home.addEventListener('click', () => {
     ctx.audio.play('ui')
     ctx.go({ name: 'title' })
@@ -145,7 +137,7 @@ export function mountHub(screen: HTMLElement, ctx: AppContext): () => void {
     }
     ctx.audio.play('tap')
     const rect = button.getBoundingClientRect()
-    ctx.particles.burst(rect.left + rect.width / 2, rect.top + rect.height * 0.35, '#fff6c8', 14)
+    ctx.particles.burst(rect.left + rect.width / 2, rect.top + rect.height * 0.4, '#fff6c8', 14)
     window.setTimeout(() => ctx.go({ name: 'play', animal: id }), 240)
   }
 
@@ -161,38 +153,5 @@ export function mountHub(screen: HTMLElement, ctx: AppContext): () => void {
     stopIdle()
     observer.disconnect()
     pan.destroy()
-  }
-}
-
-function decorate(map: HTMLElement) {
-  const bits: Array<[string, number, number]> = [
-    ['tree', 18, 22],
-    ['tree small', 78, 30],
-    ['tree', 30, 58],
-    ['tree small', 72, 72],
-    ['flower pink', 22, 10],
-    ['flower yellow', 40, 24],
-    ['flower white', 8, 46],
-    ['flower orange', 86, 20],
-    ['flower purple', 16, 70],
-    ['flower pink', 60, 84],
-    ['flower yellow', 34, 90],
-    ['stone', 28, 12],
-    ['stone', 38, 22],
-    ['stone', 24, 36],
-    ['stone', 42, 48],
-    ['stone', 22, 62],
-    ['stone', 40, 74],
-    ['stone', 26, 86],
-    ['cloud-bit', 12, 4],
-    ['cloud-bit b', 60, 2],
-    ['cloud-bit', 40, 8],
-  ]
-  for (const [kind, x, y] of bits) {
-    const el = document.createElement('span')
-    el.className = `deco ${kind}`
-    el.style.left = `${x}%`
-    el.style.top = `${y}%`
-    map.append(el)
   }
 }

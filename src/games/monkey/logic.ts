@@ -13,6 +13,8 @@ export interface Balloon {
   sway: number
   phase: number
   hue: number
+  /** Multiplier on the drawn balloon size. */
+  scale: number
   alive: boolean
 }
 
@@ -70,6 +72,7 @@ export function tick(state: PopState, dt: number, rng: () => number): PopState {
       sway: 0.02 + rng() * 0.02,
       phase: rng() * Math.PI * 2,
       hue: HUES[hueIndex] ?? 48,
+      scale: 0.82 + rng() * 0.38,
       alive: true,
     })
     spawnIn = 0.68 + rng() * 0.4

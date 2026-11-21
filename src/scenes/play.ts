@@ -1,4 +1,5 @@
 import { CHARACTER_SRC } from '../assets/characters.ts'
+import { SCENE_SRC } from '../assets/scenes.ts'
 import type { AppContext } from '../app.ts'
 import type { AnimalId } from '../core/types.ts'
 import { GAMES } from '../games/registry.ts'
@@ -16,12 +17,14 @@ export function mountPlay(screen: HTMLElement, ctx: AppContext, animal: AnimalId
   screen.classList.add('play-screen', `play-${animal}`)
   screen.dataset.screen = 'play'
   screen.dataset.game = animal
+  const scene = animal === 'monkey' ? SCENE_SRC.monkey : SCENE_SRC.elephant
+  screen.style.setProperty('--scene', `url("${scene}")`)
 
   const stage = document.createElement('div')
   stage.className = 'stage'
   const back = document.createElement('button')
   back.type = 'button'
-  back.className = 'icon-btn back'
+  back.className = 'icon-btn home-back'
   back.setAttribute('aria-label', 'Back to the zoo')
   back.innerHTML = iconBack
   const live = document.createElement('div')

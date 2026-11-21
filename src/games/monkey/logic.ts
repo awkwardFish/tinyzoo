@@ -327,7 +327,13 @@ function move(balloon: Balloon, dt: number): Balloon {
   if (balloon.anchor) {
     const phase = balloon.phase + dt
     const home = balloon.home ?? 0.5
-    return { ...balloon, hold: 0, phase, x: home + Math.sin(phase * 0.7) * 0.012, y: 0.54 + Math.sin(phase * 1.2) * 0.045 }
+    return {
+      ...balloon,
+      hold: 0,
+      phase,
+      x: home + Math.sin(phase * 0.6) * 0.02,
+      y: balloon.y - 0.055 * dt,
+    }
   }
   if (balloon.boss) {
     const phase = balloon.phase + dt
@@ -352,36 +358,42 @@ function move(balloon: Balloon, dt: number): Balloon {
   }
 }
 
-/** A matching balloon parked in the middle, so the target never leaves the screen. */
+/** Two drifting matches, staggered, so one is always fully on screen. */
 export function ensureAnchor(state: RoundState): RoundState {
   if (state.won || state.retry || state.boss) return state
-  if (state.balloons.some((balloon) => balloon.anchor && balloon.alive && matches(balloon, state.target))) return state
-  const centers = laneCenters(state.laneCount || 3)
-  const lane = Math.floor(centers.length / 2)
-  const home = centers[lane] ?? 0.5
-  const id = state.nextId
-  const pair = pairFor(state.target, true, () => 0.5, id)
-  const anchor: Balloon = {
-    id,
-    color: pair.color,
-    shape: pair.shape,
-    treat: 'none',
-    boss: false,
-    taps: 0,
-    x: home,
-    y: 0.54,
-    vx: 0,
-    speed: 0,
-    sway: 0,
-    phase: 0,
-    scale: 1,
-    alive: true,
-    hold: 0,
-    lane,
-    home,
-    anchor: true,
+  let next = state
+  const have = next.balloons.filter((balloon) => balloon.anchor && balloon.alive && matches(balloon, next.target)).length
+  const centers = laneCenters(next.laneCount || 3)
+  const slots = [Math.floor(centers.length / 2), 0]
+  const heights = [0.62, 0.4]
+  for (let i = have; i < 2; i++) {
+    const lane = slots[i] ?? 1
+    const home = centers[lane] ?? 0.5
+    const id = next.nextId
+    const pair = pairFor(next.target, true, () => 0.4 + i * 0.2, id)
+    const anchor: Balloon = {
+      id,
+      color: pair.color,
+      shape: pair.shape,
+      treat: 'none',
+      boss: false,
+      taps: 0,
+      x: home,
+      y: heights[i] ?? 0.5,
+      vx: 0,
+      speed: 0,
+      sway: 0,
+      phase: i * 1.7,
+      scale: 1,
+      alive: true,
+      hold: 0,
+      lane,
+      home,
+      anchor: true,
+    }
+    next = { ...next, balloons: [...next.balloons, anchor], nextId: id + 1, sinceMatch: 0 }
   }
-  return { ...state, balloons: [...state.balloons, anchor], nextId: id + 1, sinceMatch: 0 }
+  return next
 }
 
 export function tick(state: RoundState, dt: number, rng: () => number, laneCount = state.laneCount || 3): RoundState {

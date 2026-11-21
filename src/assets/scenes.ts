@@ -7,3 +7,11 @@ export const SCENE_SRC = {
   elephant,
   monkey,
 }
+
+export function preloadScenes() {
+  for (const src of Object.values(SCENE_SRC)) {
+    const image = new Image()
+    image.decoding = 'sync'
+    image.src = src
+  }
+}

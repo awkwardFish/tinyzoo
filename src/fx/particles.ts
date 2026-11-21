@@ -59,9 +59,9 @@ export class Particles {
     this.kick()
   }
 
-  confetti(reduced: boolean) {
+  confetti(reduced: boolean, light = false) {
     const colors = ['#ff6b93', '#ffd24a', '#7ad36a', '#7ecbff', '#b15cff', '#ff9a3c']
-    const count = reduced ? 18 : 70
+    const count = light ? (reduced ? 8 : 24) : reduced ? 18 : 70
     const width = window.innerWidth
     for (let i = 0; i < count; i++) {
       this.bits.push({

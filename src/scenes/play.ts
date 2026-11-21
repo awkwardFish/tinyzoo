@@ -66,7 +66,7 @@ export function mountPlay(screen: HTMLElement, ctx: AppContext, animal: AnimalId
     ctx.save.award(animal)
     ctx.audio.play('win')
     ctx.speak(game.win)
-    ctx.particles.confetti(ctx.reducedMotion())
+    ctx.particles.confetti(ctx.reducedMotion(), true)
     stage.style.visibility = 'hidden'
     live.textContent = ''
     live.setAttribute('aria-hidden', 'true')
@@ -85,7 +85,6 @@ export function mountPlay(screen: HTMLElement, ctx: AppContext, animal: AnimalId
       ${theme ? `<p class="theme-line">${theme}</p>` : ''}
       ${preview}
       <img class="buddy cheer cele-buddy" alt="" src="${CHARACTER_SRC[animal]}" />
-      <div class="sticker"><img alt="" src="${CHARACTER_SRC[animal]}" /></div>
       <div class="cele-actions">
         ${detail?.next ? `<button type="button" class="big next" aria-label="Next">${iconNext}</button>` : ''}
         <button type="button" class="big replay" aria-label="Play again">${iconReplay}</button>

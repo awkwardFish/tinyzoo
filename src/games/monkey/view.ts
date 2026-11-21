@@ -594,22 +594,35 @@ export function createMonkeyGame(api: GameApi): RunningGame {
       nope.innerHTML = introNope
       bad.append(nope)
     }
-    stage.append(good)
+    const extra = demoBalloon(
+      target.mode === 'any' ? 'yellow' : target.mode === 'shape' ? SHAPE_INK : otherColor(target.color ?? 'red'),
+      target.mode === 'shape' ? otherShape(otherShape(target.shape ?? 'heart')) : 'circle',
+    )
+    extra.classList.add('balloon', 'demo-live', 'demo-extra')
+    extra.dataset.match = target.mode === 'any' ? 'yes' : 'no'
+    if (target.mode === 'any') {
+      const blue = demoBalloon('blue', 'circle')
+      blue.classList.add('balloon', 'demo-live', 'demo-extra')
+      blue.dataset.match = 'yes'
+      stage.append(blue)
+    }
+    stage.append(extra, good)
     if (bad) stage.append(bad)
     intro.append(stage, hand)
     field.append(intro)
     api.say(promptLine(target))
+    intro.dataset.phase = 'show'
+    placeHand(extra)
 
     const steps: Array<[number, () => void]> = [
       [
         450,
         () => {
-          intro.dataset.phase = 'show'
           placeHand(good)
         },
       ],
       [
-        700,
+        550,
         () => {
           intro.dataset.phase = 'pop'
           placeHand(good, true)
@@ -622,7 +635,7 @@ export function createMonkeyGame(api: GameApi): RunningGame {
         },
       ],
       [
-        650,
+        400,
         () => {
           good.remove()
           hand.classList.remove('tap')
@@ -640,7 +653,7 @@ export function createMonkeyGame(api: GameApi): RunningGame {
           },
         ],
         [
-          550,
+          420,
           () => {
             placeHand(miss, true)
             miss.classList.add('wobble', 'demo-hold')
@@ -648,13 +661,19 @@ export function createMonkeyGame(api: GameApi): RunningGame {
             shake()
           },
         ],
-        [1400, () => miss.remove()],
+        [
+          1200,
+          () => {
+            miss.remove()
+            cheer()
+          },
+        ],
       )
     } else {
-      steps.push([700, () => undefined])
+      steps.push([2000, () => cheer()])
     }
     steps.push([
-      250,
+      700,
       () => {
         if (dead || token !== roundToken || mode !== 'play') return
         root?.querySelectorAll('.demo-live, .level-intro').forEach((node) => node.remove())
@@ -731,6 +750,28 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     }, 700)
   }
 
+  const seatDrifters = (round: RoundState): RoundState => {
+    if (!field) return round
+    const height = field.clientHeight
+    const width = field.clientWidth
+    if (height < 80) return round
+    const short = Math.min(width, height)
+    const painted = Math.max(96, Math.min(200, short * 0.24))
+    const size = Math.min((painted / 0.9) * 1.2, Math.max(90, height - 16))
+    const minY = (size / 2 + 6) / height
+    const maxY = (height - size / 2 - 6) / height
+    if (maxY <= minY) return round
+    return {
+      ...round,
+      balloons: round.balloons.map((balloon) => {
+        if (!balloon.anchor || !balloon.alive) return balloon
+        if (balloon.y < minY) return { ...balloon, y: maxY }
+        if (balloon.y > maxY) return { ...balloon, y: maxY }
+        return balloon
+      }),
+    }
+  }
+
   const frame = (now: number) => {
     const generation = loop
     if (dead || generation !== loop || mode !== 'play' || celebrating || !ready) return
@@ -740,10 +781,7 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     const beforeBoss = state.boss
     const lanes = field ? laneCountFor(field.clientWidth) : 3
     state = ensureAnchor(tick(state, dt * speed, Math.random, lanes))
-    state = {
-      ...state,
-      balloons: state.balloons.map((balloon) => (balloon.anchor ? { ...balloon, y: 0.5 } : balloon)),
-    }
+    state = seatDrifters(state)
     if (generation !== loop || mode !== 'play') return
     if (state.boss && !beforeBoss) paintChrome()
     sweepFx()
@@ -895,7 +933,7 @@ function paintBadge(el: HTMLElement, target: Target) {
   el.innerHTML = rainbowBunch
 }
 
-const rainbowBunch = `<svg viewBox="0 0 120 80" aria-hidden="true">
+const rainbowBunch = `<svg viewBox="0 18 120 62" aria-hidden="true">
   <path d="M8 64a52 52 0 0 1 104 0" fill="none" stroke="#ff4b5c" stroke-width="8" stroke-linecap="round"/>
   <path d="M16 64a44 44 0 0 1 88 0" fill="none" stroke="#ff8a2a" stroke-width="8" stroke-linecap="round"/>
   <path d="M24 64a36 36 0 0 1 72 0" fill="none" stroke="#ffd23a" stroke-width="8" stroke-linecap="round"/>

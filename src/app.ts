@@ -1,4 +1,5 @@
 import { preloadCharacters } from './assets/characters.ts'
+import { preloadScenes } from './assets/scenes.ts'
 import { AudioEngine } from './audio/engine.ts'
 import type { LineId } from './audio/lines.ts'
 import { prefersReducedMotion, watchReducedMotion } from './core/motion.ts'
@@ -35,6 +36,7 @@ export function boot(root: HTMLElement) {
   const hand = new Hand()
   root.replaceChildren(particles.canvas, hand.el)
   preloadCharacters()
+  preloadScenes()
 
   let reduced = prefersReducedMotion()
   document.documentElement.classList.toggle('reduce-motion', reduced)

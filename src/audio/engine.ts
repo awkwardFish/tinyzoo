@@ -1,6 +1,6 @@
 import { LINES, type LineId } from './lines.ts'
 
-export type SfxName = 'tap' | 'match' | 'miss' | 'pop' | 'special' | 'cheer' | 'snore' | 'win' | 'ui'
+export type SfxName = 'tap' | 'match' | 'miss' | 'pop' | 'special' | 'cheer' | 'snore' | 'win' | 'ui' | 'boing' | 'chime' | 'gold'
 
 const MELODY: Array<[number, number]> = [
   [523.25, 1],
@@ -32,7 +32,7 @@ export class AudioEngine {
   private noise: AudioBuffer | null = null
   private started = false
   private armed = false
-  private queued: LineId | null = null
+  private queued: string | null = null
   private step = 0
   private voice: SpeechSynthesisVoice | null = null
 
@@ -61,7 +61,7 @@ export class AudioEngine {
       this.armed = true
       const line = this.queued
       this.queued = null
-      if (line) this.speakNow(line)
+      if (line) this.speakText(line)
     }
   }
 
@@ -109,20 +109,33 @@ export class AudioEngine {
     if (name === 'win') {
       ;[523, 659, 784, 1046].forEach((freq, index) => this.blip(now + index * 0.12, freq, 0.22, 0.2))
     }
+    if (name === 'boing') this.spring(now)
+    if (name === 'chime') {
+      this.blip(now, 880, 0.12, 0.16)
+      this.blip(now + 0.09, 1175, 0.16, 0.14)
+    }
+    if (name === 'gold') {
+      ;[659, 880, 1175, 1568].forEach((freq, index) => this.blip(now + index * 0.07, freq, 0.16, 0.16))
+    }
   }
 
   speak(id: LineId) {
-    if (!this.voiceOn || typeof window === 'undefined' || !('speechSynthesis' in window)) return
-    if (!this.armed) {
-      this.queued = id
-      return
-    }
-    this.speakNow(id)
+    this.say(LINES[id])
   }
 
-  private speakNow(id: LineId) {
+  /** Speak a short made-up line, such as a balloon color. */
+  say(text: string) {
+    if (!this.voiceOn || typeof window === 'undefined' || !('speechSynthesis' in window)) return
+    if (!this.armed) {
+      this.queued = text
+      return
+    }
+    this.speakText(text)
+  }
+
+  private speakText(text: string) {
     if (!this.voiceOn || !('speechSynthesis' in window)) return
-    const utter = new SpeechSynthesisUtterance(LINES[id])
+    const utter = new SpeechSynthesisUtterance(text)
     utter.lang = 'en-US'
     utter.rate = 0.94
     utter.pitch = 1.08
@@ -180,6 +193,25 @@ export class AudioEngine {
     amp.connect(bus)
     osc.start(when)
     osc.stop(when + dur + 0.02)
+  }
+
+  /** A soft spring, never a buzzer. */
+  private spring(when: number) {
+    const ctx = this.ctx
+    const bus = this.sfx
+    if (!ctx || !bus) return
+    const osc = ctx.createOscillator()
+    const amp = ctx.createGain()
+    osc.type = 'sine'
+    osc.frequency.setValueAtTime(340, when)
+    osc.frequency.exponentialRampToValueAtTime(150, when + 0.32)
+    amp.gain.setValueAtTime(0.0001, when)
+    amp.gain.exponentialRampToValueAtTime(0.16, when + 0.03)
+    amp.gain.exponentialRampToValueAtTime(0.0001, when + 0.36)
+    osc.connect(amp)
+    amp.connect(bus)
+    osc.start(when)
+    osc.stop(when + 0.4)
   }
 
   private burst(when: number, dur: number, from: number, to: number, gain: number) {

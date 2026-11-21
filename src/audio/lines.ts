@@ -6,13 +6,14 @@ export const LINES = {
   welcome: 'Welcome to tiny zoo! Tap the big green button.',
   hub: 'Tap an animal to play.',
   sleep: 'Shh. This friend is sleeping.',
-  elephantIntro: 'Find the pictures that match. Tap a card.',
+  elephantIntro: 'Look carefully!',
   elephantHint: 'Tap a card.',
   elephantClear: 'You found them!',
   elephantWin: 'Hooray! The elephant is so happy. Here is a sticker.',
   monkeyIntro: 'Pop the balloons! Tap them.',
   monkeyHint: 'Tap a balloon.',
   monkeyWin: 'Hooray! The monkey loved that. Here is a sticker.',
+  monkeyRetry: "Let's try again!",
 } as const
 
 export type LineId = keyof typeof LINES

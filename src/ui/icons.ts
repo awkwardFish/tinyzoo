@@ -17,6 +17,14 @@ export const iconVoice = `<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx
 export const iconClose = `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M18 18l28 28M46 18 18 46" fill="none" stroke="#6a4632" stroke-width="8" stroke-linecap="round"/></svg>`
 
 /** A little sticker book, used to leave the zoo for the title. */
+export const iconNext = `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M26 16 44 32 26 48" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+
+export const iconLock = `<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="16" y="28" width="32" height="24" rx="6" fill="#fff6e4" stroke="#6a4632" stroke-width="4"/><path d="M22 28v-6a10 10 0 0 1 20 0v6" fill="none" stroke="#6a4632" stroke-width="4" stroke-linecap="round"/></svg>`
+
+export const iconHeart = `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 54C14 40 8 28 14 18c6-8 16-6 18 2 2-8 12-10 18-2 6 10 0 22-18 36z" fill="currentColor"/></svg>`
+
+export const iconBird = `<svg viewBox="0 0 64 40" aria-hidden="true"><ellipse cx="28" cy="22" rx="16" ry="10" fill="#7ecbff"/><path d="M40 18c10-8 18-6 20 2-8 2-14 2-20 6z" fill="#fff"/><circle cx="22" cy="20" r="2" fill="#243044"/><path d="M12 22h8" stroke="#f0943a" stroke-width="3" stroke-linecap="round"/></svg>`
+
 export const iconBook = `<svg viewBox="0 0 64 64" aria-hidden="true">
   <path d="M14 12h16c6 4 10 4 16 0h4v40h-4c-6 4-10 4-16 0H14z" fill="#fff6e4" stroke="#6a4632" stroke-width="3" stroke-linejoin="round"/>
   <path d="M32 14v38" stroke="#e7c98a" stroke-width="3"/>

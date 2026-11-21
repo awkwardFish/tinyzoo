@@ -2,14 +2,28 @@ import type { LineId } from '../audio/lines.ts'
 import type { AnimalId } from '../core/types.ts'
 import type { SfxName } from '../audio/engine.ts'
 import type { Particles } from '../fx/particles.ts'
+import type { MonkeyProgress } from './monkey/progress.ts'
+
+export interface WinDetail {
+  /** 1–3. Omitted means a full three stars. */
+  stars?: number
+  /** Show a Next button that returns to the game. */
+  next?: boolean
+}
 
 export interface GameApi {
   reducedMotion: () => boolean
   speak: (line: LineId) => void
+  /** A spoken phrase built for this round, such as "Pop the red balloons!". */
+  say: (text: string) => void
   play: (name: SfxName) => void
   particles: Particles
   /** Fired once when the round is finished. The shell shows the celebration. */
-  onWin: () => void
+  onWin: (detail?: WinDetail) => void
+  /** An extra sticker, used by the golden balloon. The win celebration awards one too. */
+  awardSticker: () => void
+  loadMonkey: () => MonkeyProgress
+  saveMonkeyWin: (level: number, stars: number) => MonkeyProgress
 }
 
 export interface RunningGame {
@@ -17,6 +31,10 @@ export interface RunningGame {
   unmount(): void
   /** Where the idle hand should point. Null when there is nothing to tap yet. */
   hintEl(): HTMLElement | null
+  /** Celebration Next. The shell shows the stage again first. */
+  onNext?: () => void
+  /** Celebration replay, when the game should restart the same round itself. */
+  replay?: () => void
 }
 
 /**

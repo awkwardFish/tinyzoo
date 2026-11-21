@@ -2,6 +2,8 @@
 
 A gentle 2D zoo of mini-games for ages 3–5. Phase 1 ships the app shell, the zoo map, and two games: elephant memory and monkey balloons. Six more animals are on the map asleep until later phases.
 
+Each memory round shows the cards face up for a few seconds, then flips them down. Monkey balloons has six saved levels, from popping any balloon up to a giant balloon at the end.
+
 No reading is required to play. Instructions are spoken, and a hand shows what to tap if a child waits. Every finish earns a sticker. Nothing is timed, failed, or scored.
 
 ## Play

@@ -518,7 +518,37 @@ button:focus-visible, .sun:focus-visible {
   30% { transform: rotateY(180deg) translateX(-8px); }
   70% { transform: rotateY(180deg) translateX(8px); }
 }
+.card.no-flip .card-inner { transition: none; }
 .card:active .card-inner { transform: scale(0.96); }
+.preview-timer {
+  position: absolute;
+  z-index: 6;
+  top: calc(var(--safe-t) + 10px);
+  left: 50%;
+  width: 78px;
+  height: 78px;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.preview-ring { width: 100%; height: 100%; }
+.preview-ring circle {
+  fill: none;
+  stroke: #ffb703;
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 0;
+  transform: rotate(-90deg);
+  transform-origin: 18px 18px;
+}
+.preview-sun {
+  position: absolute;
+  inset: 14px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #fff6b0, #ffd24a 46%, #f0a018);
+  box-shadow: 0 4px 0 rgba(200, 120, 20, 0.25);
+}
+.preview-sun svg { width: 100%; height: 100%; }
 .card.up:active .card-inner, .card.matched:active .card-inner { transform: rotateY(180deg) scale(0.96); }
 
 .monkey-game { position: absolute; inset: 0; }
@@ -612,8 +642,137 @@ button:focus-visible, .sun:focus-visible {
   transform: translateX(-50%);
 }
 .balloon svg { width: 46%; height: 46%; position: relative; z-index: 1; }
-.kind-star { background: radial-gradient(circle at 32% 28%, #fff8c4 0 12%, #ffe14a 13% 58%, #f0a018 100%); }
-.kind-banana { background: radial-gradient(circle at 32% 28%, #fff8c4 0 12%, #ffe566 13% 58%, #f0c020 100%); }
+.monkey-top {
+  position: absolute;
+  z-index: 6;
+  top: calc(var(--safe-t) + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none;
+}
+.monkey-top .meter { position: static; left: auto; right: auto; top: auto; }
+.target-badge {
+  width: 96px;
+  height: 96px;
+  filter: drop-shadow(0 8px 0 rgba(80, 40, 20, 0.12));
+}
+.target-badge svg { width: 100%; height: 100%; }
+.strikes { display: flex; gap: 4px; height: 36px; }
+.strike-banana { width: 34px; height: 34px; display: block; transition: opacity 0.3s ease, filter 0.3s ease; }
+.strike-banana svg { width: 100%; height: 100%; }
+.strike-banana.gone { opacity: 0.28; filter: grayscale(1); }
+.open-map {
+  position: absolute;
+  z-index: 6;
+  top: calc(var(--safe-t) + 12px);
+  right: calc(var(--safe-r) + 12px);
+}
+.balloon { background: transparent; border-color: transparent; box-shadow: none; }
+.balloon svg { width: 100%; height: 100%; filter: drop-shadow(0 8px 0 rgba(80, 40, 20, 0.12)); }
+.balloon .string { z-index: 2; }
+.treat-gold svg { filter: drop-shadow(0 0 6px #fff6b0); }
+.sparkles {
+  position: absolute;
+  inset: -6px;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 18% 30%, #fff 0 3px, transparent 4px),
+    radial-gradient(circle at 78% 22%, #fff6b0 0 3px, transparent 4px),
+    radial-gradient(circle at 84% 68%, #fff 0 2px, transparent 3px),
+    radial-gradient(circle at 20% 74%, #ffe14a 0 3px, transparent 4px);
+}
+.treat-gold { animation: gold-spin 1.6s linear infinite; }
+@keyframes gold-spin {
+  0%, 100% { filter: drop-shadow(0 0 0 #ffd24a); }
+  50% { filter: drop-shadow(0 0 10px #fff6b0); }
+}
+.balloon.boss { animation: boss-wobble 0.7s ease-in-out infinite; z-index: 5; }
+.balloon.boss-hit { animation: boss-hit 0.28s ease; }
+@keyframes boss-wobble {
+  0%, 100% { transform: rotate(-5deg); }
+  50% { transform: rotate(5deg); }
+}
+@keyframes boss-hit {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.08) rotate(-4deg); }
+  100% { transform: scale(1); }
+}
+.fly-bird, .toss-banana {
+  position: absolute;
+  width: 48px;
+  height: 36px;
+  z-index: 7;
+  pointer-events: none;
+}
+.fly-bird svg, .toss-banana svg { width: 100%; height: 100%; }
+.fly-bird { animation: fly-off 1.1s ease-in forwards; }
+.toss-banana { animation: catch-banana 0.7s ease-in forwards; }
+@keyframes fly-off {
+  to { transform: translate(120px, -200px); opacity: 0; }
+}
+@keyframes catch-banana {
+  to { transform: translate(-20px, 180px) scale(0.6); opacity: 0.2; }
+}
+.buddy.shake { animation: head-shake 0.5s ease; }
+@keyframes head-shake {
+  0%, 100% { transform: rotate(0); }
+  30% { transform: rotate(-8deg); }
+  70% { transform: rotate(8deg); }
+}
+.level-map { position: absolute; inset: 0; }
+.map-trail { position: absolute; inset: 8% 18% 6%; width: 64%; height: 86%; left: 18%; }
+.level-node {
+  position: absolute;
+  width: 92px;
+  height: 92px;
+  transform: translate(-50%, -50%);
+  border: 0;
+  padding: 0;
+  background: transparent;
+  filter: drop-shadow(0 8px 0 rgba(60, 40, 20, 0.12));
+}
+.level-node svg { width: 100%; height: 100%; }
+.level-node.locked { filter: grayscale(0.85) brightness(0.95); }
+.level-node .lock {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle, rgba(255, 246, 228, 0.94) 0 34%, transparent 36%);
+}
+.level-node .lock svg { width: 46%; height: 46%; }
+.level-node .node-stars {
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 2px;
+}
+.level-node .node-stars i { width: 18px; height: 18px; display: block; opacity: 0.35; filter: grayscale(1); }
+.level-node .node-stars i.on { opacity: 1; filter: none; }
+.level-node .node-stars svg { width: 100%; height: 100%; }
+.level-node.current { animation: node-pulse 1.4s ease-in-out infinite; }
+.level-node.just-unlocked { animation: node-pop 0.6s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+@keyframes node-pulse {
+  0%, 100% { transform: translate(-50%, -50%) scale(1); }
+  50% { transform: translate(-50%, -50%) scale(1.08); }
+}
+@keyframes node-pop {
+  from { transform: translate(-50%, -50%) scale(0.4); }
+  to { transform: translate(-50%, -50%) scale(1); }
+}
+.pop-star.dim { filter: grayscale(1) brightness(1.5); opacity: 0.4; }
+.big.next {
+  width: 112px;
+  height: 112px;
+  background: radial-gradient(circle at 50% 32%, #ffe08a, #ffb703 58%, #f0943a);
+  box-shadow: 0 8px 0 #d07a22;
+}
 
 .celebrate {
   position: absolute;

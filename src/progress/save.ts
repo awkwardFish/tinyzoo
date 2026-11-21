@@ -1,22 +1,25 @@
 import { ANIMALS, type AnimalId } from '../core/types.ts'
+import { freshMonkey, normalizeMonkey, recordWin, type MonkeyProgress } from '../games/monkey/progress.ts'
 
 export interface StorageLike {
   getItem(key: string): string | null
   setItem(key: string, value: string): void
 }
 
-const KEY = 'tinyzoo.save.v1'
+const KEY = 'tinyzoo.save.v2'
+const LEGACY_KEY = 'tinyzoo.save.v1'
 
 export interface SaveData {
-  v: 1
+  v: 2
   stickers: Partial<Record<AnimalId, number>>
   sfx: number
   music: number
   voice: boolean
+  monkey: MonkeyProgress
 }
 
 export function defaultSave(): SaveData {
-  return { v: 1, stickers: {}, sfx: 0.85, music: 0.32, voice: true }
+  return { v: 2, stickers: {}, sfx: 0.85, music: 0.32, voice: true, monkey: freshMonkey() }
 }
 
 function clamp01(value: number, fallback: number): number {
@@ -24,27 +27,37 @@ function clamp01(value: number, fallback: number): number {
   return Math.min(1, Math.max(0, value))
 }
 
+function readStickers(value: unknown): SaveData['stickers'] {
+  const stickers: SaveData['stickers'] = {}
+  if (!value || typeof value !== 'object') return stickers
+  const raw = value as Partial<Record<AnimalId, unknown>>
+  for (const id of ANIMALS) {
+    const count = raw[id]
+    if (typeof count === 'number' && Number.isFinite(count) && count > 0) stickers[id] = Math.floor(count)
+  }
+  return stickers
+}
+
 export function parseSave(raw: string | null): SaveData {
   if (!raw) return defaultSave()
   try {
-    const data = JSON.parse(raw) as Partial<SaveData>
-    if (!data || data.v !== 1) return defaultSave()
+    const data = JSON.parse(raw) as {
+      v?: number
+      stickers?: unknown
+      sfx?: unknown
+      music?: unknown
+      voice?: unknown
+      monkey?: unknown
+    } | null
+    if (!data || (data.v !== 1 && data.v !== 2)) return defaultSave()
     const base = defaultSave()
-    const stickers: SaveData['stickers'] = {}
-    if (data.stickers && typeof data.stickers === 'object') {
-      for (const id of ANIMALS) {
-        const value = data.stickers[id]
-        if (typeof value === 'number' && Number.isFinite(value) && value > 0) {
-          stickers[id] = Math.floor(value)
-        }
-      }
-    }
     return {
-      v: 1,
-      stickers,
+      v: 2,
+      stickers: readStickers(data.stickers),
       sfx: clamp01(typeof data.sfx === 'number' ? data.sfx : base.sfx, base.sfx),
       music: clamp01(typeof data.music === 'number' ? data.music : base.music, base.music),
       voice: typeof data.voice === 'boolean' ? data.voice : true,
+      monkey: data.v === 2 ? normalizeMonkey(data.monkey) : freshMonkey(),
     }
   } catch {
     return defaultSave()
@@ -62,7 +75,7 @@ export class SaveStore {
 
   private read(): string | null {
     try {
-      return this.kv.getItem(KEY)
+      return this.kv.getItem(KEY) ?? this.kv.getItem(LEGACY_KEY)
     } catch {
       return null
     }
@@ -95,6 +108,17 @@ export class SaveStore {
   setVoice(on: boolean) {
     this.data.voice = on
     this.persist()
+  }
+
+  monkeyProgress(): MonkeyProgress {
+    return this.data.monkey
+  }
+
+  /** Keep the best stars and unlock the next balloon level. */
+  completeMonkey(level: number, stars: number): MonkeyProgress {
+    this.data.monkey = recordWin(this.data.monkey, level, stars)
+    this.persist()
+    return this.data.monkey
   }
 }
 

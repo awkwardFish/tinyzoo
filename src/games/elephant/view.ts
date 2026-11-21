@@ -1,7 +1,7 @@
 import { CHARACTER_SRC } from '../../assets/characters.ts'
 import type { GameApi, RunningGame } from '../types.ts'
 import { faceSvg, pawSvg } from './faces.ts'
-import { deal, flip, hintIndex, resolveMismatch, type MemoryState } from './logic.ts'
+import { deal, finishPreview, flip, hintIndex, PREVIEW_MS, resolveMismatch, startPreview, type MemoryState } from './logic.ts'
 
 function columns(count: number, width: number): number {
   if (count <= 4) return 2
@@ -17,6 +17,9 @@ export function createElephantGame(api: GameApi): RunningGame {
   let buttons: HTMLButtonElement[] = []
   let timer = 0
   let dead = false
+  let accepting = false
+  let timerEl: HTMLElement | null = null
+  let previewRaf = 0
 
   const clearTimer = () => {
     window.clearTimeout(timer)
@@ -61,14 +64,72 @@ export function createElephantGame(api: GameApi): RunningGame {
     }
   }
 
+  const showTimer = () => {
+    timerEl?.remove()
+    cancelAnimationFrame(previewRaf)
+    const ring = document.createElement('div')
+    ring.className = 'preview-timer'
+    ring.setAttribute('aria-hidden', 'true')
+    ring.innerHTML = `
+      <svg class="preview-ring" viewBox="0 0 36 36">
+        <circle cx="18" cy="18" r="15.5" pathLength="100"></circle>
+      </svg>
+      <span class="preview-sun"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="14" cy="16" r="2.2" fill="#6a4632"/><circle cx="26" cy="16" r="2.2" fill="#6a4632"/><path d="M14 24c3 4 9 4 12 0" fill="none" stroke="#6a4632" stroke-width="2.2" stroke-linecap="round"/></svg></span>
+    `
+    root?.append(ring)
+    timerEl = ring
+    const circle = ring.querySelector('circle')
+    const started = performance.now()
+    const shrink = (now: number) => {
+      if (timerEl !== ring || !circle) return
+      const t = Math.min(1, (now - started) / PREVIEW_MS)
+      circle.style.strokeDashoffset = String(100 * t)
+      if (t < 1) previewRaf = requestAnimationFrame(shrink)
+    }
+    previewRaf = requestAnimationFrame(shrink)
+  }
+
+  const hideTimer = () => {
+    cancelAnimationFrame(previewRaf)
+    timerEl?.remove()
+    timerEl = null
+  }
+
+  const beginPreview = () => {
+    accepting = false
+    state = startPreview(state)
+    build()
+    showTimer()
+    if (state.round > 0) api.speak('elephantIntro')
+    const stagger = api.reducedMotion() ? 0 : 70
+    timer = window.setTimeout(() => {
+      if (dead) return
+      buttons.forEach((button, index) => {
+        const inner = button.querySelector('.card-inner')
+        if (inner instanceof HTMLElement) inner.style.transitionDelay = `${index * stagger}ms`
+      })
+      state = finishPreview(state)
+      sync()
+      hideTimer()
+      const wait = stagger * Math.max(0, buttons.length - 1) + (api.reducedMotion() ? 40 : 480)
+      timer = window.setTimeout(() => {
+        if (dead) return
+        for (const button of buttons) {
+          const inner = button.querySelector('.card-inner')
+          if (inner instanceof HTMLElement) inner.style.transitionDelay = ''
+        }
+        accepting = true
+      }, wait)
+    }, PREVIEW_MS)
+  }
+
   const build = () => {
     if (!grid) return
-    clearTimer()
     grid.replaceChildren()
     buttons = state.cards.map((card, index) => {
       const button = document.createElement('button')
       button.type = 'button'
-      button.className = 'card'
+      button.className = 'card no-flip'
       button.dataset.index = String(index)
       button.dataset.face = card.face
       button.innerHTML = `<span class="card-inner"><span class="face back">${pawSvg}</span><span class="face front">${faceSvg(card.face, `${card.id}`)}</span></span>`
@@ -77,11 +138,14 @@ export function createElephantGame(api: GameApi): RunningGame {
       return button
     })
     sync()
-    requestAnimationFrame(layout)
+    requestAnimationFrame(() => {
+      for (const button of buttons) button.classList.remove('no-flip')
+      layout()
+    })
   }
 
   const onFlip = (index: number) => {
-    if (dead) return
+    if (dead || !accepting || state.preview) return
     const result = flip(state, index)
     if (result.effect.type === 'none') return
     state = result.state
@@ -117,7 +181,7 @@ export function createElephantGame(api: GameApi): RunningGame {
       timer = window.setTimeout(() => {
         if (dead) return
         state = deal(state.round + 1, Math.random)
-        build()
+        beginPreview()
       }, 950)
     }
     if (result.effect.type === 'win') {
@@ -145,13 +209,14 @@ export function createElephantGame(api: GameApi): RunningGame {
       grid.className = 'grid'
       root.append(mascotWrap, grid)
       stage.append(root)
-      build()
+      beginPreview()
       observer = new ResizeObserver(() => layout())
       observer.observe(root)
     },
     unmount() {
       dead = true
       clearTimer()
+      cancelAnimationFrame(previewRaf)
       observer?.disconnect()
       root?.remove()
       root = null

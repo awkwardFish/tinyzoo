@@ -3,9 +3,9 @@ import { SCENE_SRC } from '../assets/scenes.ts'
 import type { AppContext } from '../app.ts'
 import type { AnimalId } from '../core/types.ts'
 import { GAMES } from '../games/registry.ts'
-import type { GameApi, RunningGame } from '../games/types.ts'
+import type { GameApi, RunningGame, WinDetail } from '../games/types.ts'
 import { idleWatch } from '../ui/hand.ts'
-import { iconBack, iconHome, iconReplay, iconStar } from '../ui/icons.ts'
+import { iconBack, iconHome, iconNext, iconReplay, iconStar } from '../ui/icons.ts'
 
 export function mountPlay(screen: HTMLElement, ctx: AppContext, animal: AnimalId): () => void {
   const game = GAMES[animal]
@@ -39,9 +39,13 @@ export function mountPlay(screen: HTMLElement, ctx: AppContext, animal: AnimalId
   const api: GameApi = {
     reducedMotion: ctx.reducedMotion,
     speak: (line) => ctx.speak(line),
+    say: (text) => ctx.audio.say(text),
     play: (name) => ctx.audio.play(name),
     particles: ctx.particles,
-    onWin: () => celebrate(),
+    onWin: (detail) => celebrate(detail),
+    awardSticker: () => ctx.save.award(animal),
+    loadMonkey: () => ctx.save.monkeyProgress(),
+    saveMonkeyWin: (level, stars) => ctx.save.completeMonkey(level, stars),
   }
 
   const start = () => {
@@ -53,10 +57,10 @@ export function mountPlay(screen: HTMLElement, ctx: AppContext, animal: AnimalId
     if (!create) return
     session = create(api)
     session.mount(stage)
-    ctx.speak(game.intro)
+    if (animal !== 'monkey') ctx.speak(game.intro)
   }
 
-  const celebrate = () => {
+  const celebrate = (detail?: WinDetail) => {
     if (stopped || screen.querySelector('.celebrate')) return
     ctx.save.award(animal)
     ctx.audio.play('win')
@@ -64,28 +68,38 @@ export function mountPlay(screen: HTMLElement, ctx: AppContext, animal: AnimalId
     ctx.particles.confetti(ctx.reducedMotion())
     stage.style.visibility = 'hidden'
     live.textContent = 'Hooray'
+    const earned = Math.min(3, Math.max(1, detail?.stars ?? 3))
+    const stars = [0, 1, 2]
+      .map((index) => `<span class="pop-star${index < earned ? '' : ' dim'}">${iconStar}</span>`)
+      .join('')
     const overlay = document.createElement('div')
     overlay.className = 'celebrate'
     overlay.innerHTML = `
-      <div class="cele-stars" aria-hidden="true">
-        <span class="pop-star">${iconStar}</span>
-        <span class="pop-star">${iconStar}</span>
-        <span class="pop-star">${iconStar}</span>
-      </div>
+      <div class="cele-stars" aria-hidden="true">${stars}</div>
       <img class="buddy cheer cele-buddy" alt="" src="${CHARACTER_SRC[animal]}" />
       <div class="sticker"><img alt="" src="${CHARACTER_SRC[animal]}" /></div>
       <div class="cele-actions">
+        ${detail?.next ? `<button type="button" class="big next" aria-label="Next">${iconNext}</button>` : ''}
         <button type="button" class="big replay" aria-label="Play again">${iconReplay}</button>
         <button type="button" class="big home" aria-label="Back to the zoo">${iconHome}</button>
       </div>
     `
     const replay = overlay.querySelector<HTMLButtonElement>('.replay')!
     const home = overlay.querySelector<HTMLButtonElement>('.home')!
-    replayButton = replay
+    const next = overlay.querySelector<HTMLButtonElement>('.next')
+    replayButton = next ?? replay
+    next?.addEventListener('click', () => {
+      ctx.audio.play('ui')
+      overlay.remove()
+      stage.style.visibility = 'visible'
+      session?.onNext?.()
+    })
     replay.addEventListener('click', () => {
       ctx.audio.play('ui')
       overlay.remove()
-      start()
+      stage.style.visibility = 'visible'
+      if (session?.replay) session.replay()
+      else start()
     })
     home.addEventListener('click', () => {
       ctx.audio.play('ui')

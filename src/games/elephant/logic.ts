@@ -3,6 +3,9 @@ import { shuffle } from '../../core/rng.ts'
 /** Rounds grow from 2 pairs to 4. There is no fail state. */
 export const ROUND_SIZES = [2, 3, 4] as const
 
+/** How long a new deal stays face up before play starts. */
+export const PREVIEW_MS = 3000
+
 export const FACES = [
   'apple',
   'banana',
@@ -29,6 +32,8 @@ export interface MemoryState {
   /** Indices of face-up cards that are not yet matched. */
   open: number[]
   locked: boolean
+  /** True while the opening peek is showing. Taps do nothing. */
+  preview: boolean
   cleared: boolean
   won: boolean
 }
@@ -52,7 +57,30 @@ export function deal(round: number, rng: () => number): MemoryState {
     cards.push({ id: id++, face, up: false, matched: false })
   }
   shuffle(cards, rng)
-  return { round, cards, open: [], locked: false, cleared: false, won: false }
+  return { round, cards, open: [], locked: false, preview: false, cleared: false, won: false }
+}
+
+/** Turn every card face up and ignore taps until finishPreview. */
+export function startPreview(state: MemoryState): MemoryState {
+  if (state.won || state.cleared) return state
+  return {
+    ...state,
+    preview: true,
+    locked: true,
+    open: [],
+    cards: state.cards.map((card) => (card.matched ? card : { ...card, up: true })),
+  }
+}
+
+/** Flip the peek face down and open the round for play. */
+export function finishPreview(state: MemoryState): MemoryState {
+  if (!state.preview) return state
+  return {
+    ...state,
+    preview: false,
+    locked: false,
+    cards: state.cards.map((card) => (card.matched ? card : { ...card, up: false })),
+  }
 }
 
 export function flip(state: MemoryState, index: number): { state: MemoryState; effect: MemoryEffect } {
@@ -103,7 +131,7 @@ export function resolveMismatch(state: MemoryState): MemoryState {
 
 /** Prefer the mate of the open card, otherwise any face-down card. */
 export function hintIndex(state: MemoryState): number | null {
-  if (state.locked || state.won || state.cleared) return null
+  if (state.preview || state.locked || state.won || state.cleared) return null
   if (state.open.length === 1) {
     const openIndex = state.open[0] ?? -1
     const face = state.cards[openIndex]?.face

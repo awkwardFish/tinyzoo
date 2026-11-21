@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { deal, FACES, flip, hintIndex, resolveMismatch, ROUND_SIZES } from './logic.ts'
+import { deal, FACES, finishPreview, flip, hintIndex, resolveMismatch, ROUND_SIZES, startPreview } from './logic.ts'
 
 function clearAll(round: number) {
   let state = deal(round, () => 0.5)
@@ -92,6 +92,22 @@ describe('elephant memory', () => {
     const last = clearAll(ROUND_SIZES.length - 1)
     expect(last.won).toBe(true)
     expect(last.cards.every((card) => card.matched)).toBe(true)
+  })
+
+  it('peeks at every card and ignores taps until the preview ends', () => {
+    const dealt = deal(0, () => 0.2)
+    const preview = startPreview(dealt)
+    expect(preview.preview).toBe(true)
+    expect(preview.locked).toBe(true)
+    expect(preview.cards.every((card) => card.up)).toBe(true)
+    expect(flip(preview, 0).effect).toEqual({ type: 'none' })
+    expect(hintIndex(preview)).toBeNull()
+    const ready = finishPreview(preview)
+    expect(ready.preview).toBe(false)
+    expect(ready.locked).toBe(false)
+    expect(ready.cards.every((card) => !card.up)).toBe(true)
+    expect(finishPreview(ready)).toBe(ready)
+    expect(flip(ready, 0).effect.type).toBe('flip')
   })
 
   it('points at the matching card once one is face up', () => {

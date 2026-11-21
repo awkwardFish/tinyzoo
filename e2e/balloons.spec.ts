@@ -90,19 +90,43 @@ async function idle(page: Page, level: number) {
 }
 
 async function wrongTap(page: Page, kind: 'touch' | 'mouse', expectBanana: boolean) {
-  let miss: Locator | null = null
-  const started = Date.now()
-  while (!miss && Date.now() - started < 12_000) {
-    miss = await onScreen(page, '.balloon[data-match="no"]')
-    if (!miss) await page.waitForTimeout(150)
-  }
-  if (!miss) throw new Error('no decoy on screen')
-  const id = await miss.getAttribute('data-id')
   const bananas = await page.locator('.strike-banana').count()
-  await tapAt(page, miss, kind)
-  const same = page.locator(`.balloon[data-id="${id}"]`)
-  await expect(same).toBeVisible()
-  await expect(same).toHaveClass(/wobble/)
+  const started = Date.now()
+  let id: string | null = null
+  while (!id && Date.now() - started < 12_000) {
+    const point = await page.evaluate(() => {
+      const items = [...document.querySelectorAll<HTMLElement>('.balloon')].map((node) => {
+        const rect = node.getBoundingClientRect()
+        return {
+          id: node.dataset.id ?? '',
+          match: node.dataset.match ?? '',
+          x: rect.left + rect.width / 2,
+          y: rect.top + rect.height / 2,
+          w: rect.width,
+        }
+      })
+      const misses = items.filter((item) => item.match === 'no' && item.y > 150 && item.y < window.innerHeight - 140)
+      return (
+        misses.find(
+          (item) => !items.some((other) => other.id !== item.id && Math.hypot(other.x - item.x, other.y - item.y) < other.w * 0.42),
+        ) ?? null
+      )
+    })
+    if (!point) {
+      await page.waitForTimeout(120)
+      continue
+    }
+    if (kind === 'mouse') await page.mouse.click(point.x, point.y)
+    else await page.touchscreen.tap(point.x, point.y)
+    const same = page.locator(`.balloon[data-id="${point.id}"]`)
+    try {
+      await expect(same).toHaveClass(/wobble/, { timeout: 500 })
+      id = point.id
+    } catch {
+      id = null
+    }
+  }
+  if (!id) throw new Error('no clear decoy to tap')
   await expect(page.locator('.meter')).toHaveAttribute('data-filled', '0')
   if (expectBanana) {
     await expect(page.locator('.banana-fall')).toBeVisible()

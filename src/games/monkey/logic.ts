@@ -37,14 +37,17 @@ export interface LevelSpec {
   cap: number
 }
 
-/** Levels 1–2 are a quarter slower again, and level 3 a bit slower. 4–6 stay put. */
+/**
+ * Speed is screen-heights per second, so a balloon takes the same time to
+ * cross any viewport. Caps stay at 3–4 so the bigger balloons have room.
+ */
 export const LEVELS: readonly LevelSpec[] = [
-  { level: 1, strikes: false, drift: false, boss: false, speed: 0.09, spawn: 0.55, cap: 4 },
-  { level: 2, strikes: false, drift: false, boss: false, speed: 0.098, spawn: 0.5, cap: 4 },
-  { level: 3, strikes: true, drift: false, boss: false, speed: 0.136, spawn: 0.55, cap: 4 },
-  { level: 4, strikes: true, drift: false, boss: false, speed: 0.17, spawn: 0.72, cap: 4 },
-  { level: 5, strikes: true, drift: true, boss: false, speed: 0.38, spawn: 0.52, cap: 5 },
-  { level: 6, strikes: true, drift: false, boss: true, speed: 0.28, spawn: 0.78, cap: 4 },
+  { level: 1, strikes: false, drift: false, boss: false, speed: 1 / 7.5, spawn: 0.7, cap: 4 },
+  { level: 2, strikes: false, drift: false, boss: false, speed: 1 / 7.5, spawn: 0.7, cap: 4 },
+  { level: 3, strikes: true, drift: false, boss: false, speed: 1 / 6, spawn: 0.65, cap: 4 },
+  { level: 4, strikes: true, drift: false, boss: false, speed: 1 / 5, spawn: 0.72, cap: 4 },
+  { level: 5, strikes: true, drift: true, boss: false, speed: 1 / 4.25, spawn: 0.6, cap: 4 },
+  { level: 6, strikes: true, drift: false, boss: true, speed: 1 / 4.25, spawn: 0.78, cap: 4 },
 ]
 
 /** How long a missed balloon stops rising so the shake can be seen. */
@@ -216,10 +219,10 @@ function makeBalloon(state: RoundState, id: number, rng: () => number, spec: Lev
     x: 0.14 + rng() * 0.72,
     y: 1.12,
     vx: drift,
-    speed: spec.speed + rng() * 0.08,
+    speed: spec.speed * (0.97 + rng() * 0.06),
     sway: 0.02 + rng() * 0.02,
     phase: rng() * Math.PI * 2,
-    scale: 0.84 + rng() * 0.32,
+    scale: 0.92 + rng() * 0.16,
     alive: true,
     hold: 0,
   }

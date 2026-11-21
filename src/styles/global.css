@@ -388,6 +388,29 @@ button:focus-visible, .sun:focus-visible {
 }
 .play-monkey { background-position: center bottom; }
 .stage { position: absolute; inset: 0; }
+.play-screen .home-back { z-index: 6; }
+@media (min-aspect-ratio: 4/5) {
+  .play-monkey { background: #163222; }
+  .play-monkey::before {
+    content: "";
+    position: absolute;
+    inset: -12%;
+    z-index: 0;
+    background: var(--scene) center bottom / cover no-repeat;
+    filter: blur(16px) saturate(1.05);
+    transform: scale(1.06);
+  }
+  .play-monkey .stage {
+    z-index: 1;
+    width: min(100%, 64vh);
+    max-width: 720px;
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    background: var(--scene) center bottom / cover no-repeat;
+    box-shadow: 0 0 40px rgba(0, 0, 0, 0.28);
+  }
+}
 .icon-btn, .big {
   border: 0;
   border-radius: 50%;
@@ -820,9 +843,9 @@ button:focus-visible, .sun:focus-visible {
   top: calc(var(--safe-t) + 12px);
   right: calc(var(--safe-r) + 12px);
 }
-.balloon { background: transparent; border-color: transparent; box-shadow: none; touch-action: manipulation; }
-.balloon::after { content: ""; position: absolute; inset: -16px; }
-.balloon svg { width: 68%; height: 68%; filter: drop-shadow(0 8px 0 rgba(80, 40, 20, 0.12)); }
+.balloon { background: transparent; border-width: 0; box-shadow: none; touch-action: manipulation; }
+.balloon::after { content: ""; position: absolute; inset: 0; }
+.balloon svg { width: 83.333%; height: 83.333%; filter: drop-shadow(0 8px 0 rgba(80, 40, 20, 0.12)); }
 .balloon .string { z-index: 2; }
 .treat-gold svg { filter: drop-shadow(0 0 6px #fff6b0); }
 .sparkles {

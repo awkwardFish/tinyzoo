@@ -198,10 +198,13 @@ export function createMonkeyGame(api: GameApi): RunningGame {
       const x = balloon.x * width + sway
       const y = balloon.y * height
       pos.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%)`
-      const base = Math.max(88, Math.min(150, Math.min(width, height) * 0.2))
+      const short = Math.min(width, height)
+      const painted = Math.max(110, Math.min(200, short * 0.24))
       if (button) {
-        const visual = base * balloon.scale
-        const size = Math.max(96, visual)
+        const graphic = balloon.boss
+          ? Math.min(short * 0.62, painted * 1.65)
+          : Math.max(110, Math.min(200, painted * balloon.scale))
+        const size = (graphic / 0.9) * 1.2
         button.style.width = `${size}px`
         button.style.height = `${size}px`
         const match = balloon.boss || matches(balloon, state.target)
@@ -600,8 +603,8 @@ function balloonSvg(shape: BalloonShape, outline = false): string {
   if (shape === 'star') {
     return `<svg viewBox="0 0 80 80" aria-hidden="true"><path d="M40 6l9 20 22 2-16 14 5 21-20-12-20 12 5-21L8 28l22-2z" ${stroke}/></svg>`
   }
-  const gloss = outline ? '' : `<ellipse cx="30" cy="26" rx="8" ry="5" fill="#fff" opacity=".8" transform="rotate(-18 30 26)"/>`
-  return `<svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="36" r="26" ${stroke}/>${gloss}</svg>`
+  const gloss = outline ? '' : `<ellipse cx="32" cy="28" rx="10" ry="6" fill="#fff" opacity=".8" transform="rotate(-18 32 28)"/>`
+  return `<svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="36" ${stroke}/>${gloss}</svg>`
 }
 
 const paintDrop = `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3C16 3 5 16 5 22a11 11 0 0 0 22 0C27 16 16 3 16 3z" fill="currentColor"/></svg>`

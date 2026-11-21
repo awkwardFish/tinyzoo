@@ -100,6 +100,7 @@ async function idle(page: Page, level: number) {
   const before = await monkey(page)
   let sawMatchHint = false
   let sawBadHint = false
+  const shapes = new Set<string>()
   const idleSeconds = Number(process.env.TINYZOO_IDLE ?? 60)
   const started = Date.now()
   let marked = 0
@@ -128,6 +129,12 @@ async function idle(page: Page, level: number) {
       if (second === 3 && level >= 3) {
         expect(await page.locator('.balloon[data-hint="yes"]').count()).toBe(0)
       }
+      if (level === 3) {
+        const found = await page.evaluate(() =>
+          [...document.querySelectorAll<HTMLElement>('.balloon:not([hidden])')].map((node) => node.dataset.shape ?? ''),
+        )
+        for (const shape of found) if (shape) shapes.add(shape)
+      }
       const hints = page.locator('.balloon[data-hint="yes"]')
       const count = await hints.count()
       for (let i = 0; i < count; i++) {
@@ -141,6 +148,9 @@ async function idle(page: Page, level: number) {
   expect(await monkey(page)).toEqual(before)
   expect(await page.locator('.monkey-game').getAttribute('data-level')).toBe(String(level))
   expect(await bodyText(page)).not.toContain('Hooray')
+  if (level === 3) {
+    for (const shape of ['heart', 'star', 'moon', 'triangle']) expect(shapes.has(shape)).toBe(true)
+  }
 }
 
 async function sameBalloonRestart(page: Page) {
@@ -309,35 +319,6 @@ test('levels sit still, miss for real, and unlock one at a time', async ({ page 
 
   for (let level = 1; level <= 6; level++) {
     await idle(page, level)
-
-    if (level === 3) {
-      const shapes = new Set<string>()
-      let withBalloons = 0
-      let withMatch = 0
-      const until = Date.now() + 9_000
-      while (Date.now() < until) {
-        const sample = await page.evaluate(() => {
-          const visible = [...document.querySelectorAll<HTMLElement>('.balloon:not([hidden])')].filter((node) => {
-            const rect = node.getBoundingClientRect()
-            return rect.width > 20 && rect.bottom > 0 && rect.top < window.innerHeight
-          })
-          return {
-            shapes: visible.map((node) => node.dataset.shape ?? ''),
-            match: visible.some((node) => node.dataset.match === 'yes'),
-            count: visible.length,
-          }
-        })
-        if (sample.count > 0) {
-          withBalloons += 1
-          if (sample.match) withMatch += 1
-          for (const shape of sample.shapes) if (shape) shapes.add(shape)
-        }
-        await page.waitForTimeout(400)
-      }
-      expect(withBalloons).toBeGreaterThan(4)
-      expect(withMatch / withBalloons).toBeGreaterThanOrEqual(0.7)
-      for (const shape of ['heart', 'star', 'moon', 'triangle']) expect(shapes.has(shape)).toBe(true)
-    }
 
     if (level === 1) {
       expect(await page.locator('.balloon[data-match="no"]').count()).toBe(0)

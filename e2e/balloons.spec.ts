@@ -65,13 +65,14 @@ async function onScreen(page: Page, selector: string): Promise<Locator | null> {
   return best
 }
 
-async function tapAt(page: Page, locator: Locator, kind: 'touch' | 'mouse') {
+async function tapAt(page: Page, locator: Locator, kind: 'touch' | 'mouse'): Promise<boolean> {
   const box = await locator.boundingBox()
-  if (!box) throw new Error('balloon has no box')
+  if (!box || box.width < 20) return false
   const x = box.x + box.width / 2
   const y = box.y + box.height / 2
   if (kind === 'mouse') await page.mouse.click(x, y)
   else await page.touchscreen.tap(x, y)
+  return true
 }
 
 async function idle(page: Page, level: number) {
@@ -181,7 +182,7 @@ async function finishLevel(page: Page) {
       throw new Error(`no target on screen ${info.join(',')}`)
     }
     if ((await page.locator('.celebrate').count()) > 0) return
-    await tapAt(page, match, n % 2 === 0 ? 'mouse' : 'touch')
+    if (!(await tapAt(page, match, n % 2 === 0 ? 'mouse' : 'touch'))) continue
     await page.waitForTimeout(500)
     if (!checkedFx && (await page.locator('.celebrate').count()) === 0) {
       checkedFx = true

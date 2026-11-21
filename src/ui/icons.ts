@@ -21,7 +21,7 @@ export const iconClose = `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M
 /** A little sticker book, used to leave the zoo for the title. */
 export const iconNext = `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M26 16 44 32 26 48" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg>`
 
-export const iconLock = `<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="16" y="28" width="32" height="24" rx="6" fill="#fff6e4" stroke="#6a4632" stroke-width="4"/><path d="M22 28v-6a10 10 0 0 1 20 0v6" fill="none" stroke="#6a4632" stroke-width="4" stroke-linecap="round"/></svg>`
+export const iconLock = `<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="14" y="28" width="36" height="26" rx="12" fill="#fff6e4" stroke="#c4843a" stroke-width="4"/><path d="M22 28v-5a10 10 0 0 1 20 0v5" fill="none" stroke="#c4843a" stroke-width="4" stroke-linecap="round"/><path d="M26 42c2 3 10 3 12 0" fill="none" stroke="#e7a15a" stroke-width="3" stroke-linecap="round"/></svg>`
 
 export const iconHeart = `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 54C14 40 8 28 14 18c6-8 16-6 18 2 2-8 12-10 18-2 6 10 0 22-18 36z" fill="currentColor"/></svg>`
 

@@ -81,27 +81,16 @@ export function mountHub(screen: HTMLElement, ctx: AppContext): () => void {
     const vw = viewport.clientWidth
     const vh = viewport.clientHeight
     const coverW = Math.max(vw, vh * ART_RATIO)
-    const coverH = coverW / ART_RATIO
-    const cropX = 1 - vw / coverW
-    const cropY = 1 - vh / coverH
-    // Cover when only a sliver of trees is lost. Otherwise fit the whole
-    // painting and let the blurred edges fill the bars, so every pen stays
-    // on screen (phones in landscape, tablets).
-    const next = cropX < 0.2 && cropY < 0.2 ? 'cover' : 'contain'
-    const mapW = next === 'cover' ? coverW : Math.min(vw, vh * ART_RATIO)
+    const mapW = coverW
     const mapH = mapW / ART_RATIO
     map.style.width = `${mapW}px`
     map.style.height = `${mapH}px`
     pan.clamp()
-    if (!framed || next !== mode) {
-      mode = next
+    if (!framed || mode !== 'cover') {
+      mode = 'cover'
       framed = true
-      if (next === 'contain') {
-        pan.jump((vw - mapW) / 2, (vh - mapH) / 2)
-      } else {
-        const focusY = mapH * (SPOTS.elephant[1] / 100)
-        pan.jump((vw - mapW) / 2, vh * 0.72 - focusY)
-      }
+      const focusY = mapH * 0.52
+      pan.jump((vw - mapW) / 2, vh * 0.5 - focusY)
     }
   }
   place()

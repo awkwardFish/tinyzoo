@@ -17,6 +17,13 @@ export default defineConfig({
       args: ['--no-sandbox', '--disable-dev-shm-usage'],
     },
   },
+  projects: [
+    { name: 'phone', testIgnore: '**/balloons.spec.ts', use: { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true } },
+    { name: 'suite-phone', testMatch: '**/balloons.spec.ts', use: { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true } },
+    { name: 'suite-land', testMatch: '**/balloons.spec.ts', use: { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true } },
+    { name: 'suite-1440', testMatch: '**/balloons.spec.ts', use: { viewport: { width: 1440, height: 900 }, hasTouch: true, isMobile: false } },
+    { name: 'suite-1920', testMatch: '**/balloons.spec.ts', use: { viewport: { width: 1920, height: 1080 }, hasTouch: true, isMobile: false } },
+  ],
   webServer: {
     command: 'npm run dev',
     url: 'http://127.0.0.1:43123',

@@ -41,7 +41,7 @@ export function mountPlay(screen: HTMLElement, ctx: AppContext, animal: AnimalId
     reducedMotion: ctx.reducedMotion,
     speak: (line) => ctx.speak(line),
     say: (text) => ctx.audio.say(text),
-    play: (name) => ctx.audio.play(name),
+    play: (name, pitch) => ctx.audio.play(name, pitch),
     particles: ctx.particles,
     onWin: (detail) => celebrate(detail),
     awardSticker: () => ctx.save.award(animal),
@@ -71,6 +71,7 @@ export function mountPlay(screen: HTMLElement, ctx: AppContext, animal: AnimalId
     live.textContent = ''
     live.setAttribute('aria-hidden', 'true')
     const earned = Math.min(3, Math.max(1, detail?.stars ?? 3))
+    const theme = detail?.theme ?? ''
     const stars = [0, 1, 2]
       .map((index) => `<span class="pop-star${index < earned ? '' : ' dim'}">${iconStar}</span>`)
       .join('')
@@ -78,6 +79,7 @@ export function mountPlay(screen: HTMLElement, ctx: AppContext, animal: AnimalId
     overlay.className = 'celebrate'
     overlay.innerHTML = `
       <div class="cele-stars" aria-hidden="true">${stars}</div>
+      ${theme ? `<p class="theme-line">${theme}</p>` : ''}
       <img class="buddy cheer cele-buddy" alt="" src="${CHARACTER_SRC[animal]}" />
       <div class="sticker"><img alt="" src="${CHARACTER_SRC[animal]}" /></div>
       <div class="cele-actions">
@@ -95,11 +97,11 @@ export function mountPlay(screen: HTMLElement, ctx: AppContext, animal: AnimalId
       overlay.remove()
       stage.style.visibility = 'visible'
     }
-    next?.addEventListener('click', (event) => {
-      event.preventDefault()
-      event.stopPropagation()
+    let auto = 0
+    const go = () => {
       if (advancing) return
       advancing = true
+      window.clearTimeout(auto)
       ctx.audio.play('ui')
       closeCelebration()
       const shield = document.createElement('div')
@@ -110,10 +112,16 @@ export function mountPlay(screen: HTMLElement, ctx: AppContext, animal: AnimalId
         if (!stopped) session?.onNext?.()
         advancing = false
       }, 80)
+    }
+    next?.addEventListener('click', (event) => {
+      event.preventDefault()
+      event.stopPropagation()
+      go()
     })
     replay.addEventListener('click', (event) => {
       event.preventDefault()
       event.stopPropagation()
+      window.clearTimeout(auto)
       if (advancing) return
       advancing = true
       ctx.audio.play('ui')
@@ -123,9 +131,16 @@ export function mountPlay(screen: HTMLElement, ctx: AppContext, animal: AnimalId
       advancing = false
     })
     home.addEventListener('click', () => {
+      window.clearTimeout(auto)
       ctx.audio.play('ui')
       ctx.go({ name: 'hub' })
     })
+    overlay.addEventListener('pointerdown', (event) => {
+      if ((event.target as Element | null)?.closest('.home, .replay, .next')) return
+      event.preventDefault()
+      go()
+    })
+    auto = window.setTimeout(go, 3200)
     screen.append(overlay)
   }
 

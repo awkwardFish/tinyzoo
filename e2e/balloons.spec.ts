@@ -42,16 +42,27 @@ async function enterMonkey(page: Page) {
 
 async function onScreen(page: Page, selector: string): Promise<Locator | null> {
   if ((await page.locator('.celebrate').count()) > 0) return null
+  const view = page.viewportSize() ?? { width: 800, height: 800 }
   const all = page.locator(selector)
   const count = await all.count()
+  let best: Locator | null = null
+  let bestDistance = Number.POSITIVE_INFINITY
   for (let i = 0; i < count; i++) {
     const item = all.nth(i)
     const box = await item.boundingBox()
-    if (!box) continue
+    if (!box || box.width < 20) continue
     const cy = box.y + box.height / 2
-    if (cy > 120 && cy < 780 && box.x > -10 && box.x < 400) return item
+    const left = box.x
+    const right = box.x + box.width
+    const onScreen = cy > view.height * 0.18 && cy < view.height * 0.82 && right > 8 && left < view.width - 8
+    if (!onScreen) continue
+    const distance = Math.abs(cy - view.height / 2)
+    if (distance < bestDistance) {
+      best = item
+      bestDistance = distance
+    }
   }
-  return null
+  return best
 }
 
 async function tapAt(page: Page, locator: Locator, kind: 'touch' | 'mouse') {
@@ -68,7 +79,8 @@ async function idle(page: Page, level: number) {
   const before = await monkey(page)
   let sawMatchHint = false
   let sawBadHint = false
-  for (let second = 1; second <= 60; second++) {
+  const idleSeconds = Number(process.env.TINYZOO_IDLE ?? 60)
+  for (let second = 1; second <= idleSeconds; second++) {
     await page.waitForTimeout(1000)
     await expect(page.locator('.celebrate')).toHaveCount(0)
     await expect(page.locator('.meter')).toHaveAttribute('data-filled', '0')
@@ -105,7 +117,7 @@ async function wrongTap(page: Page, kind: 'touch' | 'mouse', expectBanana: boole
           w: rect.width,
         }
       })
-      const misses = items.filter((item) => item.match === 'no' && item.y > 150 && item.y < window.innerHeight - 140)
+      const misses = items.filter((item) => item.match === 'no' && item.y > window.innerHeight * 0.12 && item.y < window.innerHeight * 0.86)
       return (
         misses.find(
           (item) => !items.some((other) => other.id !== item.id && Math.hypot(other.x - item.x, other.y - item.y) < other.w * 0.42),
@@ -156,10 +168,19 @@ async function finishLevel(page: Page) {
     }
     if (!match) {
       if ((await page.locator('.celebrate').count()) > 0) return
-      throw new Error('no target on screen')
+      const info = await page.evaluate(() =>
+        [...document.querySelectorAll('.balloon')].map((node) => {
+          const rect = node.getBoundingClientRect()
+          const el = node as HTMLElement
+          return `${el.dataset.match}@${Math.round(rect.top + rect.height / 2)}`
+        }),
+      )
+      throw new Error(`no target on screen ${info.join(',')}`)
     }
+    if ((await page.locator('.celebrate').count()) > 0) return
     await tapAt(page, match, n % 2 === 0 ? 'mouse' : 'touch')
-    await page.waitForTimeout(240)
+    await page.waitForTimeout(500)
+    if ((await page.locator('.celebrate').count()) > 0) return
   }
   await expect(page.locator('.celebrate')).toBeVisible({ timeout: 8_000 })
 }

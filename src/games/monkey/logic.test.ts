@@ -34,6 +34,7 @@ function balloon(partial: Partial<Balloon> & Pick<Balloon, 'id'>): Balloon {
     alive: true,
     hold: 0,
     lane: 0,
+    home: 0.5,
     ...partial,
   }
 }
@@ -61,9 +62,9 @@ describe('monkey levels', () => {
     expect(promptLine(count)).toBe('Pop 3 blue balloons!')
     expect(promptLine(shape)).toBe('Pop the hearts!')
     expect(promptLine(both)).toBe('Red hearts!')
-    expect(oopsLine(color)).toBe('Oops, find the red one!')
-    expect(oopsLine(shape)).toBe('Oops, find the heart!')
-    expect(oopsLine(both)).toBe('Oops, find the red heart!')
+    expect(oopsLine(color)).toBe('Try the red ones!')
+    expect(oopsLine(shape)).toBe('Try the hearts!')
+    expect(oopsLine(both)).toBe('Try the red hearts!')
   })
 
   it('lets any balloon count on level 1 and never strikes', () => {
@@ -93,7 +94,7 @@ describe('monkey levels', () => {
   it('spends a strike on a wrong shape and replays after three', () => {
     let state = createRound(3, () => 0)
     expect(state.target.mode).toBe('shape')
-    expect(state.target.shape).toBe('circle')
+    expect(state.target.shape).toBe('heart')
     for (let i = 1; i <= 3; i++) {
       const next = popBalloon(withBalloon(state, balloon({ id: i, shape: 'star' })), i)
       expect(next.result.type).toBe('wrong')
@@ -108,9 +109,9 @@ describe('monkey levels', () => {
 
   it('resets a combo on a miss and keeps it on correct pops', () => {
     const started = { ...createRound(3, () => 0), combo: 4 }
-    const missed = popBalloon(withBalloon(started, balloon({ id: 1, shape: 'heart' })), 1)
+    const missed = popBalloon(withBalloon(started, balloon({ id: 1, shape: 'star' })), 1)
     expect(missed.state.combo).toBe(0)
-    const hit = popBalloon(withBalloon(createRound(3, () => 0), balloon({ id: 2, shape: 'circle' })), 2)
+    const hit = popBalloon(withBalloon(createRound(3, () => 0), balloon({ id: 2, shape: 'heart' })), 2)
     expect(hit.result).toMatchObject({ type: 'correct', combo: 1 })
   })
 
@@ -212,10 +213,10 @@ describe('monkey levels', () => {
     expect(matches(state.balloons.find((item) => item.id === hintId(state))!, state.target)).toBe(true)
     const decoysOnly = { ...state, balloons: [balloon({ id: 2, color: 'blue', y: 0.8 })] }
     expect(hintId(decoysOnly)).toBeNull()
-    expect(shouldHint(1, 0)).toBe(true)
-    expect(shouldHint(2, 1000)).toBe(true)
-    expect(shouldHint(3, 4999)).toBe(false)
-    expect(shouldHint(3, 5000)).toBe(true)
+    expect(shouldHint(1, 0)).toBe(false)
+    expect(shouldHint(2, 1000)).toBe(false)
+    expect(shouldHint(3, 5999)).toBe(false)
+    expect(shouldHint(3, 6000)).toBe(true)
   })
 
   it('records one unlock when the same win is saved twice', () => {
@@ -267,8 +268,7 @@ describe('monkey levels', () => {
     expect(low.length).toBeGreaterThan(0)
     expect(new Set(low.map((item) => item.lane)).size).toBe(low.length)
     for (const item of state.balloons) {
-      const center = [0.18, 0.5, 0.82][item.lane] ?? item.x
-      expect(Math.abs(item.x - center)).toBeLessThan(0.03)
+      expect(Math.abs(item.x - item.home)).toBeLessThan(0.03)
     }
   })
 

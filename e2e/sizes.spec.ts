@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test'
 
 const SIZES = [
   { name: '390', width: 390, height: 844, touch: true },
+  { name: '844x390', width: 844, height: 390, touch: true },
   { name: '1440', width: 1440, height: 900, touch: false },
   { name: '1920', width: 1920, height: 1080, touch: false },
 ] as const

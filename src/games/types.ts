@@ -9,6 +9,8 @@ export interface WinDetail {
   stars?: number
   /** Show a Next button that returns to the game. */
   next?: boolean
+  /** Short theme spoken between levels, such as "Colors!". */
+  theme?: string
 }
 
 export interface GameApi {
@@ -16,7 +18,7 @@ export interface GameApi {
   speak: (line: LineId) => void
   /** A spoken phrase built for this round, such as "Pop the red balloons!". */
   say: (text: string) => void
-  play: (name: SfxName) => void
+  play: (name: SfxName, pitch?: number) => void
   particles: Particles
   /** Fired once when the round is finished. The shell shows the celebration. */
   onWin: (detail?: WinDetail) => void

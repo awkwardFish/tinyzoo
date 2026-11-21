@@ -1,6 +1,6 @@
 import { LINES, type LineId } from './lines.ts'
 
-export type SfxName = 'tap' | 'match' | 'miss' | 'pop' | 'special' | 'cheer' | 'snore' | 'win' | 'ui' | 'boing' | 'chime' | 'gold' | 'uhuh'
+export type SfxName = 'tap' | 'match' | 'miss' | 'pop' | 'special' | 'cheer' | 'snore' | 'win' | 'ui' | 'boing' | 'chime' | 'gold' | 'uhuh' | 'happy'
 
 const MELODY: Array<[number, number]> = [
   [523.25, 1],
@@ -75,7 +75,7 @@ export class AudioEngine {
     if (this.music) this.music.gain.value = value
   }
 
-  play(name: SfxName) {
+  play(name: SfxName, pitch = 1) {
     const ctx = this.ensure()
     if (!ctx || !this.sfx || this.sfxVolume <= 0.001) return
     if (ctx.state === 'suspended') void ctx.resume()
@@ -91,8 +91,13 @@ export class AudioEngine {
       this.blip(now + 0.09, 330, 0.16, 0.08)
     }
     if (name === 'pop') {
+      const tone = 480 * pitch
       this.burst(now, 0.12, 1400, 280, 0.45)
-      this.blip(now, 540, 0.08, 0.12)
+      this.blip(now, tone, 0.08, 0.12)
+    }
+    if (name === 'happy') {
+      this.blip(now, 784, 0.07, 0.14)
+      this.blip(now + 0.07, 1046, 0.1, 0.12)
     }
     if (name === 'special') {
       this.burst(now, 0.1, 1800, 500, 0.3)

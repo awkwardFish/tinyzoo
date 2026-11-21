@@ -250,7 +250,8 @@ export function createMonkeyGame(api: GameApi): RunningGame {
         const graphic = balloon.boss
           ? Math.min(short * 0.62, painted * 1.65, Math.max(96, height - 28))
           : Math.max(110, Math.min(200, painted * balloon.scale))
-        const size = Math.min((graphic / 0.9) * 1.2, Math.max(96, height - 20))
+        const room = Math.max(graphic, height * 0.42)
+        const size = Math.min((graphic / 0.9) * 1.2, room)
         button.style.width = `${size}px`
         button.style.height = `${size}px`
         const match = balloon.boss || matches(balloon, state.target)

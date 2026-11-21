@@ -1106,6 +1106,15 @@ button:focus-visible, .sun:focus-visible {
 }
 .celebrate .replay,
 .celebrate .home { width: 84px; height: 84px; }
+@media (max-height: 520px) {
+  .celebrate { gap: 6px; padding: 8px; }
+  .celebrate .cele-buddy { height: 72px; }
+  .celebrate .sticker { width: 64px; height: 64px; }
+  .theme-line { font-size: 36px; }
+  .theme-balloon { width: 72px; height: 72px; }
+  .big.next { width: 120px; height: 120px; }
+  .celebrate .replay, .celebrate .home { width: 64px; height: 64px; }
+}
 .theme-balloon {
   width: clamp(120px, 18vmin, 210px);
   height: clamp(120px, 18vmin, 210px);

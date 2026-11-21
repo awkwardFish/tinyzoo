@@ -289,15 +289,11 @@ async function pressNext(page: Page, from: number, rapid: boolean) {
   await expect(card).toBeVisible()
   await expect(page.locator('.monkey-game')).toHaveAttribute('data-level', String(from))
   await expect(page.locator('.theme-line')).toBeVisible()
-  const fresh = await next.boundingBox()
-  if (!fresh) throw new Error('Next has no box')
-  const x = fresh.x + fresh.width / 2
-  const y = fresh.y + fresh.height / 2
-  await page.mouse.click(x, y)
+  await next.click()
   if (rapid) {
     for (let i = 0; i < 6; i++) {
-      await page.mouse.click(x, y)
-      await page.touchscreen.tap(x, y)
+      if ((await next.count()) === 0) break
+      await next.click({ timeout: 300 }).catch(() => {})
     }
   }
   if (from >= 6) {

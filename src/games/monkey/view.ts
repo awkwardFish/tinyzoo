@@ -763,9 +763,9 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     const short = Math.min(width, height)
     const painted = Math.max(96, Math.min(200, short * 0.24))
     const size = Math.min((painted / 0.9) * 1.2, Math.max(84, height * 0.58))
-    const minY = (size / 2 + 8) / height
-    const maxY = (height - size / 2 - 8) / height
-    const minX = (size / 2 + 8) / width
+    const minY = (size / 2 + 14) / height
+    const maxY = (height - size / 2 - 14) / height
+    const minX = (size / 2 + 14) / width
     const maxX = 1 - minX
     if (maxY <= minY || maxX <= minX) return round
     return {

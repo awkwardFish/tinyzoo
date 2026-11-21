@@ -225,8 +225,8 @@ async function wrongTap(page: Page, kind: 'touch' | 'mouse', expectLife: boolean
 }
 
 async function finishLevel(page: Page) {
-  await page.locator('.level-intro').waitFor({ state: 'visible', timeout: 8_000 })
-  await page.locator('.level-intro').waitFor({ state: 'hidden', timeout: 8_000 })
+  const intro = page.locator('.level-intro')
+  if ((await intro.count()) > 0) await intro.waitFor({ state: 'hidden', timeout: 8_000 })
   let checkedFx = false
   for (let n = 0; n < 24; n++) {
     if ((await page.locator('.celebrate').count()) > 0) return

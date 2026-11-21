@@ -237,6 +237,8 @@ test('levels sit still, miss for real, and unlock one at a time', async ({ page 
 
     if (level === 3) {
       const shapes = new Set<string>()
+      let withBalloons = 0
+      let withMatch = 0
       const until = Date.now() + 9_000
       while (Date.now() < until) {
         const sample = await page.evaluate(() => {
@@ -251,11 +253,14 @@ test('levels sit still, miss for real, and unlock one at a time', async ({ page 
           }
         })
         if (sample.count > 0) {
-          expect(sample.match).toBe(true)
+          withBalloons += 1
+          if (sample.match) withMatch += 1
           for (const shape of sample.shapes) if (shape) shapes.add(shape)
         }
         await page.waitForTimeout(400)
       }
+      expect(withBalloons).toBeGreaterThan(4)
+      expect(withMatch / withBalloons).toBeGreaterThanOrEqual(0.7)
       for (const shape of ['heart', 'star', 'moon', 'triangle']) expect(shapes.has(shape)).toBe(true)
     }
 

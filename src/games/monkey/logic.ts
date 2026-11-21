@@ -349,6 +349,9 @@ export function tick(state: RoundState, dt: number, rng: () => number, laneCount
   const visible = balloons.some(
     (balloon) => balloon.alive && !balloon.boss && matches(balloon, playing.target) && balloon.y >= 0.18 && balloon.y <= 0.82,
   )
+  const covered = balloons.some(
+    (balloon) => balloon.alive && !balloon.boss && matches(balloon, playing.target) && balloon.y > 0.12,
+  )
   const unseen = visible ? 0 : playing.unseen + dt
   if (playing.won || playing.retry) return { ...playing, balloons, time, unseen }
 
@@ -361,9 +364,9 @@ export function tick(state: RoundState, dt: number, rng: () => number, laneCount
   }
 
   const spec = specFor(playing.level)
-  let spawnIn = unseen >= 4 ? 0 : playing.spawnIn - dt
+  let spawnIn = covered ? playing.spawnIn - dt : Math.min(0.3, playing.spawnIn - dt)
   let nextId = playing.nextId
-  const sinceMatch = unseen >= 4 ? Math.max(playing.sinceMatch, 1) : playing.sinceMatch
+  const sinceMatch = covered ? playing.sinceMatch : Math.max(playing.sinceMatch, 1)
   if (spawnIn <= 0 && balloons.length < spec.cap && playing.popped < playing.target.goal) {
     const made = makeBalloon({ ...playing, balloons, sinceMatch, unseen }, nextId, rng, spec)
     if (made) {

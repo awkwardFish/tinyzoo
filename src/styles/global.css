@@ -394,7 +394,7 @@ button:focus-visible, .sun:focus-visible {
 }
 .play-monkey { background-position: center bottom; background-size: cover; }
 .stage { position: absolute; inset: 0; }
-.play-screen .home-back { z-index: 6; }
+.play-screen .home-back { z-index: 3; }
 .icon-btn, .big {
   border: 0;
   border-radius: 50%;
@@ -407,7 +407,7 @@ button:focus-visible, .sun:focus-visible {
 .icon-btn svg, .big svg { width: 54%; height: 54%; }
 .home-back {
   position: absolute;
-  z-index: 6;
+  z-index: 3;
   top: calc(var(--safe-t) + 12px);
   left: calc(var(--safe-l) + 12px);
 }
@@ -594,7 +594,7 @@ button:focus-visible, .sun:focus-visible {
   55% { transform: scale(1.45); }
   100% { transform: scale(1); }
 }
-.field { position: absolute; inset: 0; z-index: 5; overflow: hidden; }
+.field { position: absolute; inset: 0; z-index: 5; overflow: hidden; pointer-events: none; }
 .monkey-game .mascot-wrap {
   position: absolute;
   z-index: 2;
@@ -648,7 +648,7 @@ button:focus-visible, .sun:focus-visible {
   font-size: clamp(42px, 8vw, 76px);
   color: #6a4632;
 }
-.balloon-pos { position: absolute; top: 0; left: 0; z-index: 6; }
+.balloon-pos { position: absolute; top: 0; left: 0; z-index: 6; pointer-events: none; }
 .balloon {
   border: 4px solid rgba(255, 255, 255, 0.55);
   padding: 0;
@@ -883,11 +883,11 @@ button:focus-visible, .sun:focus-visible {
 .strike-banana.gone { opacity: 0.28; filter: grayscale(1); }
 .open-map {
   position: absolute;
-  z-index: 6;
+  z-index: 3;
   top: calc(var(--safe-t) + 12px);
   right: calc(var(--safe-r) + 12px);
 }
-.balloon { background: transparent; border-width: 0; box-shadow: none; touch-action: manipulation; }
+.balloon { background: transparent; border-width: 0; box-shadow: none; touch-action: manipulation; pointer-events: auto; }
 .balloon::after { content: ""; position: absolute; inset: 0; }
 .balloon svg { width: 83.333%; height: 83.333%; filter: drop-shadow(0 8px 0 rgba(80, 40, 20, 0.12)); }
 .balloon .string { z-index: 2; }

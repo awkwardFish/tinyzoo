@@ -918,7 +918,7 @@ function paintBadge(el: HTMLElement, target: Target) {
   el.classList.toggle('rule-both', target.mode === 'both')
   if (target.mode === 'any') {
     el.style.color = ''
-    el.innerHTML = rainbowBunch
+    el.innerHTML = rainbowBadge
     return
   }
   if (target.mode === 'color' && target.color) {
@@ -937,10 +937,19 @@ function paintBadge(el: HTMLElement, target: Target) {
     return
   }
   el.style.color = ''
-  el.innerHTML = rainbowBunch
+  el.innerHTML = rainbowBadge
 }
 
-const rainbowBunch = `<svg viewBox="0 18 120 62" aria-hidden="true">
+const rainbowBadge = `<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+  <path d="M8 80a42 62 0 0 1 84 0" fill="none" stroke="#ff4b5c" stroke-width="6.5" stroke-linecap="round"/>
+  <path d="M16 80a34 50 0 0 1 68 0" fill="none" stroke="#ff8a2a" stroke-width="6.5" stroke-linecap="round"/>
+  <path d="M24 80a26 38 0 0 1 52 0" fill="none" stroke="#ffd23a" stroke-width="6.5" stroke-linecap="round"/>
+  <path d="M32 80a18 27 0 0 1 36 0" fill="none" stroke="#3dce5a" stroke-width="6.5" stroke-linecap="round"/>
+  <path d="M40 80a10 16 0 0 1 20 0" fill="none" stroke="#3aa0ff" stroke-width="6.5" stroke-linecap="round"/>
+  <path d="M46 80a4 8 0 0 1 8 0" fill="none" stroke="#b06bff" stroke-width="6.5" stroke-linecap="round"/>
+</svg>`
+
+const rainbowBunch = `<svg viewBox="0 4 120 68" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
   <path d="M8 64a52 52 0 0 1 104 0" fill="none" stroke="#ff4b5c" stroke-width="8" stroke-linecap="round"/>
   <path d="M16 64a44 44 0 0 1 88 0" fill="none" stroke="#ff8a2a" stroke-width="8" stroke-linecap="round"/>
   <path d="M24 64a36 36 0 0 1 72 0" fill="none" stroke="#ffd23a" stroke-width="8" stroke-linecap="round"/>

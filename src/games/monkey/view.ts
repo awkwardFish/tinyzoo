@@ -212,6 +212,7 @@ export function createMonkeyGame(api: GameApi): RunningGame {
         const quiet = performance.now() - lastCorrect
         const hinted = ready && shouldHint(state.level, quiet) && hintId(state) === balloon.id
         button.dataset.hint = hinted ? 'yes' : 'no'
+        pos.style.zIndex = hinted ? '8' : '6'
       }
     }
     for (const [id, node] of nodes) {

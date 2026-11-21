@@ -35,16 +35,19 @@ export class Hand {
       lost?.()
       return
     }
-    const rect = target.getBoundingClientRect()
-    const visible =
+    const face = target.querySelector('svg')
+    const rect = (face ?? target).getBoundingClientRect()
+    const fully =
       rect.width > 8 &&
-      rect.bottom > 0 &&
-      rect.top < window.innerHeight &&
-      rect.right > 0 &&
-      rect.left < window.innerWidth
-    this.el.classList.toggle('on', visible)
-    this.el.style.left = `${rect.left + rect.width * 0.62 - 16}px`
-    this.el.style.top = `${rect.top + rect.height * 0.58 - 6}px`
+      rect.top > 4 &&
+      rect.left > 4 &&
+      rect.bottom < window.innerHeight - 4 &&
+      rect.right < window.innerWidth - 4
+    this.el.classList.toggle('on', fully)
+    const cx = rect.left + rect.width / 2
+    const cy = rect.top + rect.height / 2
+    this.el.style.left = `${cx - 38}px`
+    this.el.style.top = `${cy - 14}px`
     this.raf = requestAnimationFrame(this.track)
   }
 }

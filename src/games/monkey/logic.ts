@@ -42,12 +42,12 @@ export interface LevelSpec {
  * cross any viewport. Caps stay at 3–4 so the bigger balloons have room.
  */
 export const LEVELS: readonly LevelSpec[] = [
-  { level: 1, strikes: false, drift: false, boss: false, speed: 1 / 7.5, spawn: 0.7, cap: 4 },
-  { level: 2, strikes: false, drift: false, boss: false, speed: 1 / 7.5, spawn: 0.7, cap: 4 },
-  { level: 3, strikes: true, drift: false, boss: false, speed: 1 / 6, spawn: 0.65, cap: 4 },
-  { level: 4, strikes: true, drift: false, boss: false, speed: 1 / 5, spawn: 0.72, cap: 4 },
-  { level: 5, strikes: true, drift: true, boss: false, speed: 1 / 4.25, spawn: 0.6, cap: 4 },
-  { level: 6, strikes: true, drift: false, boss: true, speed: 1 / 4.25, spawn: 0.78, cap: 4 },
+  { level: 1, strikes: false, drift: false, boss: false, speed: 1 / 7.5, spawn: 1.9, cap: 3 },
+  { level: 2, strikes: false, drift: false, boss: false, speed: 1 / 7.5, spawn: 1.9, cap: 3 },
+  { level: 3, strikes: true, drift: false, boss: false, speed: 1 / 6, spawn: 1.4, cap: 4 },
+  { level: 4, strikes: true, drift: false, boss: false, speed: 1 / 5, spawn: 1.1, cap: 4 },
+  { level: 5, strikes: true, drift: true, boss: false, speed: 1 / 4.25, spawn: 1.1, cap: 4 },
+  { level: 6, strikes: true, drift: false, boss: true, speed: 1 / 4.25, spawn: 1.1, cap: 4 },
 ]
 
 /** How long a missed balloon stops rising so the shake can be seen. */
@@ -70,7 +70,13 @@ export interface Balloon {
   alive: boolean
   /** Seconds left to pause the rise after a miss. */
   hold: number
+  /** Horizontal slot. A slot stays empty until the last balloon has risen clear. */
+  lane: number
 }
+
+/** Three columns, far enough apart that a full-size balloon never touches its neighbor. */
+export const LANES = [0.18, 0.5, 0.82] as const
+const LANE_CLEAR = 0.36
 
 export interface RoundState {
   level: number
@@ -86,6 +92,8 @@ export interface RoundState {
   /** Collecting is done and the giant balloon should appear. */
   boss: boolean
   time: number
+  /** Spawns since the last target. At 1, the next balloon must match. */
+  sinceMatch: number
 }
 
 export type PopResult =
@@ -168,11 +176,12 @@ export function createRound(level: number, rng: () => number, keep?: Target): Ro
     strikes: 0,
     combo: 0,
     nextId: 1,
-    spawnIn: 0.2,
+    spawnIn: 0,
     won: false,
     retry: false,
     boss: false,
     time: 0,
+    sinceMatch: 0,
   }
 }
 
@@ -199,16 +208,29 @@ function pairFor(target: Target, wantMatch: boolean, rng: () => number): { color
   return { color: pick(COLORS.filter((item) => item !== target.color), rng), shape: target.shape ?? 'heart' }
 }
 
-function makeBalloon(state: RoundState, id: number, rng: () => number, spec: LevelSpec): Balloon {
+function laneBlocked(balloons: readonly Balloon[], lane: number): boolean {
+  return balloons.some((balloon) => balloon.alive && !balloon.boss && balloon.lane === lane && balloon.y > 1.2 - LANE_CLEAR)
+}
+
+function spawnGap(level: number, rng: () => number): number {
+  if (level <= 2) return 1.6 + rng() * 0.6
+  if (level === 3) return 1.3 + rng() * 0.2
+  return 1.0 + rng() * 0.2
+}
+
+function makeBalloon(state: RoundState, id: number, rng: () => number, spec: LevelSpec): Balloon | null {
+  const open = LANES.map((_, index) => index).filter((lane) => !laneBlocked(state.balloons, lane))
+  if (open.length === 0) return null
+  const lane = pick(open, rng)
+  const center = LANES[lane] ?? 0.5
   const target = state.target
   const hasTarget = state.balloons.some((balloon) => balloon.alive && matches(balloon, target))
-  const wantMatch = target.mode === 'any' || !hasTarget || rng() >= 0.7
+  const wantMatch = target.mode === 'any' || !hasTarget || state.sinceMatch >= 1
   const pair = pairFor(target, wantMatch, rng)
   const treatRoll = rng()
   let treat: Treat = 'none'
   if (treatRoll < 0.07) treat = 'gold'
   else if (treatRoll < 0.2) treat = pick(TREATS, rng)
-  const drift = spec.drift ? (rng() - 0.5) * 0.28 : 0
   return {
     id,
     color: pair.color,
@@ -216,15 +238,16 @@ function makeBalloon(state: RoundState, id: number, rng: () => number, spec: Lev
     treat,
     boss: false,
     taps: 0,
-    x: 0.14 + rng() * 0.72,
-    y: 1.12,
-    vx: drift,
+    x: center + (rng() - 0.5) * 0.012,
+    y: 1.22,
+    vx: spec.drift ? (rng() - 0.5) * 0.04 : 0,
     speed: spec.speed * (0.97 + rng() * 0.06),
-    sway: 0.02 + rng() * 0.02,
+    sway: 0.004,
     phase: rng() * Math.PI * 2,
     scale: 0.92 + rng() * 0.16,
     alive: true,
     hold: 0,
+    lane,
   }
 }
 
@@ -245,6 +268,7 @@ function makeBoss(state: RoundState): Balloon {
     scale: 2.35,
     alive: true,
     hold: 0,
+    lane: 1,
   }
 }
 
@@ -261,8 +285,9 @@ function move(balloon: Balloon, dt: number): Balloon {
     }
   }
   if (hold > 0) return { ...balloon, hold }
+  const center = LANES[balloon.lane] ?? balloon.x
   let x = balloon.x + balloon.vx * dt
-  if (x < 0.1 || x > 0.9) x = Math.min(0.9, Math.max(0.1, x))
+  x = Math.min(center + 0.012, Math.max(center - 0.012, x))
   return {
     ...balloon,
     hold: 0,
@@ -291,10 +316,21 @@ export function tick(state: RoundState, dt: number, rng: () => number): RoundSta
   let spawnIn = state.spawnIn - dt
   let nextId = state.nextId
   if (spawnIn <= 0 && balloons.length < spec.cap && state.popped < state.target.goal) {
-    const filling = balloons.length < 3
-    balloons = [...balloons, makeBalloon(state, nextId, rng, spec)]
-    nextId += 1
-    spawnIn = (filling ? 0.22 : spec.spawn) + rng() * 0.12
+    const made = makeBalloon({ ...state, balloons }, nextId, rng, spec)
+    if (made) {
+      balloons = [...balloons, made]
+      nextId += 1
+      const matched = matches(made, state.target)
+      return {
+        ...state,
+        balloons,
+        spawnIn: spawnGap(state.level, rng),
+        nextId,
+        time,
+        sinceMatch: matched ? 0 : state.sinceMatch + 1,
+      }
+    }
+    spawnIn = 0.25
   }
   return { ...state, balloons, spawnIn, nextId, time }
 }
@@ -356,7 +392,7 @@ export function hintId(state: RoundState): number | null {
   if (boss) return boss.id
   let best: Balloon | null = null
   for (const balloon of state.balloons) {
-    if (!balloon.alive || balloon.y < 0.05 || balloon.y > 0.92) continue
+    if (!balloon.alive || balloon.y < 0.2 || balloon.y > 0.8) continue
     if (!matches(balloon, state.target)) continue
     if (!best || balloon.y > best.y) best = balloon
   }

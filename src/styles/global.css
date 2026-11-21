@@ -600,18 +600,18 @@ button:focus-visible, .sun:focus-visible {
   55% { transform: scale(1.45); }
   100% { transform: scale(1); }
 }
-.field { position: absolute; inset: 0; overflow: hidden; }
+.field { position: absolute; inset: 0; z-index: 5; overflow: hidden; }
 .monkey-game .mascot-wrap {
   position: absolute;
-  z-index: 4;
-  left: 50%;
-  bottom: 5%;
-  height: min(30vh, 250px);
-  transform: translateX(-50%);
+  z-index: 2;
+  left: 4%;
+  bottom: 0;
+  height: min(16vh, 140px);
+  transform: none;
   pointer-events: none;
 }
 .monkey-game .buddy { height: 100%; width: auto; filter: drop-shadow(0 10px 3px rgba(40, 50, 20, 0.25)); }
-.balloon-pos { position: absolute; top: 0; left: 0; z-index: 3; }
+.balloon-pos { position: absolute; top: 0; left: 0; z-index: 6; }
 .balloon {
   border: 4px solid rgba(255, 255, 255, 0.55);
   padding: 0;

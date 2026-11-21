@@ -44,12 +44,41 @@ for (const size of SIZES) {
       const balloon = page.locator('.balloon svg').first()
       await balloon.waitFor({ state: 'visible', timeout: 12_000 })
       await page.waitForFunction(() => {
-        return [...document.querySelectorAll('.balloon')].some((node) => {
-          const box = node.getBoundingClientRect()
-          const mid = box.top + box.height / 2
-          return mid > window.innerHeight * 0.28 && mid < window.innerHeight * 0.72
-        })
-      }, undefined, { timeout: 12_000 })
+        const hand = document.querySelector('.hand.on')
+        const hint = document.querySelector('.balloon[data-hint="yes"] svg')
+        if (!hand || !hint) return false
+        const box = hint.getBoundingClientRect()
+        return box.top > 8 && box.bottom < window.innerHeight - 8
+      }, undefined, { timeout: 15_000 })
+      const layout = await page.evaluate(() => {
+        const boxes = [...document.querySelectorAll('.balloon')].map((node) => {
+          const svg = node.querySelector('svg')?.getBoundingClientRect()
+          return svg
+            ? { match: (node as HTMLElement).dataset.match ?? '', top: svg.top, left: svg.left, right: svg.right, bottom: svg.bottom }
+            : null
+        }).filter((box): box is { match: string; top: number; left: number; right: number; bottom: number } => box !== null && box.bottom > 0 && box.top < window.innerHeight)
+        const hand = document.querySelector('.hand.on')?.getBoundingClientRect()
+        return { boxes, hand: hand ? { top: hand.top, left: hand.left, right: hand.right, bottom: hand.bottom } : null }
+      })
+      const insetBox = (box: { top: number; left: number; right: number; bottom: number }) => {
+        const insetX = (box.right - box.left) * 0.06
+        const insetY = (box.bottom - box.top) * 0.06
+        return { top: box.top + insetY, bottom: box.bottom - insetY, left: box.left + insetX, right: box.right - insetX }
+      }
+      const overlap = (a: { top: number; left: number; right: number; bottom: number }, b: { top: number; left: number; right: number; bottom: number }) =>
+        Math.min(a.right, b.right) - Math.max(a.left, b.left) > 4 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 4
+      for (let i = 0; i < layout.boxes.length; i++) {
+        for (let j = i + 1; j < layout.boxes.length; j++) {
+          expect(overlap(insetBox(layout.boxes[i]!), insetBox(layout.boxes[j]!))).toBe(false)
+        }
+      }
+      const targets = layout.boxes.filter((box) => box.match === 'yes')
+      const decoys = layout.boxes.filter((box) => box.match === 'no')
+      expect(targets.length).toBeGreaterThan(0)
+      if (layout.hand) {
+        expect(targets.some((box) => overlap(layout.hand!, box))).toBe(true)
+        expect(decoys.some((box) => overlap(layout.hand!, box))).toBe(false)
+      }
       const stage = await page.locator('.play-monkey .stage').boundingBox()
       const visual = await balloon.boundingBox()
       if (!stage || !visual) throw new Error('missing box')

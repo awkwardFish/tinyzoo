@@ -33,6 +33,7 @@ function balloon(partial: Partial<Balloon> & Pick<Balloon, 'id'>): Balloon {
     scale: 1,
     alive: true,
     hold: 0,
+    lane: 0,
     ...partial,
   }
 }
@@ -232,8 +233,43 @@ describe('monkey levels', () => {
     expect(1 / (LEVELS[4]?.speed ?? 1)).toBeLessThanOrEqual(4.5)
     expect(1 / (LEVELS[5]?.speed ?? 1)).toBeGreaterThanOrEqual(4)
     expect(1 / (LEVELS[5]?.speed ?? 1)).toBeLessThanOrEqual(4.5)
-    expect(LEVELS[0]?.cap).toBeLessThanOrEqual(4)
-    expect(LEVELS[4]?.cap).toBeLessThanOrEqual(4)
+    expect(LEVELS[0]?.cap).toBe(3)
+    expect(LEVELS[1]?.cap).toBe(3)
+    expect(LEVELS[2]?.cap).toBe(4)
+  })
+
+  it('starts with one balloon and spaces the rest out', () => {
+    let state = createRound(2, () => 0.3)
+    state = tick(state, 0.05, () => 0.3)
+    expect(state.balloons).toHaveLength(1)
+    expect(matches(state.balloons[0]!, state.target)).toBe(true)
+    state = tick(state, 0.4, () => 0.3)
+    expect(state.balloons).toHaveLength(1)
+    const kinds: boolean[] = [true]
+    for (let step = 0; step < 12; step++) {
+      const before = new Set(state.balloons.map((item) => item.id))
+      state = tick(state, 0.5, () => 0.9)
+      for (const item of state.balloons) {
+        if (!before.has(item.id)) kinds.push(matches(item, state.target))
+      }
+      expect(state.balloons.length).toBeLessThanOrEqual(3)
+    }
+    expect(kinds.length).toBeGreaterThan(2)
+    for (let i = 1; i < kinds.length; i++) expect(kinds[i - 1] || kinds[i]).toBe(true)
+    const ys = state.balloons.map((item) => item.y)
+    expect(Math.max(...ys) - Math.min(...ys)).toBeGreaterThan(0.15)
+  })
+
+  it('keeps balloons in separate lanes until the lane has risen clear', () => {
+    let state = createRound(2, () => 0.4)
+    for (let step = 0; step < 6; step++) state = tick(state, 0.05, () => 0.4)
+    const low = state.balloons.filter((item) => item.y > 0.84)
+    expect(low.length).toBeGreaterThan(0)
+    expect(new Set(low.map((item) => item.lane)).size).toBe(low.length)
+    for (const item of state.balloons) {
+      const center = [0.18, 0.5, 0.82][item.lane] ?? item.x
+      expect(Math.abs(item.x - center)).toBeLessThan(0.03)
+    }
   })
 
   it('spawns at least 40% decoys and keeps a real target available', () => {

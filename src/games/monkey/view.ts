@@ -208,6 +208,7 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     const width = field.clientWidth
     const height = field.clientHeight
     const seen = new Set<number>()
+    const shown: number[] = []
     for (const balloon of state.balloons) {
       seen.add(balloon.id)
       let pos = nodes.get(balloon.id)
@@ -247,24 +248,42 @@ export function createMonkeyGame(api: GameApi): RunningGame {
       const painted = Math.max(110, Math.min(200, short * 0.24))
       if (button) {
         const graphic = balloon.boss
-          ? Math.min(short * 0.62, painted * 1.65)
+          ? Math.min(short * 0.62, painted * 1.65, Math.max(96, height - 28))
           : Math.max(110, Math.min(200, painted * balloon.scale))
-        const size = (graphic / 0.9) * 1.2
+        const size = Math.min((graphic / 0.9) * 1.2, Math.max(96, height - 20))
         button.style.width = `${size}px`
         button.style.height = `${size}px`
         const match = balloon.boss || matches(balloon, state.target)
         button.dataset.match = match ? 'yes' : 'no'
-        const quiet = performance.now() - lastCorrect
-        const hinted = ready && shouldHint(state.level, quiet) && lockedHint() === balloon.id
-        button.dataset.hint = hinted ? 'yes' : 'no'
-        pos.style.zIndex = hinted ? '8' : '6'
-        const fully =
-          y - size / 2 >= 6 &&
-          y + size / 2 <= height - 6 &&
-          x - size / 2 >= 6 &&
-          x + size / 2 <= width - 6
-        button.hidden = !fully
-        pos.hidden = !fully
+        button.dataset.hint = 'no'
+        pos.style.zIndex = '6'
+        const inField = y - size / 2 >= 1 && y + size / 2 <= height - 1
+        button.hidden = !inField
+        pos.hidden = !inField
+        if (inField) shown.push(balloon.id)
+      }
+    }
+    const quiet = performance.now() - lastCorrect
+    let hint: number | null = null
+    if (ready && shouldHint(state.level, quiet)) {
+      const locked = hintLock != null && shown.includes(hintLock) ? hintLock : null
+      hint =
+        locked ??
+        shown.find((id) => {
+          const item = state.balloons.find((balloon) => balloon.id === id)
+          return Boolean(item && !item.boss && matches(item, state.target))
+        }) ??
+        null
+      hintLock = hint
+    } else {
+      hintLock = null
+    }
+    if (hint != null) {
+      const node = nodes.get(hint)
+      const button = node?.querySelector('button')
+      if (node && button) {
+        button.dataset.hint = 'yes'
+        node.style.zIndex = '8'
       }
     }
     for (const [id, node] of nodes) {

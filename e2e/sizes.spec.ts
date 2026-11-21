@@ -109,7 +109,7 @@ for (const size of SIZES) {
         await expect(page.locator('.balloon[data-hint="yes"]')).toHaveCount(1)
         await expect(page.locator('.balloon[data-hint="yes"]')).toHaveAttribute('data-id', hintId)
       }
-      const stage = await page.locator('.play-monkey .stage').boundingBox()
+      const stage = await page.locator('.field').boundingBox()
       const visual = await balloon.boundingBox()
       if (!stage || !visual) throw new Error('missing box')
       const short = Math.min(stage.width, stage.height)

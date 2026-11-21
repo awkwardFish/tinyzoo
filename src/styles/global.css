@@ -1182,6 +1182,17 @@ input[type="range"]::-webkit-slider-thumb {
 .reset-hold > svg:first-child { width: 58%; height: 58%; }
 .reset-hold .hold-ring circle { stroke: #f0943a; }
 
+@media (max-height: 460px) {
+  .target-badge { width: 120px; height: 120px; min-width: 120px; min-height: 120px; }
+  .monkey-top { padding: 2px 8px 0; gap: 6px; }
+  .basket { padding-top: 12px; }
+  .basket-handle { height: 14px; border-width: 6px; }
+  .perch { height: 52px; }
+  .pip { width: 28px; height: 28px; }
+  .monkey-top .meter { min-height: 46px; border-width: 5px; padding: 4px 8px 2px; }
+  .open-map { width: 88px; height: 88px; }
+}
+
 @media (max-width: 520px) {
   .monkey-top { gap: 6px; padding: 6px 8px; }
   .pip { width: 30px; height: 30px; }

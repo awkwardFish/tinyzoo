@@ -84,10 +84,10 @@ for (const size of SIZES) {
       const visual = await balloon.boundingBox()
       if (!stage || !visual) throw new Error('missing box')
       const short = Math.min(stage.width, stage.height)
-      const painted = visual.width * 0.9
+      const painted = Math.max(...layout.boxes.map((box) => (box.right - box.left) * 0.9))
       expect(painted).toBeGreaterThanOrEqual(108)
       expect(painted).toBeLessThanOrEqual(210)
-      expect(painted).toBeGreaterThanOrEqual(Math.min(200, short * 0.2) - 6)
+      expect(painted).toBeGreaterThanOrEqual(Math.min(200, short * 0.24) * 0.9 - 8)
       const hit = await page.locator('.balloon').first().boundingBox()
       if (!hit) throw new Error('missing hit box')
       expect(hit.width).toBeGreaterThanOrEqual(visual.width * 1.15)

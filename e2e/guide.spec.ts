@@ -58,19 +58,35 @@ test('level 2 guide, pop, miss, basket and break', async ({ page }) => {
   await expect(page.locator('.level-intro')).toBeVisible()
   await page.waitForTimeout(700)
   await page.locator('.level-intro').waitFor({ state: 'hidden', timeout: 8_000 })
-  const miss = await page.evaluate(() => {
-    const nodes = [...document.querySelectorAll<HTMLElement>('.balloon[data-match="no"]')]
-    for (const node of nodes) {
-      const rect = node.getBoundingClientRect()
-      const y = rect.top + rect.height / 2
-      if (y > 160 && y < window.innerHeight - 140) return { x: rect.left + rect.width / 2, y }
+  const missStarted = Date.now()
+  let missed = false
+  while (!missed && Date.now() - missStarted < 8_000) {
+    const miss = await page.evaluate(() => {
+      const nodes = [...document.querySelectorAll<HTMLElement>('.balloon[data-match="no"]')]
+      for (const node of nodes) {
+        const rect = node.getBoundingClientRect()
+        const y = rect.top + rect.height / 2
+        if (y < window.innerHeight * 0.28 || y > window.innerHeight * 0.7) continue
+        const hit = document.elementFromPoint(rect.left + rect.width / 2, y)
+        if (!hit?.closest('.balloon')) continue
+        return { id: node.dataset.id ?? '', x: rect.left + rect.width / 2, y }
+      }
+      return null
+    })
+    if (!miss) {
+      await page.waitForTimeout(150)
+      continue
     }
-    return null
-  })
-  if (miss) {
     await page.touchscreen.tap(miss.x, miss.y)
-    await page.waitForTimeout(400)
+    try {
+      await expect(page.locator(`.balloon[data-id="${miss.id}"]`)).toHaveClass(/wobble/, { timeout: 500 })
+      missed = true
+    } catch {
+      missed = false
+    }
+    await page.waitForTimeout(350)
   }
+  expect(missed).toBe(true)
   for (let i = 0; i < 16; i++) {
     if ((await page.locator('.celebrate').count()) > 0) break
     await tapMatch(page)

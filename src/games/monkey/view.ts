@@ -10,6 +10,7 @@ import {
   SHAPES,
   createRound,
   ensureAnchor,
+  ensureDecoy,
   hintId,
   makeTarget,
   laneCountFor,
@@ -246,7 +247,7 @@ export function createMonkeyGame(api: GameApi): RunningGame {
         const graphic = balloon.boss
           ? Math.min(short * 0.5, painted * 1.45, Math.max(90, height - 24))
           : Math.max(96, Math.min(200, painted * balloon.scale))
-        const size = Math.min((graphic / 0.9) * 1.2, Math.max(90, height - 16))
+        const size = Math.min((graphic / 0.9) * 1.2, Math.max(84, height * 0.58))
         button.style.width = `${size}px`
         button.style.height = `${size}px`
         const match = balloon.boss || matches(balloon, state.target)
@@ -254,7 +255,11 @@ export function createMonkeyGame(api: GameApi): RunningGame {
         button.dataset.anchor = balloon.anchor ? 'yes' : 'no'
         button.dataset.hint = 'no'
         pos.style.zIndex = balloon.anchor ? '7' : '6'
-        const inField = y - size / 2 >= 1 && y + size / 2 <= height - 1
+        const inField =
+          y - size / 2 >= 2 &&
+          y + size / 2 <= height - 2 &&
+          x - size / 2 >= 2 &&
+          x + size / 2 <= width - 2
         button.hidden = !inField
         pos.hidden = !inField
         if (inField) shown.push(balloon.id)
@@ -757,16 +762,25 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     if (height < 80) return round
     const short = Math.min(width, height)
     const painted = Math.max(96, Math.min(200, short * 0.24))
-    const size = Math.min((painted / 0.9) * 1.2, Math.max(90, height - 16))
-    const minY = (size / 2 + 6) / height
-    const maxY = (height - size / 2 - 6) / height
-    if (maxY <= minY) return round
+    const size = Math.min((painted / 0.9) * 1.2, Math.max(84, height * 0.58))
+    const minY = (size / 2 + 8) / height
+    const maxY = (height - size / 2 - 8) / height
+    const minX = (size / 2 + 8) / width
+    const maxX = 1 - minX
+    if (maxY <= minY || maxX <= minX) return round
     return {
       ...round,
       balloons: round.balloons.map((balloon) => {
-        if (!balloon.anchor || !balloon.alive) return balloon
-        if (balloon.y < minY) return { ...balloon, y: maxY }
-        if (balloon.y > maxY) return { ...balloon, y: maxY }
+        if (!balloon.alive || balloon.boss) return balloon
+        const home = Math.min(maxX, Math.max(minX, balloon.home ?? balloon.x))
+        if (balloon.anchor) {
+          const y = balloon.y < minY || balloon.y > maxY ? maxY : balloon.y
+          return { ...balloon, y, home, x: Math.min(maxX, Math.max(minX, balloon.x)) }
+        }
+        if (!matches(balloon, round.target) && (balloon.y < minY || balloon.y > maxY || balloon.x < minX || balloon.x > maxX)) {
+          const y = balloon.y < minY || balloon.y > maxY ? (minY + maxY) / 2 : balloon.y
+          return { ...balloon, y, home, x: home }
+        }
         return balloon
       }),
     }
@@ -780,8 +794,7 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     const speed = api.reducedMotion() ? 0.65 : 1
     const beforeBoss = state.boss
     const lanes = field ? laneCountFor(field.clientWidth) : 3
-    state = ensureAnchor(tick(state, dt * speed, Math.random, lanes))
-    state = seatDrifters(state)
+    state = seatDrifters(ensureDecoy(ensureAnchor(tick(state, dt * speed, Math.random, lanes))))
     if (generation !== loop || mode !== 'play') return
     if (state.boss && !beforeBoss) paintChrome()
     sweepFx()

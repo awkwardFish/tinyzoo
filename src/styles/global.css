@@ -1123,6 +1123,10 @@ button:focus-visible, .sun:focus-visible {
 }
 .celebrate .replay,
 .celebrate .home { width: 84px; height: 84px; }
+@media (max-height: 500px) {
+  .target-badge { width: 18vmin; height: 18vmin; min-width: 0; min-height: 0; }
+  .perch { height: 24vmin; }
+}
 @media (max-height: 520px) {
   .celebrate { gap: 6px; padding: 8px; }
   .celebrate .cele-buddy { height: 72px; }

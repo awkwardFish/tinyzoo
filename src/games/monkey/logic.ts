@@ -396,6 +396,41 @@ export function ensureAnchor(state: RoundState): RoundState {
   return next
 }
 
+/** One rising miss, so a wrong tap is always available on levels that have a rule. */
+export function ensureDecoy(state: RoundState): RoundState {
+  if (state.won || state.retry || state.boss || state.target.mode === 'any') return state
+  if (state.balloons.some((balloon) => balloon.alive && !balloon.boss && !balloon.anchor && !matches(balloon, state.target))) {
+    return state
+  }
+  const centers = laneCenters(state.laneCount || 3)
+  const lane = Math.min(centers.length - 1, Math.floor(centers.length / 2) + 1)
+  const home = Math.min(0.74, Math.max(0.26, centers[lane] ?? 0.62))
+  const id = state.nextId
+  const pair = pairFor(state.target, false, () => 0.2, id)
+  const spec = specFor(state.level)
+  const decoy: Balloon = {
+    id,
+    color: pair.color,
+    shape: pair.shape,
+    treat: 'none',
+    boss: false,
+    taps: 0,
+    x: home,
+    y: 0.55,
+    vx: 0,
+    speed: spec.speed,
+    sway: 0.004,
+    phase: 1,
+    scale: 1,
+    alive: true,
+    hold: 0,
+    lane,
+    home,
+    anchor: false,
+  }
+  return { ...state, balloons: [...state.balloons, decoy], nextId: id + 1 }
+}
+
 export function tick(state: RoundState, dt: number, rng: () => number, laneCount = state.laneCount || 3): RoundState {
   const playing = { ...state, laneCount }
   let balloons = playing.balloons

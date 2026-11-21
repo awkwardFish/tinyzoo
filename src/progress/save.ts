@@ -114,6 +114,13 @@ export class SaveStore {
     return this.data.monkey
   }
 
+  /** Clear stickers and balloon levels. Sound settings stay. */
+  resetProgress() {
+    this.data.stickers = {}
+    this.data.monkey = freshMonkey()
+    this.persist()
+  }
+
   /** Keep the best stars and unlock the next balloon level. */
   completeMonkey(level: number, stars: number): MonkeyProgress {
     this.data.monkey = recordWin(this.data.monkey, level, stars)

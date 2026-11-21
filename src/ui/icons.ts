@@ -12,7 +12,9 @@ export const iconSpeaker = `<svg viewBox="0 0 64 64" aria-hidden="true"><path d=
 
 export const iconNote = `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M24 46V16l26-6v28" fill="none" stroke="#6a4632" stroke-width="6" stroke-linecap="round"/><circle cx="18" cy="46" r="8" fill="#f0943a"/><circle cx="44" cy="38" r="8" fill="#ffd24a"/></svg>`
 
-export const iconVoice = `<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="24" r="10" fill="#ff8ab0"/><path d="M16 52c2-10 8-14 16-14s14 4 16 14" fill="#6a4632"/><path d="M46 18c4 3 6 7 6 12" fill="none" stroke="#6a4632" stroke-width="4" stroke-linecap="round"/></svg>`
+export const iconVoice = `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M18 36c2 10 8 14 14 14s12-4 14-14c0-8-6-12-14-12s-14 4-14 12z" fill="#ff8ab0" stroke="#6a4632" stroke-width="3"/><path d="M26 34c2 4 10 4 12 0" fill="none" stroke="#6a4632" stroke-width="3" stroke-linecap="round"/><path d="M46 24c4 4 4 12 0 16" fill="none" stroke="#6a4632" stroke-width="4" stroke-linecap="round"/><path d="M52 18c7 7 7 20 0 27" fill="none" stroke="#6a4632" stroke-width="4" stroke-linecap="round"/></svg>`
+
+export const iconReset = `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 14a18 18 0 1 1-12.6 5.2" fill="none" stroke="#6a4632" stroke-width="7" stroke-linecap="round"/><path d="M16 12v12h12" fill="none" stroke="#6a4632" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>`
 
 export const iconClose = `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M18 18l28 28M46 18 18 46" fill="none" stroke="#6a4632" stroke-width="8" stroke-linecap="round"/></svg>`
 

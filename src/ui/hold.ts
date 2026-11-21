@@ -10,7 +10,7 @@ export function createSun(label: string, onHold: () => void): HTMLButtonElement 
   return button
 }
 
-function bindHold(el: HTMLElement, ms: number, onFire: () => void) {
+export function bindHold(el: HTMLElement, ms: number, onFire: () => void) {
   const ring = el.querySelector('.hold-ring circle') as SVGCircleElement | null
   let start = 0
   let active = false

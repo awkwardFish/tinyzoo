@@ -6,6 +6,8 @@ import {
   COLORS,
   LEVEL_COUNT,
   MAX_STRIKES,
+  SHAPE_INK,
+  SHAPES,
   createRound,
   hintId,
   matches,
@@ -451,14 +453,7 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     const big = document.createElement('div')
     big.className = 'intro-badge'
     paintBadge(big, state.target)
-    const sample = document.createElement('div')
-    sample.className = 'intro-sample'
-    const example = sampleBalloon(state.target)
-    const check = document.createElement('span')
-    check.className = 'intro-check'
-    check.innerHTML = `<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="#3dce5a"/><path d="M18 33l9 9 19-20" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>`
-    example.append(check)
-    sample.append(example)
+    const sample = introSample(state.target)
     card.append(big, sample)
     intro.append(card)
     root.append(intro)
@@ -476,7 +471,7 @@ export function createMonkeyGame(api: GameApi): RunningGame {
         cancelAnimationFrame(raf)
         raf = requestAnimationFrame(frame)
       }, 450)
-    }, 1550)
+    }, state.target.mode === 'any' ? 1700 : 2100)
   }
 
   const startLevel = (next: number, keep?: Target) => {
@@ -616,8 +611,15 @@ function paintBadge(el: HTMLElement, target: Target) {
   el.dataset.rule = target.mode
   el.dataset.color = target.color ?? ''
   el.dataset.shape = target.shape ?? ''
+  el.classList.toggle('rule-any', target.mode === 'any')
+  el.classList.toggle('rule-color', target.mode === 'color')
   el.classList.toggle('rule-shape', target.mode === 'shape')
   el.classList.toggle('rule-both', target.mode === 'both')
+  if (target.mode === 'any') {
+    el.style.color = ''
+    el.innerHTML = rainbowBunch
+    return
+  }
   if (target.mode === 'color' && target.color) {
     el.style.color = COLOR_HEX[target.color]
     el.innerHTML = balloonSvg('circle')
@@ -633,25 +635,77 @@ function paintBadge(el: HTMLElement, target: Target) {
     el.innerHTML = `${balloonSvg(target.shape)}<span class="hint-icons"><i class="drop">${paintDrop}</i><i class="mini">${balloonSvg(target.shape, true)}</i></span>`
     return
   }
-  el.style.color = '#ff8a2a'
-  el.innerHTML = balloonSvg('circle')
+  el.style.color = ''
+  el.innerHTML = rainbowBunch
 }
 
-function sampleBalloon(target: Target): HTMLElement {
+const rainbowBunch = `<svg viewBox="0 0 80 80" aria-hidden="true">
+  <circle cx="18" cy="50" r="14" fill="#ff4b5c"/>
+  <circle cx="62" cy="50" r="14" fill="#3aa0ff"/>
+  <circle cx="40" cy="24" r="14" fill="#ffd23a"/>
+  <circle cx="40" cy="52" r="13" fill="#3dce5a"/>
+</svg>`
+
+const introCheck = `<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="#3dce5a"/><path d="M18 33l9 9 19-20" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+const introNope = `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M18 18l28 28M46 18 18 46" fill="none" stroke="#8a6244" stroke-width="8" stroke-linecap="round"/></svg>`
+
+function demoBalloon(color: BalloonColor | null, shape: BalloonShape, outline = false): HTMLElement {
   const el = document.createElement('div')
   el.className = 'intro-balloon'
-  if (target.mode === 'shape' && target.shape) el.innerHTML = balloonSvg(target.shape, true)
-  else if (target.mode === 'both' && target.color && target.shape) {
-    el.style.color = COLOR_HEX[target.color]
-    el.innerHTML = balloonSvg(target.shape)
-  } else if (target.color) {
-    el.style.color = COLOR_HEX[target.color]
-    el.innerHTML = balloonSvg('circle')
-  } else {
-    el.style.color = '#ff8a2a'
-    el.innerHTML = balloonSvg('circle')
+  if (outline || !color) el.innerHTML = balloonSvg(shape, true)
+  else {
+    el.style.color = COLOR_HEX[color]
+    el.innerHTML = balloonSvg(shape)
   }
   return el
+}
+
+function otherColor(color: BalloonColor): BalloonColor {
+  return COLORS.find((item) => item !== color) ?? 'blue'
+}
+
+function otherShape(shape: BalloonShape): BalloonShape {
+  return SHAPES.find((item) => item !== shape) ?? 'circle'
+}
+
+/** Level 1 shows several colors. Later levels show one pop and one miss. */
+function introSample(target: Target): HTMLElement {
+  const row = document.createElement('div')
+  if (target.mode === 'any') {
+    row.className = 'intro-sample any-sample'
+    for (const color of ['red', 'blue', 'yellow', 'green'] as const) row.append(demoBalloon(color, 'circle'))
+    const mark = document.createElement('span')
+    mark.className = 'intro-check'
+    mark.innerHTML = introCheck
+    row.children[1]?.append(mark)
+    return row
+  }
+  row.className = 'intro-sample pair-sample'
+  let correct: HTMLElement
+  let wrong: HTMLElement
+  if (target.mode === 'shape' && target.shape) {
+    correct = demoBalloon(SHAPE_INK, target.shape)
+    wrong = demoBalloon(SHAPE_INK, otherShape(target.shape))
+  } else if (target.mode === 'both' && target.color && target.shape) {
+    correct = demoBalloon(target.color, target.shape)
+    wrong = demoBalloon(target.color, otherShape(target.shape))
+  } else {
+    const color = target.color ?? 'red'
+    correct = demoBalloon(color, 'circle')
+    wrong = demoBalloon(otherColor(color), 'circle')
+  }
+  correct.classList.add('demo-good')
+  wrong.classList.add('demo-bad')
+  const mark = document.createElement('span')
+  mark.className = 'intro-check'
+  mark.innerHTML = introCheck
+  const nope = document.createElement('span')
+  nope.className = 'intro-nope'
+  nope.innerHTML = introNope
+  correct.append(mark)
+  wrong.append(nope)
+  row.append(correct, wrong)
+  return row
 }
 
 function paintBalloon(button: HTMLButtonElement, balloon: Balloon, shimmer = false) {

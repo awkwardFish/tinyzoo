@@ -141,6 +141,8 @@ export function mountHub(screen: HTMLElement, ctx: AppContext): () => void {
     window.setTimeout(() => ctx.go({ name: 'play', animal: id }), 240)
   }
 
+  const onReset = () => paintStars()
+  window.addEventListener('tinyzoo-progress-reset', onReset)
   ctx.speak('hub')
   const elephant = map.querySelector<HTMLElement>('[data-animal="elephant"]')
   const stopIdle = idleWatch(
@@ -153,5 +155,6 @@ export function mountHub(screen: HTMLElement, ctx: AppContext): () => void {
     stopIdle()
     observer.disconnect()
     pan.destroy()
+    window.removeEventListener('tinyzoo-progress-reset', onReset)
   }
 }

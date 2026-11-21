@@ -37,11 +37,11 @@ export interface LevelSpec {
   cap: number
 }
 
-/** Tuned so a 3-year-old can finish 1–2 and a 5-year-old works at 5–6. Levels 1–4 rise about a third slower. */
+/** Levels 1–2 are a quarter slower again, and level 3 a bit slower. 4–6 stay put. */
 export const LEVELS: readonly LevelSpec[] = [
-  { level: 1, strikes: false, drift: false, boss: false, speed: 0.12, spawn: 0.9, cap: 4 },
-  { level: 2, strikes: false, drift: false, boss: false, speed: 0.13, spawn: 0.82, cap: 4 },
-  { level: 3, strikes: true, drift: false, boss: false, speed: 0.16, spawn: 0.78, cap: 4 },
+  { level: 1, strikes: false, drift: false, boss: false, speed: 0.09, spawn: 0.55, cap: 4 },
+  { level: 2, strikes: false, drift: false, boss: false, speed: 0.098, spawn: 0.5, cap: 4 },
+  { level: 3, strikes: true, drift: false, boss: false, speed: 0.136, spawn: 0.55, cap: 4 },
   { level: 4, strikes: true, drift: false, boss: false, speed: 0.17, spawn: 0.72, cap: 4 },
   { level: 5, strikes: true, drift: true, boss: false, speed: 0.38, spawn: 0.52, cap: 5 },
   { level: 6, strikes: true, drift: false, boss: true, speed: 0.28, spawn: 0.78, cap: 4 },
@@ -108,14 +108,14 @@ function capital(word: string): string {
 }
 
 export function promptLine(target: Target): string {
-  if (target.mode === 'any') return 'Pop the balloons!'
+  if (target.mode === 'any') return 'Pop all the balloons!'
   if (target.mode === 'shape' && target.shape) return `Pop the ${shapeWord(target.shape, true)}!`
   if (target.mode === 'both' && target.color && target.shape) {
     return `${capital(target.color)} ${shapeWord(target.shape, true)}!`
   }
   if (target.color && target.count) return `Pop ${target.goal} ${target.color} balloons!`
-  if (target.color) return `Pop the ${target.color} balloons!`
-  return 'Pop the balloons!'
+  if (target.color) return `Only ${capital(target.color)}!`
+  return 'Pop all the balloons!'
 }
 
 export function oopsLine(target: Target): string {
@@ -288,9 +288,10 @@ export function tick(state: RoundState, dt: number, rng: () => number): RoundSta
   let spawnIn = state.spawnIn - dt
   let nextId = state.nextId
   if (spawnIn <= 0 && balloons.length < spec.cap && state.popped < state.target.goal) {
+    const filling = balloons.length < 3
     balloons = [...balloons, makeBalloon(state, nextId, rng, spec)]
     nextId += 1
-    spawnIn = spec.spawn + rng() * 0.3
+    spawnIn = (filling ? 0.22 : spec.spawn) + rng() * 0.12
   }
   return { ...state, balloons, spawnIn, nextId, time }
 }

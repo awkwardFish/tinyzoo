@@ -66,6 +66,8 @@ async function tapAt(page: Page, locator: Locator, kind: 'touch' | 'mouse') {
 async function idle(page: Page, level: number) {
   await expect(page.locator('.monkey-game')).toHaveAttribute('data-level', String(level))
   const before = await monkey(page)
+  let sawMatchHint = false
+  let sawBadHint = false
   for (let second = 1; second <= 60; second++) {
     await page.waitForTimeout(1000)
     await expect(page.locator('.celebrate')).toHaveCount(0)
@@ -73,14 +75,18 @@ async function idle(page: Page, level: number) {
     if (second === 3 && level >= 3) {
       expect(await page.locator('.balloon[data-hint="yes"]').count()).toBe(0)
     }
+    const hints = page.locator('.balloon[data-hint="yes"]')
+    const count = await hints.count()
+    for (let i = 0; i < count; i++) {
+      if ((await hints.nth(i).getAttribute('data-match')) === 'yes') sawMatchHint = true
+      else sawBadHint = true
+    }
   }
+  expect(sawBadHint).toBe(false)
+  if (level >= 2) expect(sawMatchHint).toBe(true)
   expect(await monkey(page)).toEqual(before)
   expect(await page.locator('.monkey-game').getAttribute('data-level')).toBe(String(level))
   expect(await bodyText(page)).not.toContain('Hooray')
-  const hinted = page.locator('.balloon[data-hint="yes"]')
-  if ((await hinted.count()) > 0) {
-    await expect(hinted.first()).toHaveAttribute('data-match', 'yes')
-  }
 }
 
 async function wrongTap(page: Page, kind: 'touch' | 'mouse', expectBanana: boolean) {

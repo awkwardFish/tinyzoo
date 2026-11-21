@@ -55,8 +55,8 @@ describe('monkey levels', () => {
     const count: Target = { mode: 'color', color: 'blue', shape: null, uniform: null, goal: 3, count: true }
     const shape: Target = { mode: 'shape', color: null, shape: 'heart', uniform: 'blue', goal: 6, count: false }
     const both: Target = { mode: 'both', color: 'red', shape: 'heart', uniform: null, goal: 6, count: false }
-    expect(promptLine({ mode: 'any', color: null, shape: null, uniform: null, goal: 5, count: false })).toBe('Pop the balloons!')
-    expect(promptLine(color)).toBe('Pop the red balloons!')
+    expect(promptLine({ mode: 'any', color: null, shape: null, uniform: null, goal: 5, count: false })).toBe('Pop all the balloons!')
+    expect(promptLine(color)).toBe('Only Red!')
     expect(promptLine(count)).toBe('Pop 3 blue balloons!')
     expect(promptLine(shape)).toBe('Pop the hearts!')
     expect(promptLine(both)).toBe('Red hearts!')
@@ -222,8 +222,10 @@ describe('monkey levels', () => {
     const twice = recordWin(once, 1, 3)
     expect(twice.unlocked).toBe(2)
     expect(twice.stars).toEqual([3, 0, 0, 0, 0, 0])
-    expect(LEVELS[0]?.speed).toBeLessThan(0.14)
-    expect(LEVELS[3]?.speed).toBeLessThan(0.2)
+    expect(LEVELS[0]?.speed).toBeCloseTo(0.09)
+    expect(LEVELS[1]?.speed).toBeCloseTo(0.098)
+    expect(LEVELS[2]?.speed).toBeCloseTo(0.136)
+    expect(LEVELS[3]?.speed).toBe(0.17)
     expect(LEVELS[4]?.speed).toBe(0.38)
   })
 

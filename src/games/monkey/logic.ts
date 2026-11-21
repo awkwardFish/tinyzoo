@@ -399,7 +399,12 @@ export function ensureAnchor(state: RoundState): RoundState {
 /** One rising miss, so a wrong tap is always available on levels that have a rule. */
 export function ensureDecoy(state: RoundState): RoundState {
   if (state.won || state.retry || state.boss || state.target.mode === 'any') return state
-  if (state.balloons.some((balloon) => balloon.alive && !balloon.boss && !balloon.anchor && !matches(balloon, state.target))) {
+  if (
+    state.balloons.some(
+      (balloon) =>
+        balloon.alive && !balloon.boss && !balloon.anchor && !matches(balloon, state.target) && balloon.y > 0.3 && balloon.y < 0.82,
+    )
+  ) {
     return state
   }
   const centers = laneCenters(state.laneCount || 3)

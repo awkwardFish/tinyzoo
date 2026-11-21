@@ -773,15 +773,9 @@ export function createMonkeyGame(api: GameApi): RunningGame {
       balloons: round.balloons.map((balloon) => {
         if (!balloon.alive || balloon.boss) return balloon
         const home = Math.min(maxX, Math.max(minX, balloon.home ?? balloon.x))
-        if (balloon.anchor) {
-          const y = balloon.y < minY || balloon.y > maxY ? maxY : balloon.y
-          return { ...balloon, y, home, x: Math.min(maxX, Math.max(minX, balloon.x)) }
-        }
-        if (!matches(balloon, round.target) && (balloon.y < minY || balloon.y > maxY || balloon.x < minX || balloon.x > maxX)) {
-          const y = balloon.y < minY || balloon.y > maxY ? (minY + maxY) / 2 : balloon.y
-          return { ...balloon, y, home, x: home }
-        }
-        return balloon
+        if (!balloon.anchor) return balloon
+        const y = balloon.y < minY || balloon.y > maxY ? maxY : balloon.y
+        return { ...balloon, y, home, x: Math.min(maxX, Math.max(minX, balloon.x)) }
       }),
     }
   }

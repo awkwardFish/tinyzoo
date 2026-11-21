@@ -117,11 +117,13 @@ async function wrongTap(page: Page, kind: 'touch' | 'mouse', expectBanana: boole
           w: rect.width,
         }
       })
-      const misses = items.filter((item) => item.match === 'no' && item.y > window.innerHeight * 0.12 && item.y < window.innerHeight * 0.86)
+      const misses = items.filter((item) => item.match === 'no' && item.y > window.innerHeight * 0.18 && item.y < window.innerHeight * 0.78)
       return (
-        misses.find(
-          (item) => !items.some((other) => other.id !== item.id && Math.hypot(other.x - item.x, other.y - item.y) < other.w * 0.42),
-        ) ?? null
+        misses.find((item) => {
+          if (items.some((other) => other.id !== item.id && Math.hypot(other.x - item.x, other.y - item.y) < other.w * 0.42)) return false
+          const hit = document.elementFromPoint(item.x, item.y)
+          return Boolean(hit?.closest('.balloon'))
+        }) ?? null
       )
     })
     if (!point) {

@@ -244,10 +244,9 @@ export function createMonkeyGame(api: GameApi): RunningGame {
       const painted = Math.max(110, Math.min(200, short * 0.24))
       if (button) {
         const graphic = balloon.boss
-          ? Math.min(short * 0.62, painted * 1.65, Math.max(96, height - 28))
-          : Math.max(110, Math.min(200, painted * balloon.scale))
-        const room = Math.max(graphic, height * 0.42)
-        const size = Math.min((graphic / 0.9) * 1.2, room)
+          ? Math.min(short * 0.5, painted * 1.45, Math.max(90, height - 24))
+          : Math.max(96, Math.min(200, painted * balloon.scale))
+        const size = Math.min((graphic / 0.9) * 1.2, Math.max(90, height - 16))
         button.style.width = `${size}px`
         button.style.height = `${size}px`
         const match = balloon.boss || matches(balloon, state.target)
@@ -741,6 +740,10 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     const beforeBoss = state.boss
     const lanes = field ? laneCountFor(field.clientWidth) : 3
     state = ensureAnchor(tick(state, dt * speed, Math.random, lanes))
+    state = {
+      ...state,
+      balloons: state.balloons.map((balloon) => (balloon.anchor ? { ...balloon, y: 0.5 } : balloon)),
+    }
     if (generation !== loop || mode !== 'play') return
     if (state.boss && !beforeBoss) paintChrome()
     sweepFx()

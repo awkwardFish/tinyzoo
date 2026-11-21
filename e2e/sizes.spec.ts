@@ -42,7 +42,7 @@ for (const size of SIZES) {
       }
       await expect(page.locator('.monkey-game')).toHaveAttribute('data-level', '2')
       await page.locator('.level-intro').waitFor({ state: 'hidden', timeout: 8_000 }).catch(() => {})
-      const balloon = page.locator('.balloon svg').first()
+      const balloon = page.locator('.balloon:not([hidden]) svg').first()
       await balloon.waitFor({ state: 'visible', timeout: 12_000 })
       await page.waitForFunction(() => {
         const hand = document.querySelector('.hand.on')
@@ -80,6 +80,35 @@ for (const size of SIZES) {
         expect(targets.some((box) => overlap(layout.hand!, box))).toBe(true)
         expect(decoys.some((box) => overlap(layout.hand!, box))).toBe(false)
       }
+      const clear = await page.evaluate(() => {
+        const area = (rect: DOMRect) => rect.width > 8 && rect.height > 8
+        const hit = (a: DOMRect, b: DOMRect) =>
+          Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 &&
+          Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1
+        const blocks = ['.buddy', '.target-badge', '.basket']
+          .map((selector) => document.querySelector(selector)?.getBoundingClientRect())
+          .filter((rect): rect is DOMRect => Boolean(rect && area(rect)))
+        const balloons = [...document.querySelectorAll('.balloon:not([hidden])')]
+          .map((node) => node.getBoundingClientRect())
+          .filter(area)
+        return balloons.some((balloon) => blocks.some((block) => hit(balloon, block)))
+      })
+      expect(clear).toBe(false)
+      const badge = await page.locator('.target-badge').boundingBox()
+      if (!badge) throw new Error('missing badge')
+      expect(badge.width).toBeGreaterThanOrEqual(120)
+      expect(badge.height).toBeGreaterThanOrEqual(120)
+      const levels = await page.locator('.open-map').boundingBox()
+      if (!levels) throw new Error('missing levels button')
+      expect(levels.width).toBeGreaterThanOrEqual(88)
+      await expect(page.locator('.basket')).toBeVisible()
+      const hinted = page.locator('.balloon[data-hint="yes"]')
+      const hintId = await hinted.first().getAttribute('data-id')
+      await page.waitForTimeout(1200)
+      if (hintId && (await page.locator(`.balloon[data-id="${hintId}"]:not([hidden])`).count()) > 0) {
+        await expect(page.locator('.balloon[data-hint="yes"]')).toHaveCount(1)
+        await expect(page.locator('.balloon[data-hint="yes"]')).toHaveAttribute('data-id', hintId)
+      }
       const stage = await page.locator('.play-monkey .stage').boundingBox()
       const visual = await balloon.boundingBox()
       if (!stage || !visual) throw new Error('missing box')
@@ -88,7 +117,7 @@ for (const size of SIZES) {
       expect(painted).toBeGreaterThanOrEqual(108)
       expect(painted).toBeLessThanOrEqual(210)
       expect(painted).toBeGreaterThanOrEqual(Math.min(200, short * 0.24) * 0.9 - 8)
-      const hit = await page.locator('.balloon').first().boundingBox()
+      const hit = await page.locator('.balloon:not([hidden])').first().boundingBox()
       if (!hit) throw new Error('missing hit box')
       expect(hit.width).toBeGreaterThanOrEqual(visual.width * 1.15)
       await page.screenshot({ path: `/opt/cursor/artifacts/level2-${size.name}.png` })

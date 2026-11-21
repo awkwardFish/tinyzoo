@@ -98,6 +98,8 @@ export function mountPlay(screen: HTMLElement, ctx: AppContext, animal: AnimalId
       stage.style.visibility = 'visible'
     }
     let auto = 0
+    const opened = performance.now()
+    const ripe = () => performance.now() - opened >= 2500
     const go = () => {
       if (advancing) return
       advancing = true
@@ -116,6 +118,7 @@ export function mountPlay(screen: HTMLElement, ctx: AppContext, animal: AnimalId
     next?.addEventListener('click', (event) => {
       event.preventDefault()
       event.stopPropagation()
+      if (performance.now() - opened < 2500) return
       go()
     })
     replay.addEventListener('click', (event) => {
@@ -136,11 +139,17 @@ export function mountPlay(screen: HTMLElement, ctx: AppContext, animal: AnimalId
       ctx.go({ name: 'hub' })
     })
     overlay.addEventListener('pointerdown', (event) => {
+      if (!ripe()) return
       if ((event.target as Element | null)?.closest('.home, .replay, .next')) return
       event.preventDefault()
       go()
     })
-    auto = window.setTimeout(go, 3200)
+    next?.addEventListener('pointerdown', (event) => {
+      if (ripe()) return
+      event.stopPropagation()
+      event.preventDefault()
+    })
+    auto = window.setTimeout(go, 4800)
     screen.append(overlay)
   }
 
@@ -156,7 +165,7 @@ export function mountPlay(screen: HTMLElement, ctx: AppContext, animal: AnimalId
       if (replayButton?.isConnected) return
       ctx.speak(game.hint)
     },
-    animal === 'monkey' ? 400 : 5000,
+    animal === 'monkey' ? 4000 : 5000,
     animal !== 'monkey',
   )
 

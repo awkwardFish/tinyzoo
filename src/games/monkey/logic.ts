@@ -215,7 +215,12 @@ export function createRound(level: number, rng: () => number, keep?: Target): Ro
   }
 }
 
-function pairFor(target: Target, wantMatch: boolean, rng: () => number): { color: BalloonColor; shape: BalloonShape } {
+function pairFor(
+  target: Target,
+  wantMatch: boolean,
+  rng: () => number,
+  salt = 0,
+): { color: BalloonColor; shape: BalloonShape } {
   if (target.mode === 'any') return { color: pick(COLORS, rng), shape: 'circle' }
   if (wantMatch) {
     if (target.mode === 'color') return { color: target.color ?? 'red', shape: 'circle' }
@@ -223,19 +228,20 @@ function pairFor(target: Target, wantMatch: boolean, rng: () => number): { color
     return { color: target.color ?? 'red', shape: target.shape ?? 'heart' }
   }
   if (target.mode === 'color') {
-    return { color: pick(COLORS.filter((item) => item !== target.color), rng), shape: 'circle' }
+    const colors = COLORS.filter((item) => item !== target.color)
+    return { color: colors[Math.abs(salt) % colors.length] ?? 'blue', shape: 'circle' }
   }
   if (target.mode === 'shape') {
-    return {
-      color: target.uniform ?? SHAPE_INK,
-      shape: pick(SHAPES.filter((item) => item !== target.shape), rng),
-    }
+    const shapes = SHAPES.filter((item) => item !== target.shape)
+    return { color: target.uniform ?? SHAPE_INK, shape: shapes[Math.abs(salt) % shapes.length] ?? 'star' }
   }
-  // Combined level: every decoy shares exactly one attribute.
-  if (rng() < 0.5) {
-    return { color: target.color ?? 'red', shape: pick(SHAPES.filter((item) => item !== target.shape), rng) }
+  // Combined level: every decoy shares exactly one attribute, and the other shapes all appear.
+  const shapes = SHAPES.filter((item) => item !== target.shape)
+  const colors = COLORS.filter((item) => item !== target.color)
+  if (salt % 2 === 0) {
+    return { color: target.color ?? 'red', shape: shapes[Math.abs(salt) % shapes.length] ?? 'star' }
   }
-  return { color: pick(COLORS.filter((item) => item !== target.color), rng), shape: target.shape ?? 'heart' }
+  return { color: colors[Math.abs(salt) % colors.length] ?? 'blue', shape: target.shape ?? 'heart' }
 }
 
 function laneBlocked(balloons: readonly Balloon[], lane: number): boolean {
@@ -261,7 +267,7 @@ function makeBalloon(state: RoundState, id: number, rng: () => number, spec: Lev
   const target = state.target
   const hasTarget = state.balloons.some((balloon) => balloon.alive && matches(balloon, target))
   const wantMatch = target.mode === 'any' || !hasTarget || state.sinceMatch >= 1
-  const pair = pairFor(target, wantMatch, rng)
+  const pair = pairFor(target, wantMatch, rng, id)
   const treatRoll = rng()
   let treat: Treat = 'none'
   if (treatRoll < 0.07) treat = 'gold'
@@ -423,9 +429,9 @@ export function popBalloon(state: RoundState, id: number): { state: RoundState; 
   return { state: next, result: { type: 'correct', treat: balloon.treat, combo, done } }
 }
 
-/** Learning levels always hint. Later levels hint only after a quiet stretch with no correct pop. */
+/** The hand stays away until the child has been quiet for about four seconds. */
 export function shouldHint(_level: number, msSinceCorrect: number): boolean {
-  return msSinceCorrect >= 6000
+  return msSinceCorrect >= 4000
 }
 
 /** Lowest on-screen matching balloon, or the giant one when it is up. Never a decoy. */

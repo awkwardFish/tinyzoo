@@ -153,6 +153,7 @@ async function wrongTap(page: Page, kind: 'touch' | 'mouse', expectBanana: boole
 
 async function finishLevel(page: Page) {
   await page.locator('.level-intro').waitFor({ state: 'hidden', timeout: 8_000 })
+  let checkedFx = false
   for (let n = 0; n < 24; n++) {
     if ((await page.locator('.celebrate').count()) > 0) return
     const boss = page.locator('.balloon.boss')
@@ -182,18 +183,31 @@ async function finishLevel(page: Page) {
     if ((await page.locator('.celebrate').count()) > 0) return
     await tapAt(page, match, n % 2 === 0 ? 'mouse' : 'touch')
     await page.waitForTimeout(500)
+    if (!checkedFx && (await page.locator('.celebrate').count()) === 0) {
+      checkedFx = true
+      await page.waitForTimeout(800)
+      await expect(page.locator('.plus-one, .fly-banana, .toss-banana, .banana-fall, .pop-check')).toHaveCount(0)
+    }
     if ((await page.locator('.celebrate').count()) > 0) return
   }
   await expect(page.locator('.celebrate')).toBeVisible({ timeout: 8_000 })
 }
 
 async function pressNext(page: Page, from: number, rapid: boolean) {
+  const card = page.locator('.celebrate')
+  await expect(card).toBeVisible()
+  await expect(page.locator('.theme-line')).toHaveText(/.+/)
   const next = page.getByRole('button', { name: 'Next' })
   await expect(next).toBeVisible()
   const box = await next.boundingBox()
-  if (!box) throw new Error('Next has no box')
-  const x = box.x + box.width / 2
-  const y = box.y + box.height / 2
+  if (!box || box.width < 120 || box.height < 120) throw new Error('Next is too small')
+  await page.waitForTimeout(2600)
+  await expect(card).toBeVisible()
+  await expect(page.locator('.theme-line')).toBeVisible()
+  const fresh = await next.boundingBox()
+  if (!fresh) throw new Error('Next has no box')
+  const x = fresh.x + fresh.width / 2
+  const y = fresh.y + fresh.height / 2
   await page.mouse.click(x, y)
   if (rapid) {
     for (let i = 0; i < 6; i++) {
@@ -220,6 +234,30 @@ test('levels sit still, miss for real, and unlock one at a time', async ({ page 
 
   for (let level = 1; level <= 6; level++) {
     await idle(page, level)
+
+    if (level === 3) {
+      const shapes = new Set<string>()
+      const until = Date.now() + 9_000
+      while (Date.now() < until) {
+        const sample = await page.evaluate(() => {
+          const visible = [...document.querySelectorAll<HTMLElement>('.balloon:not([hidden])')].filter((node) => {
+            const rect = node.getBoundingClientRect()
+            return rect.width > 20 && rect.bottom > 0 && rect.top < window.innerHeight
+          })
+          return {
+            shapes: visible.map((node) => node.dataset.shape ?? ''),
+            match: visible.some((node) => node.dataset.match === 'yes'),
+            count: visible.length,
+          }
+        })
+        if (sample.count > 0) {
+          expect(sample.match).toBe(true)
+          for (const shape of sample.shapes) if (shape) shapes.add(shape)
+        }
+        await page.waitForTimeout(400)
+      }
+      for (const shape of ['heart', 'star', 'moon', 'triangle']) expect(shapes.has(shape)).toBe(true)
+    }
 
     if (level === 1) {
       expect(await page.locator('.balloon[data-match="no"]').count()).toBe(0)

@@ -215,8 +215,8 @@ describe('monkey levels', () => {
     expect(hintId(decoysOnly)).toBeNull()
     expect(shouldHint(1, 0)).toBe(false)
     expect(shouldHint(2, 1000)).toBe(false)
-    expect(shouldHint(3, 5999)).toBe(false)
-    expect(shouldHint(3, 6000)).toBe(true)
+    expect(shouldHint(3, 3999)).toBe(false)
+    expect(shouldHint(3, 4000)).toBe(true)
   })
 
   it('records one unlock when the same win is saved twice', () => {
@@ -270,6 +270,20 @@ describe('monkey levels', () => {
     for (const item of state.balloons) {
       expect(Math.abs(item.x - item.home)).toBeLessThan(0.03)
     }
+  })
+
+  it('a shape round uses heart, star, moon and triangle', () => {
+    let state = createRound(3, () => 0)
+    expect(state.target.shape).toBe('heart')
+    const shapes = new Set<string>()
+    for (let step = 0; step < 24; step++) {
+      state = tick(state, 0.8, () => 0.2)
+      for (const item of state.balloons) shapes.add(item.shape)
+    }
+    expect(shapes.has('heart')).toBe(true)
+    expect(shapes.has('star')).toBe(true)
+    expect(shapes.has('moon')).toBe(true)
+    expect(shapes.has('triangle')).toBe(true)
   })
 
   it('spawns at least 40% decoys and keeps a real target available', () => {

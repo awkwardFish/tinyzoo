@@ -13,7 +13,7 @@ async function tapMatch(page: Page) {
   while (Date.now() - started < 12_000) {
     if ((await page.locator('.celebrate').count()) > 0) return
     const point = await page.evaluate(() => {
-      const nodes = [...document.querySelectorAll<HTMLElement>('.balloon[data-match="yes"]:not(.boss)')]
+      const nodes = [...document.querySelectorAll<HTMLElement>('.balloon[data-match="yes"]:not(.boss):not([hidden])')]
       let best: { x: number; y: number; distance: number } | null = null
       for (const node of nodes) {
         const rect = node.getBoundingClientRect()
@@ -37,8 +37,25 @@ async function tapMatch(page: Page) {
   throw new Error('no target')
 }
 
-test('level 2 guide, pop, miss, basket and break', async ({ page }) => {
-  test.setTimeout(90_000)
+async function finishAndHold(page: Page, theme: RegExp) {
+  for (let i = 0; i < 16; i++) {
+    if ((await page.locator('.celebrate').count()) > 0) break
+    await tapMatch(page)
+    await page.waitForTimeout(350)
+  }
+  await expect(page.locator('.celebrate')).toBeVisible({ timeout: 8_000 })
+  await expect(page.locator('.theme-line')).toContainText(theme)
+  const next = page.getByRole('button', { name: 'Next' })
+  const box = await next.boundingBox()
+  if (!box || box.width < 120) throw new Error('Next is too small')
+  await page.waitForTimeout(2600)
+  await expect(page.locator('.celebrate')).toBeVisible()
+  await page.screenshot({ path: '/opt/cursor/artifacts/level-break.png' })
+  await next.click()
+}
+
+test('level 1 intro, then level 2 break into level 3', async ({ page }) => {
+  test.setTimeout(180_000)
   await page.addInitScript(() => {
     localStorage.setItem(
       'tinyzoo.save.v2',
@@ -48,7 +65,7 @@ test('level 2 guide, pop, miss, basket and break', async ({ page }) => {
         sfx: 0,
         music: 0,
         voice: false,
-        monkey: { unlocked: 2, stars: [3, 0, 0, 0, 0, 0] },
+        monkey: { unlocked: 1, stars: [0, 0, 0, 0, 0, 0] },
       }),
     )
   })
@@ -56,44 +73,15 @@ test('level 2 guide, pop, miss, basket and break', async ({ page }) => {
   await page.getByRole('button', { name: 'Play' }).tap({ force: true })
   await page.locator('[data-animal="monkey"]').tap({ force: true })
   await expect(page.locator('.level-intro')).toBeVisible()
-  await page.waitForTimeout(700)
+  await expect(page.locator('.level-intro')).toHaveAttribute('data-phase', 'pop', { timeout: 4_000 })
+  await page.screenshot({ path: '/opt/cursor/artifacts/level1-demo.png' })
   await page.locator('.level-intro').waitFor({ state: 'hidden', timeout: 8_000 })
-  const missStarted = Date.now()
-  let missed = false
-  while (!missed && Date.now() - missStarted < 8_000) {
-    const miss = await page.evaluate(() => {
-      const nodes = [...document.querySelectorAll<HTMLElement>('.balloon[data-match="no"]')]
-      for (const node of nodes) {
-        const rect = node.getBoundingClientRect()
-        const y = rect.top + rect.height / 2
-        if (y < window.innerHeight * 0.28 || y > window.innerHeight * 0.7) continue
-        const hit = document.elementFromPoint(rect.left + rect.width / 2, y)
-        if (!hit?.closest('.balloon')) continue
-        return { id: node.dataset.id ?? '', x: rect.left + rect.width / 2, y }
-      }
-      return null
-    })
-    if (!miss) {
-      await page.waitForTimeout(150)
-      continue
-    }
-    await page.touchscreen.tap(miss.x, miss.y)
-    try {
-      await expect(page.locator(`.balloon[data-id="${miss.id}"]`)).toHaveClass(/wobble/, { timeout: 500 })
-      missed = true
-    } catch {
-      missed = false
-    }
-    await page.waitForTimeout(350)
-  }
-  expect(missed).toBe(true)
-  for (let i = 0; i < 16; i++) {
-    if ((await page.locator('.celebrate').count()) > 0) break
-    await tapMatch(page)
-    await page.waitForTimeout(500)
-  }
-  await expect(page.locator('.celebrate')).toBeVisible({ timeout: 8_000 })
-  await expect(page.locator('.theme-line')).toContainText(/Colors/)
-  await page.screenshot({ path: '/opt/cursor/artifacts/level-break.png' })
-  await page.waitForTimeout(400)
+  await finishAndHold(page, /Balloons/)
+  await expect(page.locator('.monkey-game')).toHaveAttribute('data-level', '2', { timeout: 5_000 })
+  await expect(page.locator('.level-intro')).toHaveAttribute('data-phase', 'miss', { timeout: 6_000 })
+  await page.locator('.level-intro').waitFor({ state: 'hidden', timeout: 8_000 })
+  await finishAndHold(page, /Colors/)
+  await expect(page.locator('.monkey-game')).toHaveAttribute('data-level', '3', { timeout: 5_000 })
+  await expect(page.locator('.level-intro')).toBeVisible()
+  await page.waitForTimeout(600)
 })

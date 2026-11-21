@@ -1,5 +1,5 @@
 import { CHARACTER_SRC } from '../../assets/characters.ts'
-import { iconBanana, iconBird, iconLock, iconStar } from '../../ui/icons.ts'
+import { iconBanana, iconBird, iconHand, iconLock, iconStar } from '../../ui/icons.ts'
 import type { GameApi, RunningGame } from '../types.ts'
 import {
   BOSS_TAPS,
@@ -68,7 +68,40 @@ export function createMonkeyGame(api: GameApi): RunningGame {
   let lastCorrect = 0
   let lastSpoken = 0
   let shownFilled = 0
+  let hintLock: number | null = null
   const recentTap = new Map<number, number>()
+
+  const lockedHint = (): number | null => {
+    if (!shouldHint(state.level, performance.now() - lastCorrect)) {
+      hintLock = null
+      return null
+    }
+    const still = state.balloons.find(
+      (item) =>
+        item.id === hintLock &&
+        item.alive &&
+        !item.boss &&
+        matches(item, state.target) &&
+        item.y > 0.12 &&
+        item.y < 0.9,
+    )
+    if (still) return still.id
+    hintLock = hintId(state)
+    return hintLock
+  }
+
+  const trackFx = (node: HTMLElement, ms: number) => {
+    node.dataset.born = String(performance.now())
+    const done = () => node.remove()
+    node.addEventListener('animationend', done)
+    window.setTimeout(done, ms)
+  }
+
+  const sweepFx = () => {
+    root?.querySelectorAll<HTMLElement>('.plus-one, .pop-check, .banana-fall, .toss-banana, .fly-bird').forEach((node) => {
+      if (performance.now() - Number(node.dataset.born || 0) > 1100) node.remove()
+    })
+  }
 
   const lookAt = (x: number) => {
     if (!mascot) return
@@ -131,19 +164,19 @@ export function createMonkeyGame(api: GameApi): RunningGame {
   }
 
   const dropBanana = () => {
-    if (!field || !strikesEl) return
-    const row = Array.from(strikesEl.querySelectorAll<HTMLElement>('.strike-banana'))
+    if (!root || !strikesEl) return
+    const row = Array.from(strikesEl.querySelectorAll<HTMLElement>('.strike-banana:not(.gone)'))
     const lost = row[row.length - 1]
     if (!lost) return
     const from = lost.getBoundingClientRect()
-    const box = field.getBoundingClientRect()
+    const box = root.getBoundingClientRect()
     const ghost = document.createElement('span')
     ghost.className = 'banana-fall'
     ghost.innerHTML = iconBanana()
     ghost.style.left = `${from.left - box.left}px`
     ghost.style.top = `${from.top - box.top}px`
-    field.append(ghost)
-    window.setTimeout(() => ghost.remove(), 700)
+    root.append(ghost)
+    trackFx(ghost, 700)
   }
 
   const launchBird = (x: number, y: number) => {
@@ -158,15 +191,15 @@ export function createMonkeyGame(api: GameApi): RunningGame {
   }
 
   const tossBanana = (x: number, y: number) => {
-    if (!field) return
+    if (!root) return
     const treat = document.createElement('span')
     treat.className = 'toss-banana'
     treat.innerHTML = iconBanana()
-    const box = field.getBoundingClientRect()
+    const box = root.getBoundingClientRect()
     treat.style.left = `${x - box.left}px`
     treat.style.top = `${y - box.top}px`
-    field.append(treat)
-    window.setTimeout(() => treat.remove(), 800)
+    root.append(treat)
+    trackFx(treat, 800)
     cheer()
   }
 
@@ -222,9 +255,16 @@ export function createMonkeyGame(api: GameApi): RunningGame {
         const match = balloon.boss || matches(balloon, state.target)
         button.dataset.match = match ? 'yes' : 'no'
         const quiet = performance.now() - lastCorrect
-        const hinted = ready && shouldHint(state.level, quiet) && hintId(state) === balloon.id
+        const hinted = ready && shouldHint(state.level, quiet) && lockedHint() === balloon.id
         button.dataset.hint = hinted ? 'yes' : 'no'
         pos.style.zIndex = hinted ? '8' : '6'
+        const fully =
+          y - size / 2 >= 6 &&
+          y + size / 2 <= height - 6 &&
+          x - size / 2 >= 6 &&
+          x + size / 2 <= width - 6
+        button.hidden = !fully
+        pos.hidden = !fully
       }
     }
     for (const [id, node] of nodes) {
@@ -286,10 +326,8 @@ export function createMonkeyGame(api: GameApi): RunningGame {
       plus.style.setProperty('--dy', `${meterBox.top + meterBox.height / 2 - plusY}px`)
     }
     root.append(mark, plus)
-    window.setTimeout(() => {
-      mark.remove()
-      plus.remove()
-    }, 1000)
+    trackFx(mark, 1000)
+    trackFx(plus, 1000)
   }
 
   const onPop = (id: number, button: HTMLButtonElement) => {
@@ -435,15 +473,20 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     root.replaceChildren()
     const top = document.createElement('div')
     top.className = 'monkey-top'
+    const basket = document.createElement('div')
+    basket.className = 'basket'
+    basket.innerHTML = '<span class="basket-handle" aria-hidden="true"></span>'
     meter = document.createElement('div')
     meter.className = 'meter'
     meter.setAttribute('aria-hidden', 'true')
+    basket.append(meter)
     badge = document.createElement('div')
     badge.className = 'target-badge'
     strikesEl = document.createElement('div')
     strikesEl.className = 'strikes'
     strikesEl.setAttribute('aria-hidden', 'true')
-    top.append(meter, badge, strikesEl)
+    const tools = document.createElement('div')
+    tools.className = 'hud-tools'
     const mapButton = document.createElement('button')
     mapButton.type = 'button'
     mapButton.className = 'icon-btn open-map'
@@ -457,8 +500,12 @@ export function createMonkeyGame(api: GameApi): RunningGame {
       window.clearTimeout(winTimer)
       renderMap()
     })
+    tools.append(strikesEl, mapButton)
+    top.append(basket, badge, tools)
     field = document.createElement('div')
     field.className = 'field'
+    const perch = document.createElement('div')
+    perch.className = 'perch'
     const mascotWrap = document.createElement('div')
     mascotWrap.className = 'mascot-wrap'
     mascot = document.createElement('img')
@@ -469,43 +516,136 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     lids.className = 'eyelids'
     lids.innerHTML = '<i></i><i></i>'
     mascotWrap.append(mascot, lids)
+    perch.append(mascotWrap)
     root.dataset.level = String(state.level)
     root.dataset.mode = 'play'
-    root.append(top, mapButton, field, mascotWrap)
+    root.append(top, field, perch)
     paintChrome()
   }
 
   const showIntro = () => {
-    if (!root) return
+    if (!root || !field) return
     ready = false
     const token = roundToken
+    const target = state.target
     const intro = document.createElement('div')
     intro.className = 'level-intro'
-    if (badge) badge.style.visibility = 'hidden'
-    const card = document.createElement('div')
-    card.className = 'intro-card'
-    const big = document.createElement('div')
-    big.className = 'intro-badge'
-    paintBadge(big, state.target)
-    const sample = introSample(state.target)
-    card.append(big, sample)
-    intro.append(card)
-    root.append(intro)
-    api.say(promptLine(state.target))
-    introTimer = window.setTimeout(() => {
-      if (dead || token !== roundToken || mode !== 'play') return
-      intro.classList.add('fly')
-      introTimer = window.setTimeout(() => {
+    intro.dataset.phase = 'ready'
+    const stage = document.createElement('div')
+    stage.className = 'demo-stage'
+    const hand = document.createElement('div')
+    hand.className = 'demo-hand'
+    hand.innerHTML = iconHand
+    const placeHand = (balloon: HTMLElement, tap = false) => {
+      const host = intro.getBoundingClientRect()
+      const box = balloon.getBoundingClientRect()
+      hand.style.left = `${box.left - host.left + box.width * 0.35}px`
+      hand.style.top = `${box.top - host.top + box.height * 0.2}px`
+      hand.classList.toggle('tap', tap)
+    }
+    const goodColor = target.mode === 'shape' ? SHAPE_INK : target.color ?? 'orange'
+    const goodShape = target.mode === 'shape' || target.mode === 'both' ? target.shape ?? 'heart' : 'circle'
+    const good = demoBalloon(goodColor, goodShape, target.mode === 'shape')
+    good.classList.add('balloon', 'demo-live', 'demo-good')
+    good.dataset.match = 'yes'
+    let bad: HTMLElement | null = null
+    if (target.mode !== 'any') {
+      if (target.mode === 'shape' && target.shape) bad = demoBalloon(SHAPE_INK, otherShape(target.shape))
+      else if (target.mode === 'both' && target.color && target.shape) bad = demoBalloon(target.color, otherShape(target.shape))
+      else bad = demoBalloon(otherColor(target.color ?? 'red'), 'circle')
+      bad.classList.add('balloon', 'demo-live', 'demo-bad')
+      bad.dataset.match = 'no'
+      const nope = document.createElement('span')
+      nope.className = 'nope'
+      nope.innerHTML = introNope
+      bad.append(nope)
+    }
+    stage.append(good)
+    if (bad) stage.append(bad)
+    intro.append(stage, hand)
+    field.append(intro)
+    api.say(promptLine(target))
+
+    const steps: Array<[number, () => void]> = [
+      [
+        450,
+        () => {
+          intro.dataset.phase = 'show'
+          placeHand(good)
+        },
+      ],
+      [
+        700,
+        () => {
+          intro.dataset.phase = 'pop'
+          placeHand(good, true)
+          good.classList.add('squashing')
+          api.play('pop', 1)
+          api.play('happy')
+          cheer()
+          const popped = good.getBoundingClientRect()
+          showCheck(popped.left + popped.width / 2, popped.top + popped.height / 2)
+        },
+      ],
+      [
+        650,
+        () => {
+          good.remove()
+          hand.classList.remove('tap')
+        },
+      ],
+    ]
+    if (bad) {
+      const miss = bad
+      steps.push(
+        [
+          350,
+          () => {
+            intro.dataset.phase = 'miss'
+            placeHand(miss)
+          },
+        ],
+        [
+          550,
+          () => {
+            placeHand(miss, true)
+            miss.classList.add('wobble')
+            api.play('uhuh')
+            shake()
+          },
+        ],
+        [900, () => miss.remove()],
+      )
+    } else {
+      steps.push([700, () => undefined])
+    }
+    steps.push([
+      250,
+      () => {
         if (dead || token !== roundToken || mode !== 'play') return
         intro.remove()
-        if (badge) badge.style.visibility = ''
+        sweepFx()
         ready = true
         lastCorrect = performance.now()
+        lastSpoken = performance.now()
         last = performance.now()
         cancelAnimationFrame(raf)
         raf = requestAnimationFrame(frame)
-      }, 450)
-    }, state.target.mode === 'any' ? 1700 : 2100)
+      },
+    ])
+    let index = 0
+    const run = () => {
+      if (dead || token !== roundToken || mode !== 'play') return
+      const step = steps[index]
+      index += 1
+      if (!step) return
+      introTimer = window.setTimeout(() => {
+        if (dead || token !== roundToken || mode !== 'play') return
+        step[1]()
+        run()
+      }, step[0])
+    }
+    run()
   }
 
   const startLevel = (next: number, keep?: Target) => {
@@ -523,6 +663,7 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     shownFilled = 0
     recentTap.clear()
     lastCorrect = performance.now()
+    hintLock = null
     level = next
     state = createRound(next, Math.random, keep)
     justUnlocked = null
@@ -558,9 +699,10 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     state = tick(state, dt * speed, Math.random, lanes)
     if (generation !== loop || mode !== 'play') return
     if (state.boss && !beforeBoss) paintChrome()
-    if (!state.boss && now - lastCorrect > 6000) {
+    sweepFx()
+    if (!state.boss && now - lastCorrect > 4000) {
       badge?.classList.add('remind')
-      const hint = hintId(state)
+      const hint = lockedHint()
       if (hint != null && now - lastSpoken > 6000) {
         lastSpoken = now
         api.say(promptLine(state.target))
@@ -594,7 +736,7 @@ export function createMonkeyGame(api: GameApi): RunningGame {
       if (!root || celebrating || advancing || !ready) return null
       if (mode === 'map') return root.querySelector<HTMLElement>('.level-node.current')
       if (!shouldHint(state.level, performance.now() - lastCorrect)) return null
-      const id = hintId(state)
+      const id = lockedHint()
       if (id == null) return null
       const balloon = state.balloons.find((item) => item.id === id)
       if (!balloon || (!balloon.boss && !matches(balloon, state.target))) return null
@@ -699,14 +841,15 @@ function paintBadge(el: HTMLElement, target: Target) {
   el.innerHTML = rainbowBunch
 }
 
-const rainbowBunch = `<svg viewBox="0 0 80 80" aria-hidden="true">
-  <circle cx="18" cy="50" r="14" fill="#ff4b5c"/>
-  <circle cx="62" cy="50" r="14" fill="#3aa0ff"/>
-  <circle cx="40" cy="24" r="14" fill="#ffd23a"/>
-  <circle cx="40" cy="52" r="13" fill="#3dce5a"/>
+const rainbowBunch = `<svg viewBox="0 0 120 80" aria-hidden="true">
+  <path d="M8 64a52 52 0 0 1 104 0" fill="none" stroke="#ff4b5c" stroke-width="8" stroke-linecap="round"/>
+  <path d="M16 64a44 44 0 0 1 88 0" fill="none" stroke="#ff8a2a" stroke-width="8" stroke-linecap="round"/>
+  <path d="M24 64a36 36 0 0 1 72 0" fill="none" stroke="#ffd23a" stroke-width="8" stroke-linecap="round"/>
+  <path d="M32 64a28 28 0 0 1 56 0" fill="none" stroke="#3dce5a" stroke-width="8" stroke-linecap="round"/>
+  <path d="M40 64a20 20 0 0 1 40 0" fill="none" stroke="#3aa0ff" stroke-width="8" stroke-linecap="round"/>
+  <path d="M48 64a12 12 0 0 1 24 0" fill="none" stroke="#b06bff" stroke-width="8" stroke-linecap="round"/>
 </svg>`
 
-const introCheck = `<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="#3dce5a"/><path d="M18 33l9 9 19-20" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>`
 const introNope = `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M18 18l28 28M46 18 18 46" fill="none" stroke="#8a6244" stroke-width="8" stroke-linecap="round"/></svg>`
 
 function demoBalloon(color: BalloonColor | null, shape: BalloonShape, outline = false): HTMLElement {
@@ -726,46 +869,6 @@ function otherColor(color: BalloonColor): BalloonColor {
 
 function otherShape(shape: BalloonShape): BalloonShape {
   return SHAPES.find((item) => item !== shape) ?? 'heart'
-}
-
-/** Level 1 shows several colors. Later levels show one pop and one miss. */
-function introSample(target: Target): HTMLElement {
-  const row = document.createElement('div')
-  if (target.mode === 'any') {
-    row.className = 'intro-sample any-sample'
-    for (const color of ['red', 'blue', 'yellow', 'green'] as const) row.append(demoBalloon(color, 'circle'))
-    const mark = document.createElement('span')
-    mark.className = 'intro-check'
-    mark.innerHTML = introCheck
-    row.children[1]?.append(mark)
-    return row
-  }
-  row.className = 'intro-sample pair-sample'
-  let correct: HTMLElement
-  let wrong: HTMLElement
-  if (target.mode === 'shape' && target.shape) {
-    correct = demoBalloon(SHAPE_INK, target.shape)
-    wrong = demoBalloon(SHAPE_INK, otherShape(target.shape))
-  } else if (target.mode === 'both' && target.color && target.shape) {
-    correct = demoBalloon(target.color, target.shape)
-    wrong = demoBalloon(target.color, otherShape(target.shape))
-  } else {
-    const color = target.color ?? 'red'
-    correct = demoBalloon(color, 'circle')
-    wrong = demoBalloon(otherColor(color), 'circle')
-  }
-  correct.classList.add('demo-good')
-  wrong.classList.add('demo-bad')
-  const mark = document.createElement('span')
-  mark.className = 'intro-check'
-  mark.innerHTML = introCheck
-  const nope = document.createElement('span')
-  nope.className = 'intro-nope'
-  nope.innerHTML = introNope
-  correct.append(mark)
-  wrong.append(nope)
-  row.append(correct, wrong)
-  return row
 }
 
 function paintBalloon(button: HTMLButtonElement, balloon: Balloon, shimmer = false) {

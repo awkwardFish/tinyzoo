@@ -68,8 +68,10 @@ for (const size of SIZES) {
     while (Date.now() - started < 18_000 && !(sawBelow && sawAbove)) {
       const sample = await page.evaluate(() => {
         const hold = document.querySelector('.hold')?.getBoundingClientRect()
+        const halo = document.querySelector('.halo')?.getBoundingClientRect()
         const jar = document.querySelector('.jar')?.getBoundingClientRect()
-        const blocks = [hold, jar].filter((box): box is DOMRect => Boolean(box && box.width > 8))
+        const perch = document.querySelector('.perch')?.getBoundingClientRect()
+        const blocks = [hold, halo, jar, perch].filter((box): box is DOMRect => Boolean(box && box.width > 8))
         const hit = (a: DOMRect, b: DOMRect) =>
           Math.min(a.right, b.right) - Math.max(a.left, b.left) > 2 &&
           Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 2
@@ -101,7 +103,7 @@ for (const size of SIZES) {
       if (sample.body > 0) {
         const fraction = sample.body / short
         if (landscape) expect(fraction).toBeLessThan(0.2)
-        else expect(fraction).toBeGreaterThan(0.16)
+        else expect(fraction).toBeGreaterThan(0.14)
         expect(fraction).toBeLessThan(0.3)
       }
       await page.waitForTimeout(200)

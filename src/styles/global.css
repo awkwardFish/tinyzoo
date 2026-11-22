@@ -1240,10 +1240,10 @@ button:focus-visible, .sun:focus-visible {
   grid-template-columns: 1fr 1fr;
   grid-template-rows: repeat(6, minmax(64px, 1fr));
   gap: 10px;
-  padding: calc(var(--safe-t) + 14px) 14px calc(var(--safe-b) + 14px);
+  padding: calc(var(--safe-t) + 96px) 14px calc(var(--safe-b) + 14px);
   align-items: stretch;
   justify-items: stretch;
-  background: rgba(255, 248, 236, 0.9);
+  background: rgba(255, 248, 236, 0.94);
 }
 .level-node {
   position: relative;
@@ -1267,30 +1267,30 @@ button:focus-visible, .sun:focus-visible {
 .level-node[data-scene='night'] { background: radial-gradient(circle at 50% 28%, #f7f8ff, #c9d4f8 74%, #9aafeb); }
 .level-node[data-scene='snow'] { background: radial-gradient(circle at 50% 28%, #f7fbff, #d5e7f6 74%, #b7d0e4); }
 .level-node[data-scene='candy'] { background: radial-gradient(circle at 50% 28%, #fff6fb, #ffd0e4 74%, #f0b0cc); }
-.node-thumb {
-  width: min(78%, 168px);
-  height: 36px;
+.node-icon {
+  width: 72px;
+  height: 72px;
   flex: none;
-  border-radius: 12px;
-  overflow: hidden;
-  background: #e7f3d4;
-  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.8);
-}
-@media (min-height: 700px) {
-  .node-thumb { height: 48px; }
-}
-.node-thumb img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center 78%;
   display: block;
 }
+.node-icon svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 4px 0 rgba(90, 50, 20, 0.12)); }
 .node-num {
-  font-size: clamp(32px, 8vmin, 64px);
-  line-height: 0.85;
+  font-size: 18px;
+  line-height: 1;
   color: #6a4632;
   font-weight: 700;
+  background: #fffaf2;
+  border-radius: 999px;
+  min-width: 28px;
+  padding: 4px 8px;
+  box-shadow: 0 2px 0 rgba(90, 50, 20, 0.12);
+}
+@media (max-height: 520px) {
+  .node-icon { width: 48px; height: 48px; }
+  .node-num { font-size: 15px; padding: 2px 7px; }
+}
+@media (min-height: 800px) {
+  .node-icon { width: 84px; height: 84px; }
 }
 @media (min-aspect-ratio: 1/1) {
   .level-map {
@@ -1298,14 +1298,28 @@ button:focus-visible, .sun:focus-visible {
     grid-template-rows: repeat(3, minmax(64px, 1fr));
   }
 }
-.level-node svg { width: 100%; height: 100%; }
-.level-node.locked { filter: grayscale(0.85) brightness(0.95); }
+.level-node .node-icon svg { width: 100%; height: 100%; }
+.node-done svg { width: 16px; height: 16px; }
+.level-node.locked { filter: grayscale(0.9) brightness(0.92); opacity: 0.78; }
+.node-done {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #3dce5a;
+  box-shadow: 0 3px 0 #178a30;
+  display: grid;
+  place-items: center;
+}
+.node-done svg { width: 16px; height: 16px; }
 .level-node .lock {
   position: absolute;
-  right: 8%;
-  top: 8%;
-  width: 28%;
-  height: 28%;
+  right: 6px;
+  top: 6px;
+  width: 26px;
+  height: 26px;
   display: grid;
   place-items: center;
   background: #fff6e4;

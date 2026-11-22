@@ -96,11 +96,93 @@ test('capture elephant, play, map, and hub', async ({ page }) => {
         await page.screenshot({ path: `/opt/cursor/artifacts/scene-${scene.name}-${size.name}.png`, animations: 'disabled' })
         if (scene !== scenes[scenes.length - 1]) await tap(page, 'button[aria-label="Levels"]', size.width)
       }
+      if (size.name === '390') {
+        await tap(page, 'button[aria-label="Levels"]', size.width)
+        await tap(page, '.level-node[data-level="1"]', size.width)
+        await expect(page.locator('.hold')).toBeVisible()
+        for (let attempt = 0; attempt < 12; attempt++) {
+          const filled = Number((await page.locator('.meter').getAttribute('data-filled')) ?? '0')
+          if (filled >= 4) break
+          const spot = await page.evaluate(() => {
+            for (const node of document.querySelectorAll<HTMLElement>('.balloon[data-match="yes"]')) {
+              const box = node.getBoundingClientRect()
+              const y = box.top + box.height / 2
+              const x = box.left + box.width / 2
+              if (y < 80 || y > window.innerHeight - 80) continue
+              if (document.elementFromPoint(x, y)?.closest('.balloon') !== node) continue
+              return { x, y }
+            }
+            return null
+          })
+          if (!spot) {
+            await page.waitForTimeout(200)
+            continue
+          }
+          await page.mouse.click(spot.x, spot.y)
+          await page.waitForTimeout(350)
+        }
+        await expect(page.locator('.jar .candy')).toHaveCount(4)
+        await page.locator('.jar').screenshot({ path: '/opt/cursor/artifacts/jar-full-390.png', animations: 'disabled' })
+        await page.screenshot({ path: '/opt/cursor/artifacts/play-jar-full-390.png', animations: 'disabled' })
+      }
     }
 
     await page.goto('/')
     await tap(page, 'button[aria-label="Play"]', size.width)
     await expect(page.locator('.hub-screen')).toBeVisible()
     await page.screenshot({ path: `/opt/cursor/artifacts/hub-${size.name}.png`, animations: 'disabled' })
+  }
+
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      'tinyzoo.save.v2',
+      JSON.stringify({
+        v: 2,
+        stickers: {},
+        sfx: 0,
+        music: 0,
+        voice: false,
+        monkey: { unlocked: 1, stars: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
+      }),
+    )
+  })
+  for (const size of [
+    { name: '390', width: 390, height: 844 },
+    { name: '844x390', width: 844, height: 390 },
+  ]) {
+    await page.setViewportSize({ width: size.width, height: size.height })
+    await page.goto('/')
+    await tap(page, 'button[aria-label="Play"]', size.width)
+    await tap(page, '[data-animal="monkey"]', size.width)
+    await tap(page, 'button[aria-label="Levels"]', size.width)
+    await expect(page.locator('.level-node.locked')).toHaveCount(11)
+    await page.screenshot({ path: `/opt/cursor/artifacts/map-fresh-${size.name}.png`, animations: 'disabled' })
+  }
+
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      'tinyzoo.save.v2',
+      JSON.stringify({
+        v: 2,
+        stickers: {},
+        sfx: 0,
+        music: 0,
+        voice: false,
+        monkey: { unlocked: 6, stars: [3, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
+      }),
+    )
+  })
+  for (const size of [
+    { name: '390', width: 390, height: 844 },
+    { name: '844x390', width: 844, height: 390 },
+  ]) {
+    await page.setViewportSize({ width: size.width, height: size.height })
+    await page.goto('/')
+    await tap(page, 'button[aria-label="Play"]', size.width)
+    await tap(page, '[data-animal="monkey"]', size.width)
+    await tap(page, 'button[aria-label="Levels"]', size.width)
+    await expect(page.locator('.level-node.done')).toHaveCount(3)
+    await expect(page.locator('.level-node.locked')).toHaveCount(6)
+    await page.screenshot({ path: `/opt/cursor/artifacts/map-partial-${size.name}.png`, animations: 'disabled' })
   }
 })

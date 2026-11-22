@@ -86,6 +86,56 @@ function spreadFlight(
   }
 }
 
+/** Last word on x: a balloon beside the monkey, ring, or jar steps into an open gap. */
+function parkClear(
+  items: FlightSpot[],
+  blocks: { left: number; right: number; top: number; bottom: number }[],
+  width: number,
+) {
+  for (const item of items) {
+    const forbidden: [number, number][] = []
+    for (const block of blocks) {
+      if (item.y + item.r < block.top || item.y - item.r > block.bottom) continue
+      forbidden.push([block.left - item.r - 2, block.right + item.r + 2])
+    }
+    if (forbidden.length === 0) continue
+    forbidden.sort((a, b) => a[0] - b[0])
+    const start = item.r + 6
+    const end = width - item.r - 6
+    const gaps: [number, number][] = []
+    let cursor = start
+    for (const [from, to] of forbidden) {
+      if (from > cursor) gaps.push([cursor, Math.min(from, end)])
+      cursor = Math.max(cursor, to)
+    }
+    if (cursor < end) gaps.push([cursor, end])
+    const open = gaps.filter(([from, to]) => to - from > 2)
+    if (open.length === 0) {
+      const leftEdge = Math.max(
+        ...blocks.filter((block) => item.y + item.r > block.top && item.y - item.r < block.bottom && block.right < width * 0.62).map((block) => block.right),
+        start,
+      )
+      const rightEdge = Math.min(
+        ...blocks.filter((block) => item.y + item.r > block.top && item.y - item.r < block.bottom && block.left > width * 0.38).map((block) => block.left),
+        end,
+      )
+      if (rightEdge > leftEdge) item.x = Math.min(end, Math.max(start, (leftEdge + rightEdge) / 2))
+      continue
+    }
+    let best = open[0]!
+    let bestDist = Infinity
+    for (const gap of open) {
+      const clamped = Math.min(gap[1], Math.max(gap[0], item.x))
+      const dist = Math.abs(clamped - item.x)
+      if (dist < bestDist) {
+        bestDist = dist
+        best = gap
+      }
+    }
+    item.x = Math.min(best[1], Math.max(best[0], item.x))
+  }
+}
+
 function buzz(pattern: number | number[]) {
   const vibrate = navigator.vibrate?.bind(navigator)
   if (!vibrate) return
@@ -255,7 +305,14 @@ export function createMonkeyGame(api: GameApi): RunningGame {
       }
       const button = pos.querySelector('button')
       const band = playBand()
-      const graphic = balloon.boss ? Math.min(band.size * 2.2, height * 0.42) : band.size * balloon.scale
+      let graphic = balloon.boss ? Math.min(band.size * 2.2, height * 0.42) : band.size * balloon.scale
+      const haloBox = root?.querySelector('.halo')?.getBoundingClientRect()
+      const jarBox = root?.querySelector('.jar')?.getBoundingClientRect()
+      const holdBox = root?.querySelector('.hold')?.getBoundingClientRect()
+      if (haloBox && jarBox && holdBox && !balloon.boss) {
+        const gap = jarBox.left - Math.max(haloBox.right, holdBox.right)
+        if (gap > 48) graphic = Math.min(graphic, Math.max(56, gap - 18))
+      }
       const sway = api.reducedMotion() || balloon.boss ? 0 : Math.sin(balloon.phase * 1.15) * Math.min(12, graphic * 0.16)
       const y = balloon.y * height
       const reach = graphic / 2
@@ -285,16 +342,24 @@ export function createMonkeyGame(api: GameApi): RunningGame {
       }
     }
     const host = field.getBoundingClientRect()
-    const blocks = [root?.querySelector('.sky-cloud'), root?.querySelector('.held'), root?.querySelector('.hold'), root?.querySelector('.jar')]
-      .map((node) => node?.getBoundingClientRect())
-      .filter((rect): rect is DOMRect => Boolean(rect && rect.width > 8))
-      .map((rect) => ({
-        left: rect.left - host.left - 10,
-        right: rect.right - host.left + 14,
-        top: rect.top - host.top - 40,
-        bottom: rect.bottom - host.top + 8,
-      }))
+    const zone = (selector: string, pad: number) => {
+      const rect = root?.querySelector(selector)?.getBoundingClientRect()
+      if (!rect || rect.width < 8 || rect.height < 8) return null
+      return {
+        left: rect.left - host.left - pad,
+        right: rect.right - host.left + pad,
+        top: rect.top - host.top - pad,
+        bottom: rect.bottom - host.top + pad,
+      }
+    }
+    const reserved = [zone('.halo', 4), zone('.hold', 4), zone('.perch', 4), zone('.jar', 6)].filter(
+      (rect): rect is { left: number; right: number; top: number; bottom: number } => Boolean(rect),
+    )
+    const blocks = [zone('.sky-cloud', 8), ...reserved].filter(
+      (rect): rect is { left: number; right: number; top: number; bottom: number } => Boolean(rect),
+    )
     spreadFlight(flight, field.clientWidth, blocks)
+    parkClear(flight, reserved, field.clientWidth)
     for (const item of flight) {
       item.pos.style.transform = `translate3d(${item.x}px, ${item.y}px, 0) translate(-50%, -50%)`
     }
@@ -528,8 +593,13 @@ export function createMonkeyGame(api: GameApi): RunningGame {
       button.setAttribute('aria-label', locked ? `Level ${n}, locked` : `Level ${n}`)
       const scene = sceneFor(n)
       button.dataset.scene = scene
-      const thumb = sceneArt(scene).portrait
-      button.innerHTML = `<span class="node-thumb"><img alt="" src="${thumb}" /></span><span class="node-num">${n}</span>${locked ? `<span class="lock">${iconLock}</span>` : ''}`
+      const done = (progress.stars[n - 1] ?? 0) > 0
+      const mark = locked
+        ? `<span class="lock">${iconLock}</span>`
+        : done
+          ? `<span class="node-done"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 10 17.5 19 7" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`
+          : ''
+      button.innerHTML = `<span class="node-icon">${challengeIcon(n)}</span><span class="node-num">${n}</span>${mark}`
       if (!locked) {
         button.addEventListener('click', () => {
           api.play('ui')
@@ -796,6 +866,56 @@ function balloonSvg(shape: BalloonShape, options?: { rainbow?: boolean; clip?: s
     ${shine}
     <path d="${knot}" fill="#c4843a"/>
   </svg>`
+}
+
+function challengeIcon(level: number): string {
+  const svg = (body: string) => `<svg viewBox="0 0 80 80" aria-hidden="true">${body}</svg>`
+  const shine = `<ellipse cx="30" cy="28" rx="8" ry="12" fill="#fff" opacity=".55" transform="rotate(-18 30 28)"/>`
+  if (level === 1) {
+    return svg(`<defs><clipPath id="ch1"><circle cx="40" cy="36" r="24"/></clipPath></defs>
+      <g clip-path="url(#ch1)">
+        <rect x="10" y="12" width="60" height="10" fill="#ff5a6a"/>
+        <rect x="10" y="22" width="60" height="10" fill="#ff8a2a"/>
+        <rect x="10" y="32" width="60" height="10" fill="#ffe14a"/>
+        <rect x="10" y="42" width="60" height="10" fill="#3dce5a"/>
+        <rect x="10" y="52" width="60" height="14" fill="#3aa0ff"/>
+      </g>
+      <circle cx="40" cy="36" r="24" fill="none"/>${shine}
+      <path d="M34 58h12l-2 8h-8z" fill="#c4843a"/>`)
+  }
+  if (level === 2) return svg(`<circle cx="40" cy="40" r="26" fill="#ff4b5c"/>${shine}`)
+  if (level === 3) return svg(`<path d="M40 8l8 18 20 2-15 13 5 19L40 50 22 60l5-19L12 28l20-2z" fill="#3aa0ff"/>`)
+  if (level === 4) return svg(`<path d="M40 68C18 52 8 40 14 26c6-12 18-10 26 2 8-12 20-14 26-2 6 14-4 26-26 42z" fill="#b06bff"/>`)
+  if (level === 5) return svg(`<circle cx="28" cy="46" r="16" fill="#3aa0ff"/><circle cx="54" cy="30" r="10" fill="#ff8a2a"/>`)
+  if (level === 6) {
+    return svg(`<rect x="16" y="28" width="48" height="36" rx="6" fill="#fffdf8" stroke="#e2556a" stroke-width="4"/>
+      <path d="M40 28v36M16 44h48" stroke="#e2556a" stroke-width="4"/>
+      <path d="M28 28c0-8 24-8 24 0" fill="none" stroke="#e2556a" stroke-width="4"/>`)
+  }
+  if (level === 7) return svg(`<circle cx="22" cy="40" r="10" fill="#6a4632"/><circle cx="40" cy="40" r="10" fill="#6a4632"/><circle cx="58" cy="40" r="10" fill="#6a4632"/>`)
+  if (level === 8) {
+    return svg(`<circle cx="40" cy="38" r="24" fill="#ffe14a"/>
+      <path d="M40 18l4 9 10 1-7 6 2 10-9-5-9 5 2-10-7-6 10-1z" fill="#fff6b0"/>
+      <path d="M34 60h12l-2 8h-8z" fill="#c4843a"/>`)
+  }
+  if (level === 9) {
+    return svg(`<ellipse cx="32" cy="46" rx="16" ry="12" fill="#fff"/>
+      <ellipse cx="48" cy="42" rx="18" ry="14" fill="#fff"/>
+      <ellipse cx="58" cy="50" rx="12" ry="9" fill="#fff"/>`)
+  }
+  if (level === 10) {
+    return svg(`<circle cx="46" cy="36" r="14" fill="#3aa0ff"/>
+      <path d="M40 58h10l-2 6h-6z" fill="#c4843a"/>
+      <path d="M18 28h16M14 40h18M18 52h14" stroke="#6a4632" stroke-width="3" stroke-linecap="round"/>`)
+  }
+  if (level === 11) {
+    return svg(`<path d="M46 62C30 50 22 42 26 32c4-8 12-6 18 2 6-8 14-10 18-2 4 10-4 18-16 30z" fill="#ff4b5c"/>
+      <path d="M14 24h16M10 36h18M14 48h14" stroke="#6a4632" stroke-width="3" stroke-linecap="round"/>`)
+  }
+  return svg(`<circle cx="40" cy="36" r="22" fill="#ffe14a"/>
+    <path d="M24 22h8l4-8 4 8h8l-6 6 2 8-8-4-8 4 2-8z" fill="#fff6b0"/>
+    <rect x="30" y="52" width="20" height="14" rx="3" fill="#fffdf8" stroke="#e2556a" stroke-width="3"/>
+    <path d="M40 52v14M30 58h20" stroke="#e2556a" stroke-width="2"/>`)
 }
 
 function sceneArt(scene: SceneId): { portrait: string; land: string } {

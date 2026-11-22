@@ -172,6 +172,35 @@ test('each level enforces its rule and the sky stays clear', async ({ page }) =>
   expect(errors).toEqual([])
 })
 
+test('the back button stays off every level tile', async ({ page }) => {
+  test.setTimeout(90_000)
+  for (const size of SIZES) {
+    await boot(page, 1, size.width, size.height)
+    const levels = page.locator('button[aria-label="Levels"]')
+    if (size.width < 900) await levels.tap({ force: true })
+    else await levels.click({ force: true })
+    await expect(page.locator('.level-node')).toHaveCount(12)
+    const fit = await page.evaluate(() => {
+      const back = document.querySelector('.home-back')!.getBoundingClientRect()
+      const overlap = (a: DOMRect, b: DOMRect) =>
+        Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 &&
+        Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1
+      const covered: string[] = []
+      for (const node of document.querySelectorAll<HTMLElement>('.level-node')) {
+        if (overlap(back, node.getBoundingClientRect())) covered.push(node.dataset.level ?? '?')
+      }
+      const icon = document.querySelector('.node-icon')!.getBoundingClientRect()
+      const num = document.querySelector('.node-num')!.getBoundingClientRect()
+      const locks = document.querySelectorAll('.level-node.locked .lock').length
+      return { covered, icon: icon.width * icon.height, num: num.width * num.height, locks, tile: document.querySelector('.level-node')!.getBoundingClientRect().height }
+    })
+    expect(fit.covered, size.name).toEqual([])
+    expect(fit.icon).toBeGreaterThan(fit.num)
+    expect(fit.locks).toBe(11)
+    expect(fit.tile).toBeGreaterThanOrEqual(64)
+  }
+})
+
 test('an old six-level save still opens and the map unlocks forward', async ({ page }) => {
   test.setTimeout(90_000)
   await page.addInitScript(() => {

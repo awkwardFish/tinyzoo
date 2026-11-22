@@ -107,7 +107,9 @@ interface Metrics {
 }
 
 function bunchSize(index: number, sky: number) {
-  return sky * Math.min(0.7, 0.48 + index * 0.045)
+  // On a laptop the sky balloons are large, so the bunch stays about 70% of that size.
+  if (sky > 110) return sky * (0.66 + (index % 3) * 0.03)
+  return sky * Math.min(0.62, 0.5 + index * 0.03)
 }
 
 const clusterCache = new Map<string, Array<{ x: number; y: number; size: number }>>()
@@ -189,6 +191,7 @@ interface SkyBalloon {
   match: boolean
   el: HTMLButtonElement
   body: HTMLElement
+  leaving?: boolean
 }
 
 interface Beat {
@@ -227,7 +230,7 @@ function measure(stage: HTMLElement): Metrics {
   const short = Math.min(w, h)
   const hud = Math.round(Math.min(108, Math.max(wide ? 72 : 84, short * 0.09)))
   // Big screens keep the monkey a real share of the height, not a phone sprite lost in the corner.
-  const monkeyH = Math.round(short * (wide ? 0.34 : 0.4))
+  const monkeyH = Math.round(wide ? h * 0.4 : short * 0.4)
   const footGap = wide ? 8 : 12
   const restTop = h - footGap - monkeyH
   const host = stage.getBoundingClientRect()
@@ -346,9 +349,9 @@ export function mountBalloonV2(root: HTMLElement) {
   const pose = document.createElement('img')
   pose.className = 'pose'
   pose.alt = ''
-  pose.src = POSE.float
+  pose.src = POSE.sit
   pose.dataset.hit = 'monkey'
-  pose.dataset.pose = 'float'
+  pose.dataset.pose = 'sit'
   const pawEl = document.createElement('i')
   pawEl.className = 'paw'
   pawEl.dataset.paw = 'float'
@@ -356,9 +359,13 @@ export function mountBalloonV2(root: HTMLElement) {
   actor.append(poseWrap)
 
   const branch = document.createElement('img')
-  branch.className = 'branch'
+  branch.className = 'branch high'
   branch.alt = ''
   branch.src = branchUrl
+  const lowBranch = document.createElement('img')
+  lowBranch.className = 'branch low'
+  lowBranch.alt = ''
+  lowBranch.src = branchUrl
 
   const leashes = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
   leashes.setAttribute('class', 'leashes')
@@ -367,7 +374,7 @@ export function mountBalloonV2(root: HTMLElement) {
   const bits = document.createElement('div')
   bits.className = 'bits'
   const stringEnds = document.createElement('div')
-  stage.append(world, branch, balloonsHost, actor, leashes, stringEnds, gags, bits, hud)
+  stage.append(world, lowBranch, branch, balloonsHost, actor, leashes, stringEnds, gags, bits, hud)
   root.append(stage)
 
   let pops = 0
@@ -387,9 +394,8 @@ export function mountBalloonV2(root: HTMLElement) {
   let phase: 'play' | 'arrive' | 'letgo' | 'sit' | 'card' | 'map' = 'play'
   let sitAt = 0
   let pointAt = 0
-  let poseUntil = 0
+  let poseUntil = Number.POSITIVE_INFINITY
   let said = false
-  let introSpawned = false
   let beatI = 0
   let colorN = 0
   let idN = 1
@@ -416,7 +422,21 @@ export function mountBalloonV2(root: HTMLElement) {
   }
   const held: Held[] = []
   const freed: Held[] = []
-  const liveGags: Array<{ kind: GagName; el: HTMLElement; t: number; dur: number }> = []
+  interface LiveGag {
+    kind: GagName
+    el: HTMLElement
+    t: number
+    dur: number
+    leaving: boolean
+    leave: number
+    x: number
+    y: number
+    size: number
+    nudgeX: number
+    nudgeY: number
+  }
+  const liveGags: LiveGag[] = []
+  let queuedGag: { name: GagName; x: number; y: number } | null = null
 
   function paintLayers(wide: boolean) {
     skyJungle.src = wide ? SCENE_SRC.monkeyLand : SCENE_SRC.monkey
@@ -521,29 +541,39 @@ export function mountBalloonV2(root: HTMLElement) {
     }
   }
 
-  function showGag(name: GagName, anchor: DOMRect) {
+  function spawnGag(name: GagName, ax: number, ay: number) {
     const m = measure(stage)
-    const host = stage.getBoundingClientRect()
-    const ax = anchor.left - host.left + anchor.width / 2
-    const ay = anchor.top - host.top + anchor.height / 2
     const size = Math.round(m.short * (name === 'fish' || name === 'stars' ? 0.16 : 0.22))
     const gag = document.createElement('div')
     gag.className = `gag ${name}`
+    gag.dataset.surprise = name
     gag.style.width = `${size}px`
     gag.style.height = `${size}px`
     gag.style.left = `${ax - size / 2}px`
     gag.style.top = `${ay - size / 2}px`
-    const count = name === 'fish' ? 5 : name === 'stars' ? 6 : 1
-    for (let i = 0; i < count; i++) {
-      const img = document.createElement('img')
-      img.alt = ''
-      img.src = GAG[name]
-      img.dataset.i = String(i)
-      gag.append(img)
-    }
+    const img = document.createElement('img')
+    img.alt = ''
+    img.src = GAG[name]
+    img.dataset.surprise = name
+    gag.append(img)
     gags.append(gag)
-    liveGags.push({ kind: name, el: gag, t: 0, dur: 2.1 })
-    if (liveGags.length > 3) liveGags.shift()?.el.remove()
+    liveGags.push({
+      kind: name, el: gag, t: 0, dur: 2.05, leaving: false, leave: 0,
+      x: ax, y: ay, size, nudgeX: 0, nudgeY: 0,
+    })
+  }
+
+  function showGag(name: GagName, anchor: DOMRect) {
+    const host = stage.getBoundingClientRect()
+    const m = measure(stage)
+    const ax = anchor.left - host.left + anchor.width / 2
+    const ay = anchor.top - host.top - m.balloon * 0.2
+    if (liveGags.length > 0) {
+      for (const gag of liveGags) gag.leaving = true
+      queuedGag = { name, x: ax, y: ay }
+      return
+    }
+    spawnGag(name, ax, ay)
   }
 
   function setPose(name: PoseName, hold = REACT_MS) {
@@ -643,11 +673,12 @@ export function mountBalloonV2(root: HTMLElement) {
   }
 
   function ensureSky(m: Metrics) {
+    if (phase !== 'play') return
     for (const lane of [0, 1]) {
       if (balloons.some((item) => item.lane === lane)) continue
       const other = balloons[0]
-      const y = other ? Math.min(m.h - 8, other.y + m.h * 0.42) : m.h * (lane === 0 ? 0.38 : 0.74)
-      const start = other && Math.abs(y - other.y) < m.balloon * 1.4 ? m.h + 8 : y
+      // Replacements always rise in from below the screen, so they never appear on a surprise.
+      const start = other ? m.h + m.balloon + 24 : m.h * (lane === 0 ? 0.32 : 0.7)
       spawn(lane, start)
     }
   }
@@ -690,20 +721,29 @@ export function mountBalloonV2(root: HTMLElement) {
     camera = cam.pos
     camVel = cam.vel
     bunchLead += (0 - bunchLead) * (1 - Math.exp(-dt * 2))
-    const branchGoal = phase === 'play' ? -m.branchH - 24 : m.branchTop
-    const branched = springToward(branchY, branchVel, branchGoal, dt, 4.2)
+    const progress = m.maxRise > 0 ? rise / m.maxRise : 0
+    const highIn = phase !== 'play' || progress > 0.62
+    const branchGoal = highIn ? m.branchTop : -m.branchH - 80
+    const branched = springToward(branchY, branchVel, branchGoal, dt, 3.4)
     branchY = branched.pos
     branchVel = branched.vel
     branch.style.width = `${m.branchW}px`
     branch.style.height = `${m.branchH}px`
     branch.style.left = `${m.pawX - m.branchW * 0.42}px`
     branch.style.top = `${branchY}px`
+    branch.style.opacity = highIn ? '1' : '0'
+    const lowTop = m.restTop + m.monkeyH * 0.62 + camera * 0.82
+    lowBranch.style.width = `${m.branchW * 0.92}px`
+    lowBranch.style.height = `${m.branchH * 0.92}px`
+    lowBranch.style.left = `${m.pawX - m.branchW * 0.46}px`
+    lowBranch.style.top = `${lowTop}px`
+    lowBranch.style.opacity = lowTop > m.h - 8 ? '0' : '1'
 
     const fade = Math.min(1, Math.max(0, rise / (m.maxRise * 0.85)))
     skyBeach.style.opacity = String(fade)
     skyJungle.style.opacity = String(1 - fade * 0.35)
-    skyJungle.style.transform = `translate3d(0, ${camera * 0.12}px, 0)`
-    skyBeach.style.transform = `translate3d(0, ${camera * 0.05}px, 0)`
+    skyJungle.style.transform = 'translate3d(0, 0, 0)'
+    skyBeach.style.transform = 'translate3d(0, 0, 0)'
     ground.style.transform = `translate3d(0, ${camera * 0.82}px, 0)`
     ground.style.opacity = String(1 - fade * 0.9)
 
@@ -729,7 +769,7 @@ export function mountBalloonV2(root: HTMLElement) {
     const actorH = m.monkeyH
     const actorW = Math.round(actorH * aspect)
     const seated = phase === 'sit' || phase === 'card' || phase === 'map'
-    const top = seated ? branchY + m.branchH * 0.55 - actorH * 0.7 : m.restTop - rise
+    const top = seated ? branchY + m.branchH * 0.5 - actorH * 0.68 : m.restTop - rise
     actor.style.left = `${m.pawX - actorW * anchor.x}px`
     actor.style.top = `${top}px`
     actor.style.width = `${actorW}px`
@@ -748,7 +788,21 @@ export function mountBalloonV2(root: HTMLElement) {
     }
 
     const speed = m.h / CROSS
-    for (const item of balloons) {
+    for (let i = balloons.length - 1; i >= 0; i--) {
+      const item = balloons[i]
+      if (!item) continue
+      if (item.leaving || phase !== 'play') {
+        item.leaving = true
+        item.y -= m.h * 0.45 * dt
+        const opacity = Math.max(0, Number(item.el.style.opacity || '1') - dt * 2.4)
+        item.el.style.opacity = String(opacity)
+        placeBalloon(item, m)
+        if (opacity <= 0.02 || item.y < -m.balloon - 8) {
+          item.el.remove()
+          balloons.splice(i, 1)
+        }
+        continue
+      }
       item.y -= speed * dt
       if (item.y < m.hud) item.y = m.h + 12
       placeBalloon(item, m)
@@ -865,16 +919,6 @@ export function mountBalloonV2(root: HTMLElement) {
     const paw = pawEl.getBoundingClientRect()
     const px = paw.left + paw.width / 2 - host.left
     const py = paw.top + paw.height / 2 - host.top
-    if (!introSpawned && phase === 'play' && held.length === 0) {
-      introSpawned = true
-      const slots = cluster(2, m.balloon)
-      for (let i = 0; i < 2; i++) {
-        const slot = slots[i]
-        const seed = makeHeld(MATCH, px + (slot?.x ?? 0) * 0.25, py - m.balloon * (2.6 + i * 1.15))
-        seed.vy = 18
-        held.push(seed)
-      }
-    }
     const targets = cluster(Math.max(1, held.length), m.balloon)
     for (let i = 0; i < held.length; i++) {
       const bit = held[i]
@@ -1058,65 +1102,105 @@ export function mountBalloonV2(root: HTMLElement) {
   interface Spark { el: HTMLElement; x: number; y: number; vx: number; vy: number; t: number }
   const sparks: Spark[] = []
 
-  function gagMotion(kind: GagName, u: number, index: number, count: number, m: Metrics) {
+  function gagMotion(kind: GagName, u: number, m: Metrics) {
     const ease = 1 - (1 - u) ** 2
+    const off = m.h * 0.92
     if (kind === 'bird') {
-      return { x: ease * m.w * 0.46, y: -Math.sin(u * Math.PI) * m.short * 0.2, r: -12 + Math.sin(u * Math.PI * 8) * 14, sx: 1, sy: 1 }
+      const flap = Math.sin(u * Math.PI * 8) * 12
+      return { x: ease * m.short * 0.42, y: -ease * off, r: -10 + flap, sx: 1, sy: 1 }
     }
     if (kind === 'frog') {
-      const hop = u < 0.42 ? Math.sin((u / 0.42) * Math.PI) : u < 0.72 ? Math.sin(((u - 0.42) / 0.3) * Math.PI) * 0.42 : 0
-      return { x: ease * m.short * 0.36, y: -hop * m.short * 0.26 + ease * m.short * 0.2, r: hop * 10, sx: 1, sy: 1 }
+      const hop = Math.sin(Math.min(u, 0.92) * Math.PI * 2) * m.short * 0.08
+      return { x: ease * m.short * 0.3, y: -ease * off - Math.max(0, hop), r: hop * 0.4, sx: 1, sy: 1 }
     }
     if (kind === 'chute') {
-      const open = 1 - (1 - Math.min(1, u / 0.36)) ** 2
+      const open = 1 - (1 - Math.min(1, u / 0.32)) ** 2
       return {
-        x: Math.sin(u * Math.PI * 2.3) * 36 * open,
-        y: u * u * m.h * 0.46,
-        r: Math.sin(u * Math.PI * 2) * 7,
-        sx: 0.62 + 0.38 * open,
-        sy: 0.28 + 0.72 * open,
+        x: Math.sin(u * Math.PI * 2.2) * 28 * open,
+        y: ease * off,
+        r: Math.sin(u * Math.PI * 2) * 6,
+        sx: 0.55 + 0.45 * open,
+        sy: 0.32 + 0.68 * open,
       }
     }
     if (kind === 'butterfly') {
-      const flutter = 0.8 + 0.2 * Math.sin(u * Math.PI * 14)
-      return { x: ease * m.short * 0.48, y: Math.sin(u * Math.PI * 3.2) * 34 - ease * 18, r: Math.sin(u * Math.PI * 5) * 14, sx: flutter, sy: 1 }
+      const flutter = 0.82 + 0.18 * Math.sin(u * Math.PI * 14)
+      return { x: Math.sin(u * Math.PI * 3) * 36 + ease * m.short * 0.2, y: -ease * off, r: Math.sin(u * Math.PI * 6) * 12, sx: flutter, sy: 1 }
     }
     if (kind === 'fish') {
-      const spread = (index - (count - 1) / 2) * 0.34
-      const ang = -Math.PI / 2 + spread
-      const travel = m.short * 0.32
-      return {
-        x: Math.cos(ang) * ease * travel,
-        y: Math.sin(ang) * ease * travel + u * u * m.short * 0.26,
-        r: (spread * 180) / Math.PI,
-        sx: 0.86,
-        sy: 0.86,
-      }
+      return { x: Math.sin(u * Math.PI) * m.short * 0.12, y: -ease * off, r: -u * 16, sx: 0.9, sy: 0.9 }
     }
-    const ang = (index / count) * Math.PI * 2
-    const dist = ease * m.short * 0.18
-    return { x: Math.cos(ang) * dist, y: Math.sin(ang) * dist, r: u * 50, sx: 0.9, sy: 0.9 }
+    return { x: Math.sin(u * Math.PI * 2) * 20, y: -ease * off, r: u * 30, sx: 0.85 + 0.15 * Math.sin(u * Math.PI), sy: 0.85 }
+  }
+
+  function placeGag(gag: LiveGag, mot: { x: number; y: number; r: number; sx: number; sy: number }, scale: number) {
+    gag.el.style.left = `${gag.x + mot.x + gag.nudgeX - gag.size / 2}px`
+    gag.el.style.top = `${gag.y + mot.y + gag.nudgeY - gag.size / 2}px`
+    const img = gag.el.querySelector('img')
+    if (img) img.style.transform = `rotate(${mot.r}deg) scale(${scale * mot.sx}, ${scale * mot.sy})`
+  }
+
+  function pushClear(gag: LiveGag, mot: { x: number; y: number; r: number; sx: number; sy: number }, scale: number) {
+    const blockers = Array.from(stage.querySelectorAll<HTMLElement>('[data-hit="balloon"], [data-hit="bunch"], [data-hit="monkey"]'))
+    for (let pass = 0; pass < 8; pass++) {
+      placeGag(gag, mot, scale)
+      const rect = (gag.el.querySelector('img') ?? gag.el).getBoundingClientRect()
+      let dx = 0
+      let dy = 0
+      for (const node of blockers) {
+        const box = node.getBoundingClientRect()
+        const overlapX = Math.min(rect.right, box.right) - Math.max(rect.left, box.left)
+        const overlapY = Math.min(rect.bottom, box.bottom) - Math.max(rect.top, box.top)
+        if (overlapX <= 1 || overlapY <= 1) continue
+        const cx = (rect.left + rect.right) / 2
+        const bx = (box.left + box.right) / 2
+        dx += cx < bx ? -(overlapX + 12) : overlapX + 12
+        dy -= overlapY + 18
+      }
+      if (dx === 0 && dy === 0) break
+      gag.nudgeX += dx
+      gag.nudgeY += dy
+    }
+    placeGag(gag, mot, scale)
   }
 
   function stepGags(m: Metrics, dt: number) {
+    if (phase !== 'play') {
+      for (const gag of liveGags) gag.leaving = true
+      queuedGag = null
+    }
     for (let i = liveGags.length - 1; i >= 0; i--) {
       const gag = liveGags[i]
       if (!gag) continue
+      if (gag.leaving) {
+        gag.leave += dt
+        gag.nudgeY -= m.h * dt * 1.4
+        gag.el.style.opacity = String(Math.max(0, 1 - gag.leave / 0.15))
+        placeGag(gag, { x: 0, y: 0, r: 0, sx: 1, sy: 1 }, 1)
+        if (gag.leave >= 0.15) {
+          gag.el.remove()
+          liveGags.splice(i, 1)
+        }
+        continue
+      }
       gag.t += dt
       const u = Math.min(1, gag.t / gag.dur)
-      const appear = 1 - (1 - Math.min(1, gag.t / 0.34)) ** 2
+      const appear = 1 - (1 - Math.min(1, gag.t / 0.28)) ** 2
       const scale = 0.3 + 0.7 * appear
-      const fade = u < 0.74 ? 1 : Math.max(0, 1 - (u - 0.74) / 0.26)
-      const imgs = Array.from(gag.el.querySelectorAll('img'))
-      imgs.forEach((img, index) => {
-        const mot = gagMotion(gag.kind, u, index, imgs.length, m)
-        img.style.opacity = String(fade)
-        img.style.transform = `translate(${mot.x}px, ${mot.y}px) rotate(${mot.r}deg) scale(${scale * mot.sx}, ${scale * mot.sy})`
-      })
+      const fade = u < 0.78 ? 1 : Math.max(0, 1 - (u - 0.78) / 0.22)
+      const mot = gagMotion(gag.kind, u, m)
+      const img = gag.el.querySelector('img')
+      if (img) img.style.opacity = String(fade)
+      pushClear(gag, mot, scale)
       if (gag.t >= gag.dur) {
         gag.el.remove()
         liveGags.splice(i, 1)
       }
+    }
+    if (liveGags.length === 0 && queuedGag && phase === 'play') {
+      const next = queuedGag
+      queuedGag = null
+      spawnGag(next.name, next.x, next.y)
     }
   }
 

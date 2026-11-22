@@ -124,6 +124,41 @@ test('a wrong tap removes one bunch balloon and sinks one step', async ({ page }
   await expect(page.locator('[data-hit="monkey"]')).toHaveAttribute('data-pose', 'oops')
 })
 
+test('a surprise never overlaps another surprise, a balloon, or the monkey, and it leaves', async ({ page }) => {
+  test.setTimeout(20_000)
+  await page.goto('/#proto/balloon-v2')
+  await page.waitForFunction(() => (window as unknown as { __riseAudit?: () => Rise }).__riseAudit)
+  await popRed(page)
+  await page.waitForTimeout(180)
+  await popRed(page)
+  const hits = await page.evaluate(async () => {
+    const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+    const area = (a: DOMRect, b: DOMRect) => {
+      const w = Math.min(a.right, b.right) - Math.max(a.left, b.left)
+      const h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top)
+      return w > 0 && h > 0 ? w * h : 0
+    }
+    const found: string[] = []
+    for (let sample = 0; sample < 26; sample++) {
+      const surprises = Array.from(document.querySelectorAll<HTMLElement>('.gag'))
+      if (surprises.length > 1) found.push(`${sample}:count:${surprises.length}`)
+      const blockers = Array.from(document.querySelectorAll<HTMLElement>('[data-hit="balloon"], [data-hit="bunch"], [data-hit="monkey"]'))
+      for (const surprise of surprises) {
+        const rect = surprise.querySelector('img')?.getBoundingClientRect() ?? surprise.getBoundingClientRect()
+        for (const node of blockers) {
+          const overlap = area(rect, node.getBoundingClientRect())
+          if (overlap > 4) found.push(`${sample}:${node.dataset.hit}:${Math.round(overlap)}`)
+        }
+      }
+      if (found.length > 6) break
+      await sleep(100)
+    }
+    return { found, left: document.querySelectorAll('.gag').length }
+  })
+  expect(hits.found).toEqual([])
+  expect(hits.left).toBe(0)
+})
+
 test('reaching the branch shows the break card and unlocks level 2', async ({ page }) => {
   test.setTimeout(40_000)
   await page.goto('/#proto/balloon-v2')

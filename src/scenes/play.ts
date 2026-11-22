@@ -97,15 +97,11 @@ export function mountPlay(screen: HTMLElement, ctx: AppContext, animal: AnimalId
       if (advancing) return
       advancing = true
       ctx.audio.play('ui')
-      closeCelebration()
-      const shield = document.createElement('div')
-      shield.className = 'input-shield'
-      screen.append(shield)
-      window.setTimeout(() => {
-        shield.remove()
-        if (!stopped) session?.onNext?.()
-        advancing = false
-      }, 80)
+      overlay.remove()
+      stage.style.visibility = 'hidden'
+      if (!stopped) session?.onNext?.()
+      stage.style.visibility = 'visible'
+      advancing = false
     }
     next?.addEventListener('click', (event) => {
       event.preventDefault()

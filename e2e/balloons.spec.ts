@@ -312,18 +312,20 @@ async function pressNext(page: Page, from: number, rapid: boolean) {
       await next.click({ timeout: 300 }).catch(() => {})
     }
   }
-  if (from >= 12) {
-    await expect(page.locator('.level-map')).toBeVisible({ timeout: 5_000 })
-    return
-  }
-  await expect(page.locator('.monkey-game')).toHaveAttribute('data-level', String(from + 1), { timeout: 5_000 })
-  await page.waitForTimeout(1_200)
-  await expect(page.locator('.monkey-game')).toHaveAttribute('data-level', String(from + 1))
+  await expect(page.locator('.level-map')).toBeVisible({ timeout: 5_000 })
   await expect(page.locator('.celebrate')).toHaveCount(0)
   const saved = await monkey(page)
-  expect(saved?.unlocked).toBe(from + 1)
+  const unlocked = Math.min(12, from + 1)
+  expect(saved?.unlocked).toBe(unlocked)
   expect(saved?.stars.slice(from).every((score) => score === 0)).toBe(true)
   expect((saved?.stars[from - 1] ?? 0) > 0).toBe(true)
+  if (from >= 12) return
+  const tile = page.locator(`.level-node[data-level="${from + 1}"]`)
+  await expect(tile).toHaveClass(/current/)
+  expect((await tile.getAttribute('class'))?.split(/\s+/) ?? []).not.toContain('locked')
+  await tile.click({ force: true })
+  await expect(page.locator('.monkey-game')).toHaveAttribute('data-level', String(from + 1))
+  await expect(page.locator('.celebrate')).toHaveCount(0)
 }
 
 test('levels sit still, miss for real, and unlock one at a time', async ({ page }) => {

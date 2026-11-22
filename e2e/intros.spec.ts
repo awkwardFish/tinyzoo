@@ -67,6 +67,8 @@ test('level 1 and 2 intros, then a miss', async ({ page }) => {
   const box = await next.boundingBox()
   if (!box) throw new Error('no Next')
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+  await expect(page.locator('.level-map')).toBeVisible({ timeout: 6_000 })
+  await page.locator('.level-node[data-level="2"]').click({ force: true })
   await expect(page.locator('.monkey-game')).toHaveAttribute('data-level', '2', { timeout: 6_000 })
   await expect(hold).toHaveAttribute('data-rule', 'color')
   await expect(page.locator('.hold .example svg')).toBeVisible()

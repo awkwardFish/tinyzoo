@@ -87,6 +87,8 @@ test('level 1 into the level 2 picture', async ({ page }) => {
   await finish(page)
   await page.screenshot({ path: '/opt/cursor/artifacts/break-390.png', animations: 'disabled' })
   await page.getByRole('button', { name: 'Next' }).click({ force: true })
+  await expect(page.locator('.level-map')).toBeVisible({ timeout: 5_000 })
+  await page.locator('.level-node[data-level="2"]').click({ force: true })
   await expect(page.locator('.monkey-game')).toHaveAttribute('data-level', '2', { timeout: 5_000 })
   await expect(page.locator('.hold')).toHaveAttribute('data-rule', 'color')
   await page.waitForTimeout(600)

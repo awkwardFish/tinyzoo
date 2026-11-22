@@ -267,6 +267,8 @@ test('all twelve levels can be finished', async ({ page }) => {
     }
     if (level < 12) {
       await page.locator('.celebrate .next').click({ force: true })
+      await expect(page.locator('.level-map')).toBeVisible({ timeout: 8_000 })
+      await page.locator(`.level-node[data-level="${level + 1}"]`).click({ force: true })
       await expect(page.locator('.monkey-game')).toHaveAttribute('data-level', String(level + 1), { timeout: 8_000 })
     }
   }

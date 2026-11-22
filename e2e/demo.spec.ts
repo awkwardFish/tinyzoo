@@ -92,6 +92,8 @@ test('shows idle, a miss, a pop, and Next', async ({ page }) => {
   await expect(page.locator('.celebrate')).toBeVisible()
   const next = page.getByRole('button', { name: 'Next' })
   await next.tap({ force: true })
+  await expect(page.locator('.level-map')).toBeVisible({ timeout: 5_000 })
+  await page.locator('.level-node[data-level="4"]').tap({ force: true })
   await expect(page.locator('.monkey-game')).toHaveAttribute('data-level', '4', { timeout: 5_000 })
   await expect(page.locator('.hold')).toBeVisible()
   await page.screenshot({ path: '/opt/cursor/artifacts/next-level.png' })

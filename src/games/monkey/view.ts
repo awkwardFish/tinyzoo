@@ -171,7 +171,6 @@ export function createMonkeyGame(api: GameApi): RunningGame {
   let retryTimer = 0
   const introTimer = 0
   let winTimer = 0
-  let unlockTimer = 0
   let roundToken = 0
   let savedToken = -1
   let advancing = false
@@ -179,7 +178,6 @@ export function createMonkeyGame(api: GameApi): RunningGame {
   let lastCorrect = 0
   let lastSpoken = 0
   let shownFilled = 0
-  let pendingTarget: Target | null = null
   const recentTap = new Map<number, number>()
 
   const trackFx = (node: HTMLElement, ms: number) => {
@@ -214,21 +212,8 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     meter.dataset.filled = String(caught.length)
     meter.dataset.goal = String(state.target.goal)
     meter.style.setProperty('--goal', String(Math.max(1, state.target.goal)))
-    const stack = meter.querySelector('.jar-stack')
-    if (stack) {
-      stack.replaceChildren()
-      for (const [index, color] of caught.entries()) {
-        const candy = document.createElement('i')
-        const sizes = [22, 26, 18]
-        const size = sizes[index % sizes.length] ?? 22
-        candy.className = `candy on${index === caught.length - 1 && caught.length > shownFilled ? ' fill' : ''}`
-        candy.style.backgroundColor = COLOR_HEX[color]
-        candy.style.width = `${size}px`
-        candy.style.height = `${size}px`
-        candy.style.transform = `rotate(${((index * 37) % 21) - 10}deg)`
-        stack.append(candy)
-      }
-    }
+    const stack = meter.querySelector<HTMLElement>('.jar-glass')
+    if (stack) pileCandies(stack, caught, state.target.goal, caught.length > shownFilled)
     shownFilled = caught.length
     badge.hidden = false
     paintHold(badge, state.target)
@@ -414,7 +399,6 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     }
     api.play('cheer')
     const upcoming = finished < LEVEL_COUNT ? makeTarget(finished + 1, Math.random) : null
-    pendingTarget = upcoming
     const preview = upcoming ? previewMarkup(upcoming) : ''
     if (upcoming) api.say(promptLine(upcoming))
     window.clearTimeout(winTimer)
@@ -637,7 +621,7 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     meter = document.createElement('div')
     meter.className = 'jar meter'
     meter.setAttribute('aria-hidden', 'true')
-    meter.innerHTML = `<svg class="jar-art" viewBox="0 0 200 186" aria-hidden="true"><defs><linearGradient id="jarWood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe7a8"/><stop offset=".55" stop-color="#e0a04a"/><stop offset="1" stop-color="#c4843a"/></linearGradient><linearGradient id="jarGlass" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".18" stop-color="#d7eef8" stop-opacity=".55"/><stop offset=".72" stop-color="#c5e4f4" stop-opacity=".42"/><stop offset="1" stop-color="#fff" stop-opacity=".85"/></linearGradient></defs><rect x="30" y="54" width="140" height="120" rx="44" fill="url(#jarGlass)" stroke="#fff" stroke-width="5"/><rect x="30" y="54" width="140" height="120" rx="44" fill="none" stroke="#7eb4cc" stroke-width="2"/><rect x="68" y="48" width="64" height="18" rx="4" fill="#f4fbfe"/><rect x="62" y="30" width="76" height="28" rx="8" fill="url(#jarWood)"/><rect x="84" y="14" width="32" height="20" rx="8" fill="#d0893a"/><rect x="44" y="74" width="12" height="58" rx="6" fill="#fff" opacity=".55"/><rect x="56" y="114" width="88" height="3" rx="1.5" fill="#fff" opacity=".85"/><circle cx="78" cy="150" r="11" fill="#ff5a6a"/><circle cx="102" cy="144" r="13" fill="#ffd23a"/><circle cx="126" cy="150" r="11" fill="#3dce5a"/></svg><div class="jar-stack"></div>`
+    meter.innerHTML = `<svg class="jar-art" viewBox="0 0 200 186" aria-hidden="true"><defs><linearGradient id="jarWood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe7a8"/><stop offset=".55" stop-color="#e0a04a"/><stop offset="1" stop-color="#c4843a"/></linearGradient><linearGradient id="jarGlass" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".18" stop-color="#d7eef8" stop-opacity=".55"/><stop offset=".72" stop-color="#c5e4f4" stop-opacity=".42"/><stop offset="1" stop-color="#fff" stop-opacity=".85"/></linearGradient></defs><rect x="30" y="54" width="140" height="120" rx="44" fill="url(#jarGlass)" stroke="#fff" stroke-width="5"/><rect x="30" y="54" width="140" height="120" rx="44" fill="none" stroke="#7eb4cc" stroke-width="2"/><rect x="68" y="48" width="64" height="18" rx="4" fill="#f4fbfe"/><rect x="62" y="30" width="76" height="28" rx="8" fill="url(#jarWood)"/><rect x="84" y="14" width="32" height="20" rx="8" fill="#d0893a"/><rect x="56" y="114" width="88" height="3" rx="1.5" fill="#fff" opacity=".7"/><circle class="jar-starter" cx="78" cy="150" r="11" fill="#ff5a6a"/><circle class="jar-starter" cx="102" cy="144" r="13" fill="#ffd23a"/><circle class="jar-starter" cx="126" cy="150" r="11" fill="#3dce5a"/></svg><div class="jar-glass"></div><svg class="jar-glint" viewBox="0 0 200 186" aria-hidden="true"><rect x="44" y="74" width="12" height="58" rx="6" fill="#fff" opacity=".55"/></svg>`
     const mapButton = document.createElement('button')
     mapButton.type = 'button'
     mapButton.className = 'icon-btn open-map'
@@ -678,7 +662,6 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     window.clearTimeout(retryTimer)
     window.clearTimeout(introTimer)
     window.clearTimeout(winTimer)
-    window.clearTimeout(unlockTimer)
     cancelAnimationFrame(raf)
     loop += 1
     roundToken += 1
@@ -701,23 +684,6 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     caught = []
     renderPlay()
     beginPlay()
-  }
-
-  const showUnlock = (done: () => void) => {
-    if (!root) {
-      done()
-      return
-    }
-    ready = false
-    const veil = document.createElement('div')
-    veil.className = 'unlock-veil'
-    veil.innerHTML = `<div class="unlock-pop">${balloonSvg('circle')}</div>`
-    root.append(veil)
-    window.clearTimeout(unlockTimer)
-    unlockTimer = window.setTimeout(() => {
-      veil.remove()
-      if (!dead) done()
-    }, 700)
   }
 
   const frame = (now: number) => {
@@ -759,7 +725,6 @@ export function createMonkeyGame(api: GameApi): RunningGame {
       window.clearTimeout(retryTimer)
       window.clearTimeout(introTimer)
       window.clearTimeout(winTimer)
-      window.clearTimeout(unlockTimer)
       cancelAnimationFrame(raf)
       nodes.clear()
       root?.remove()
@@ -775,18 +740,8 @@ export function createMonkeyGame(api: GameApi): RunningGame {
       ready = false
       window.clearTimeout(winTimer)
       cancelAnimationFrame(raf)
-      const nextLevel = state.level + 1
-      showUnlock(() => {
-        if (dead) return
-        if (nextLevel > LEVEL_COUNT) {
-          advancing = false
-          renderMap()
-          return
-        }
-        const kept = pendingTarget
-        pendingTarget = null
-        startLevel(nextLevel, kept ?? undefined)
-      })
+      renderMap()
+      advancing = false
     },
     replay() {
       if (dead) return
@@ -802,6 +757,45 @@ const COLOR_HEX: Record<BalloonColor, string> = {
   green: '#3dce5a',
   orange: '#ff8a2a',
   purple: '#b06bff',
+}
+
+/** Caught sweets sit in rows inside the glass and stop near 80% full. */
+function pileCandies(glass: HTMLElement, colors: BalloonColor[], goal: number, fresh: boolean) {
+  glass.replaceChildren()
+  const box = glass.getBoundingClientRect()
+  if (box.width < 8 || box.height < 8 || colors.length === 0) return
+  const count = colors.length
+  const fraction = Math.min(1, count / Math.max(1, goal))
+  const targetH = box.height * 0.8 * fraction
+  let cols = Math.min(count, Math.max(1, Math.round(Math.sqrt(count))))
+  let rows = Math.ceil(count / cols)
+  let size = Math.min((box.width * 0.92) / cols, targetH / rows)
+  if (size < 7 && cols < count) {
+    cols = Math.min(count, cols + 2)
+    rows = Math.ceil(count / cols)
+    size = Math.min((box.width * 0.92) / cols, (box.height * 0.8) / rows)
+  }
+  size = Math.max(6, size)
+  const gap = Math.min(2, size * 0.08)
+  let index = 0
+  for (let row = 0; row < rows; row++) {
+    const n = Math.min(cols, count - index)
+    const rowW = n * size + (n - 1) * gap
+    const x0 = (box.width - rowW) / 2
+    const y = box.height - (row + 1) * size - row * gap
+    for (let column = 0; column < n; column++) {
+      const candy = document.createElement('i')
+      const color = colors[index] ?? 'yellow'
+      candy.className = `candy${fresh && index === count - 1 ? ' fill' : ''}`
+      candy.style.backgroundColor = COLOR_HEX[color]
+      candy.style.width = `${size}px`
+      candy.style.height = `${size}px`
+      candy.style.left = `${x0 + column * (size + gap)}px`
+      candy.style.top = `${Math.max(0, y)}px`
+      glass.append(candy)
+      index += 1
+    }
+  }
 }
 
 function bodySize(width: number, height: number, freeW: number): number {

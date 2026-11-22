@@ -79,8 +79,10 @@ test('clear jungle, beach, night, snow, and the finale', async ({ page }) => {
     { level: 12, wrong: false, jar: false },
   ]
   for (const stop of stops) {
-    await page.locator('button[aria-label="Levels"]').click({ force: true })
-    await expect(page.locator('.level-map')).toBeVisible()
+    if ((await page.locator('.level-map').count()) === 0) {
+      await page.locator('button[aria-label="Levels"]').click({ force: true })
+      await expect(page.locator('.level-map')).toBeVisible()
+    }
     await page.locator(`.level-node[data-level="${stop.level}"]`).click({ force: true })
     await expect(page.locator('.monkey-game')).toHaveAttribute('data-level', String(stop.level))
     await page.waitForTimeout(400)
@@ -102,6 +104,6 @@ test('clear jungle, beach, night, snow, and the finale', async ({ page }) => {
       return
     }
     await page.locator('.celebrate .next').click({ force: true })
-    await expect(page.locator('.monkey-game')).toHaveAttribute('data-level', String(stop.level + 1), { timeout: 8_000 })
+    await expect(page.locator('.level-map')).toBeVisible({ timeout: 8_000 })
   }
 })

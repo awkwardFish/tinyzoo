@@ -18,7 +18,9 @@ export default defineConfig({
     },
   },
   projects: [
-    { name: 'phone', testIgnore: '**/balloons.spec.ts', use: { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true } },
+    { name: 'phone', testIgnore: ['**/balloons.spec.ts', '**/proto-overlap.spec.ts'], use: { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true } },
+    { name: 'proto-phone', testMatch: '**/proto-overlap.spec.ts', use: { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: false } },
+    { name: 'proto-land', testMatch: '**/proto-overlap.spec.ts', use: { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: false } },
     { name: 'suite-phone', testMatch: '**/balloons.spec.ts', use: { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true } },
     { name: 'suite-land', testMatch: '**/balloons.spec.ts', use: { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true } },
     { name: 'suite-1440', testMatch: '**/balloons.spec.ts', use: { viewport: { width: 1440, height: 900 }, hasTouch: true, isMobile: false } },

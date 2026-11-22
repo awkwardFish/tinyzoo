@@ -222,6 +222,10 @@ These are references for feel. They are not features to copy one for one.
 - **Khan Academy Kids**. A wrong answer gets a gentle character redirect. The task stays on screen. There is no red X and no timer. That is the shrug, the point, and the boop.
 - **Alto's Odyssey**. The character's height and the scrolling world are the progress. The preschool version has no falling and no score chase. A correct pop is the only thing that lifts him.
 
+## Prototype
+
+A playable draft lives at `#proto/balloon-v2` (add `?reel=1` for the guided pass). It uses the real scene paintings, the real balloon drawing, and the game's audio engine. The live game does not open this route. The monkey's screen position is his own: hops and the level lift move him, and the background only parallax-follows. Level 1 in the draft is the first row of the pacing table (8 pops, 14 seconds to cross, 2 balloons) with a red color rule so a wrong tap can be shown.
+
 ## Open questions
 
 - Is level 1 really 8 pops, or should the first level stay shorter (6) so a new child meets the map quickly?

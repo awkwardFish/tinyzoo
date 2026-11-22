@@ -1,0 +1,40 @@
+import { expect, test } from '@playwright/test'
+
+test('balloons never overlap each other, the monkey, the bunch, or the HUD', async ({ page }) => {
+  test.setTimeout(90_000)
+  await page.goto('/#proto/balloon-v2')
+  await page.waitForSelector('[data-proto="balloon-v2"] [data-hit="balloon"]')
+  const hits = await page.evaluate(async () => {
+    const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+    const area = (a: DOMRect, b: DOMRect) => {
+      const w = Math.min(a.right, b.right) - Math.max(a.left, b.left)
+      const h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top)
+      return w > 0 && h > 0 ? w * h : 0
+    }
+    const found: string[] = []
+    for (let sample = 0; sample < 600; sample++) {
+      const nodes = Array.from(document.querySelectorAll<HTMLElement>('[data-hit]'))
+      const boxes = nodes.map((node) => ({
+        kind: node.dataset.hit ?? '',
+        rect: node.getBoundingClientRect(),
+      }))
+      for (let i = 0; i < boxes.length; i++) {
+        for (let j = i + 1; j < boxes.length; j++) {
+          const a = boxes[i]
+          const b = boxes[j]
+          if (!a || !b) continue
+          const kinds = [a.kind, b.kind].sort().join('-')
+          const watched =
+            kinds.includes('balloon') || kinds === 'bunch-bunch' || kinds === 'bunch-monkey' || kinds === 'hud-monkey'
+          if (!watched) continue
+          const overlap = area(a.rect, b.rect)
+          if (overlap > 4) found.push(`${sample}:${kinds}:${Math.round(overlap)}`)
+        }
+      }
+      if (found.length > 6) break
+      await sleep(100)
+    }
+    return found
+  })
+  expect(hits).toEqual([])
+})

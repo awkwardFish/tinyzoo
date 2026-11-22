@@ -1,0 +1,287 @@
+/* Draft route only. Scoped so the live game styles stay as they are. */
+.proto-v2 {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #9fd8f2;
+  font-family: Fredoka, "Trebuchet MS", "Avenir Next", system-ui, sans-serif;
+  color: #6a4632;
+}
+
+.proto-v2 .world {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.proto-v2 .sky {
+  position: absolute;
+  left: -6%;
+  width: 112%;
+  top: -6%;
+  height: 118%;
+  object-fit: cover;
+  object-position: center 30%;
+  display: block;
+}
+
+.proto-v2 .sky.jungle {
+  -webkit-mask-image: linear-gradient(#000 0 62%, transparent 84%);
+  mask-image: linear-gradient(#000 0 62%, transparent 84%);
+}
+
+.proto-v2 .ground {
+  position: absolute;
+  left: -4%;
+  right: -4%;
+  bottom: 0;
+  height: 48%;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(transparent, #000 26%);
+  mask-image: linear-gradient(transparent, #000 26%);
+}
+
+.proto-v2 .ground img {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 230%;
+  object-fit: cover;
+  object-position: center bottom;
+  display: block;
+}
+
+.proto-v2 .hud {
+  position: absolute;
+  z-index: 8;
+  top: 12px;
+  left: 12px;
+  right: 12px;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.proto-v2 .round {
+  pointer-events: auto;
+  width: 64px;
+  height: 64px;
+  border: 0;
+  border-radius: 50%;
+  background: #fffaf2;
+  color: #6a4632;
+  box-shadow: 0 6px 0 rgba(80, 50, 20, 0.12);
+  font-size: 28px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+}
+
+.proto-v2 .actor {
+  position: absolute;
+  z-index: 5;
+  transform-origin: 68% 0%;
+  filter: drop-shadow(0 14px 0 rgba(40, 50, 20, 0.16));
+  will-change: transform, top;
+}
+
+.proto-v2 .pose {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center center;
+  display: block;
+  transform-origin: 50% 75%;
+  pointer-events: none;
+}
+
+.proto-v2 .pose.react {
+  animation: pose-squash 1.15s cubic-bezier(0.2, 1.35, 0.35, 1);
+}
+
+@keyframes pose-squash {
+  0% { transform: scale(0.9, 1.14); }
+  30% { transform: scale(1.1, 0.9); }
+  58% { transform: scale(0.97, 1.05); }
+  100% { transform: scale(1, 1); }
+}
+
+.proto-v2 .bunch {
+  position: absolute;
+  pointer-events: none;
+}
+
+.proto-v2 .bunch.above {
+  left: 58%;
+  bottom: calc(100% + 22px);
+  width: 36px;
+  height: 0;
+}
+
+.proto-v2 .bunch.beside {
+  left: calc(100% + 48px);
+  top: 0;
+  width: 40px;
+  height: 0;
+}
+
+.proto-v2 .bb {
+  position: absolute;
+}
+
+.proto-v2 .bb .round-bit {
+  display: block;
+  position: relative;
+}
+
+.proto-v2 .bb .round-bit svg,
+.proto-v2 .sky-balloon .body svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+  filter: drop-shadow(0 6px 3px rgba(40, 24, 12, 0.16));
+}
+
+.proto-v2 .bb .twine {
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  width: 2px;
+  background: #8a6244;
+  transform-origin: top center;
+}
+
+.proto-v2 .sky-balloon {
+  position: absolute;
+  z-index: 4;
+  left: 0;
+  top: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.proto-v2 .sky-balloon .body {
+  width: 100%;
+  display: block;
+  transform-origin: 50% 60%;
+}
+
+.proto-v2 .sky-balloon.wobble .body {
+  animation: lane-wobble 0.48s ease;
+}
+
+@keyframes lane-wobble {
+  0% { transform: scale(1, 1); }
+  28% { transform: scale(1.12, 0.86); }
+  60% { transform: scale(0.96, 1.06); }
+  100% { transform: scale(1, 1); }
+}
+
+.proto-v2 .sky-balloon .twine {
+  width: 2px;
+  height: 16px;
+  background: linear-gradient(#8a6244, rgba(90, 60, 40, 0.15));
+  transform-origin: top center;
+  animation: twine 2.6s ease-in-out infinite;
+}
+
+@keyframes twine {
+  0%, 100% { transform: rotate(-7deg); }
+  50% { transform: rotate(7deg); }
+}
+
+.proto-v2 .gag {
+  position: absolute;
+  z-index: 7;
+  pointer-events: none;
+  animation: gag-life 2.3s ease forwards;
+}
+
+.proto-v2 .gag img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+@keyframes gag-life {
+  0% { transform: translate(var(--dx), var(--dy)) scale(0.18); opacity: 0; }
+  16% { transform: translate(0, 0) scale(1.06); opacity: 1; }
+  74% { transform: translate(0, 0) scale(1); opacity: 1; }
+  100% { transform: translate(var(--ex), var(--ey)) scale(0.8); opacity: 0; }
+}
+
+.proto-v2 .gag.bird img { animation: bird-arc 2.3s ease forwards; }
+.proto-v2 .gag.frog img { animation: frog-hop 2.3s ease forwards; }
+.proto-v2 .gag.chute img { animation: chute-sway 2.3s ease forwards; }
+.proto-v2 .gag.stars img { animation: star-pop 2.3s ease forwards; }
+.proto-v2 .gag.butterfly img { animation: wing-bob 2.3s ease-in-out forwards; }
+.proto-v2 .gag.fish img { animation: fish-fall 2.3s ease-in forwards; }
+
+@keyframes bird-arc {
+  0%, 14% { transform: translate(-8px, 16px) rotate(-12deg) scale(0.92); }
+  42% { transform: translate(22px, -18px) rotate(8deg) scale(1); }
+  74% { transform: translate(10px, -6px) rotate(-4deg) scale(1); }
+  100% { transform: translate(70px, -36px) rotate(14deg) scale(0.9); }
+}
+
+@keyframes frog-hop {
+  0%, 14% { transform: translateY(12px) scale(1.06, 0.92); }
+  30% { transform: translateY(-34px) scale(0.94, 1.08); }
+  46% { transform: translateY(0) scale(1.05, 0.95); }
+  62% { transform: translateY(-22px) scale(0.96, 1.06); }
+  78%, 100% { transform: translateY(16px) scale(1, 1); }
+}
+
+@keyframes chute-sway {
+  0%, 14% { transform: rotate(-8deg) translateY(10px); }
+  40% { transform: rotate(7deg) translateY(-6px); }
+  68% { transform: rotate(-5deg) translateY(4px); }
+  100% { transform: rotate(4deg) translateY(28px); }
+}
+
+@keyframes star-pop {
+  0%, 14% { transform: scale(0.86) rotate(-6deg); }
+  36% { transform: scale(1.08) rotate(4deg); }
+  58% { transform: scale(1) rotate(-2deg); }
+  100% { transform: scale(0.9) translateY(-24px); }
+}
+
+@keyframes wing-bob {
+  0%, 14% { transform: translateY(8px) scaleX(0.92); }
+  36% { transform: translateY(-12px) scaleX(1.04); }
+  58% { transform: translateY(-4px) scaleX(0.96); }
+  100% { transform: translate(24px, -20px) scaleX(1); }
+}
+
+@keyframes fish-fall {
+  0%, 14% { transform: translateY(-16px); }
+  74% { transform: translateY(18px); }
+  100% { transform: translateY(48px); }
+}
+
+.proto-v2 .pass-bird {
+  position: absolute;
+  z-index: 6;
+  pointer-events: none;
+  width: 72px;
+  height: 52px;
+  object-fit: contain;
+  animation: pass 2.5s linear forwards;
+}
+
+@keyframes pass {
+  from { transform: translateX(0); }
+  to { transform: translateX(var(--pass)); }
+}
+
+@media (min-aspect-ratio: 1/1) {
+  .proto-v2 .round { width: 56px; height: 56px; font-size: 22px; }
+}

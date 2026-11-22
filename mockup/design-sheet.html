@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Balloon v2 — one page</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #f6efe4; color: #3a2a22; font-family: "Trebuchet MS", "Segoe UI", sans-serif; }
+  .page { width: 1200px; min-height: 1700px; padding: 36px 40px 48px; }
+  h1 { margin: 0; font-size: 42px; letter-spacing: -0.5px; }
+  .sub { margin: 6px 0 18px; font-size: 18px; color: #6a4632; }
+  .row { display: grid; grid-template-columns: 1.1fr 1fr 1fr; gap: 14px; }
+  .card { background: #fffaf2; border-radius: 22px; padding: 16px 18px 18px; box-shadow: 0 8px 0 rgba(90,50,20,.08); }
+  h2 { margin: 0 0 8px; font-size: 18px; }
+  p, li { margin: 0; font-size: 14px; line-height: 1.35; }
+  ul { margin: 6px 0 0; padding-left: 18px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+  th, td { text-align: left; padding: 4px 6px; border-bottom: 1px solid #eadfce; }
+  th { color: #6a4632; font-weight: 700; }
+  .band { margin-top: 14px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .chip { background: #fff; border-radius: 999px; padding: 4px 10px; font-size: 13px; box-shadow: inset 0 0 0 2px #f0e2cc; }
+  .rare { background: #fff4c8; }
+  .journey { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin-top: 8px; }
+  .j { border-radius: 16px; min-height: 74px; padding: 8px; color: #3a2a22; font-size: 13px; font-weight: 700; }
+  .layouts { display: grid; grid-template-columns: 180px 320px; gap: 16px; margin-top: 8px; }
+  .phone, .land { background: #9fd0f2; border-radius: 18px; position: relative; overflow: hidden; }
+  .phone { height: 300px; }
+  .land { height: 140px; align-self: end; }
+  .m { position: absolute; width: 36px; height: 44px; background: #c4843a; border-radius: 18px; bottom: 18px; left: 18px; }
+  .b { position: absolute; width: 22px; height: 26px; border-radius: 50%; background: #ff4b5c; }
+  .foot { margin-top: 14px; font-size: 13px; color: #6a4632; }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>Balloon v2 — make every pop an event</h1>
+  <p class="sub">Design only. The live game stays as it is until this is approved. No reading, no timer, no fail. Wrong taps stay a boop.</p>
+  <div class="row">
+    <section class="card">
+      <h2>1. A surprise in every correct balloon</h2>
+      <p>16 gags, weighted, never the same one twice in a row. Each is under 1.2s with its own sound. Misses get nothing.</p>
+      <div class="chips">
+        <span class="chip">bird</span><span class="chip">frog</span><span class="chip">confetti</span>
+        <span class="chip">butterfly</span><span class="chip">bubbles</span>
+        <span class="chip">stars</span><span class="chip">parachute</span><span class="chip">fish rain</span>
+        <span class="chip rare">fart-zip</span><span class="chip rare">dolphin</span><span class="chip rare">whale note</span>
+      </div>
+    </section>
+    <section class="card">
+      <h2>2. He rises. The bunch is the meter.</h2>
+      <p>Each correct pop adds a balloon to his hand and lifts him. The world scrolls down. The jar leaves. The big ring around him does not come back.</p>
+      <div class="journey">
+        <div class="j" style="background:#b7e39a">Jungle floor</div>
+        <div class="j" style="background:#7ecb6a">Treetops</div>
+        <div class="j" style="background:#ffc48a">Beach sky</div>
+        <div class="j" style="background:#ffb07a">Sunset</div>
+        <div class="j" style="background:#9bb6e8">Night</div>
+        <div class="j" style="background:#ffd0ea">Candy clouds</div>
+      </div>
+    </section>
+    <section class="card">
+      <h2>3. Whole-body reactions</h2>
+      <p>New poses of the same clay monkey. Not a scale of the sitting picture. About 17 frames.</p>
+      <ul>
+        <li>Surprise, giggle, juggle, slip</li>
+        <li>Bonk, hiccup, spin, dance</li>
+        <li>Wobbly ears while he waits</li>
+        <li>Shrug and point on a wrong tap</li>
+      </ul>
+    </section>
+  </div>
+  <section class="card band">
+    <h2>Slower, longer, fewer balloons</h2>
+    <p>Goals rise from 8 to 12 pops. Crossing time is 14 seconds at the start and 8.5 at the quickest later level, still slower than today’s 4.5. Cap is 2 early and never more than 4. The surprise and the lift are the pace. A match stays on screen, so the sky is never empty.</p>
+    <table>
+      <tr><th>Level</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9</th><th>10</th><th>11</th><th>12</th></tr>
+      <tr><td>Pops</td><td>8</td><td>8</td><td>9</td><td>9</td><td>9</td><td>10</td><td>8</td><td>10</td><td>10</td><td>11</td><td>11</td><td>12</td></tr>
+      <tr><td>Seconds to cross</td><td>14</td><td>13</td><td>12</td><td>12</td><td>11</td><td>11</td><td>13</td><td>10</td><td>11</td><td>9</td><td>8.5</td><td>12</td></tr>
+      <tr><td>In the sky</td><td>2</td><td>2</td><td>3</td><td>3</td><td>3</td><td>3</td><td>2</td><td>3</td><td>3+cloud</td><td>4</td><td>4</td><td>3</td></tr>
+    </table>
+  </section>
+  <section class="card band">
+    <h2>Where he sits</h2>
+    <div class="layouts">
+      <div class="phone"><div class="m"></div><div class="b" style="left:70px;bottom:150px;background:#ff4b5c"></div><div class="b" style="right:36px;top:70px;background:#3aa0ff"></div><div class="b" style="right:80px;top:130px;background:#ffd23a"></div></div>
+      <div class="land"><div class="m" style="bottom:10px"></div><div class="b" style="left:70px;bottom:120px"></div><div class="b" style="left:220px;top:24px;background:#3aa0ff"></div><div class="b" style="right:40px;top:48px;background:#3dce5a"></div></div>
+    </div>
+    <p class="foot">Portrait: sky on top, monkey low and left of center, two balloons clear of the bunch. Landscape: he stays low left, balloons use the open right, the world still scrolls down. Rough shapes, not final art.</p>
+  </section>
+  <p class="foot">References for feel: Sago Mini, Toca Boca World, Khan Academy Kids, Alto’s Odyssey. Full write-up in docs/balloon-v2-design.md.</p>
+</div>
+</body>
+</html>

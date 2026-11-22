@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>tinyZoo balloon v2 — design mockup</title>
+<style>
+  :root { --scroll: 0; --lift: 0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #1c2430; font-family: "Trebuchet MS", "Segoe UI", sans-serif; }
+  body { overflow: hidden; }
+  .stage {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    background: #87c8ef;
+  }
+  .sky {
+    position: absolute;
+    left: 0; right: 0;
+    height: 280%;
+    bottom: calc(var(--scroll) * -90%);
+    background:
+      linear-gradient(#ffd0ea, #fff6c8 8%, #9fd0f2 18%, #1d4c86 34%, #0e2a55 46%, #d7eef8 58%, #ffb07a 70%, #7ec8ef 82%, #b7e39a 100%);
+    transition: bottom 1.1s ease;
+  }
+  .far, .mid, .near {
+    position: absolute; left: -10%; right: -10%;
+    pointer-events: none;
+  }
+  .far { bottom: calc(-8% + var(--scroll) * 18%); height: 46%; transition: bottom 1.1s ease; }
+  .mid { bottom: calc(-18% + var(--scroll) * 42%); height: 58%; transition: bottom 1.1s ease; }
+  .near { bottom: calc(-30% + var(--scroll) * 70%); height: 70%; transition: bottom 1.1s ease; }
+  .blob { position: absolute; border-radius: 50%; }
+  .hud {
+    position: absolute; z-index: 6;
+    top: 12px; left: 12px; right: 12px;
+    display: flex; justify-content: space-between; pointer-events: none;
+  }
+  .round {
+    width: 64px; height: 64px; border-radius: 50%;
+    background: #fffaf2; box-shadow: 0 6px 0 rgba(80,50,20,.12);
+    display: grid; place-items: center; color: #6a4632; font-weight: 700; font-size: 28px;
+  }
+  .note {
+    position: absolute; z-index: 7; left: 12px; right: 132px; bottom: 14px;
+    background: rgba(255,250,242,.92); color: #6a4632; border-radius: 16px;
+    padding: 8px 12px; font-size: 13px; line-height: 1.3;
+    box-shadow: 0 4px 0 rgba(80,50,20,.1);
+  }
+  .monkey {
+    position: absolute; z-index: 5;
+    left: 18%;
+    bottom: calc(7% + var(--lift) * 42%);
+    width: 168px; height: 190px;
+    transition: bottom 1.05s cubic-bezier(.2,1.1,.3,1);
+  }
+  .bunch { position: absolute; left: 78px; bottom: 150px; width: 90px; height: 120px; }
+  .string { position: absolute; width: 2px; background: #7a4a28; transform-origin: bottom center; }
+  .bb { position: absolute; border-radius: 50%; box-shadow: inset -6px -8px 0 rgba(80,30,10,.12), inset 6px 8px 0 rgba(255,255,255,.45); }
+  .hero { position: absolute; inset: 0; }
+  .body { position: absolute; left: 28px; top: 78px; width: 112px; height: 96px; background: #c4843a; border-radius: 46px 46px 40px 40px; }
+  .head { position: absolute; left: 34px; top: 18px; width: 100px; height: 86px; background: #c4843a; border-radius: 46px; }
+  .face { position: absolute; left: 48px; top: 40px; width: 72px; height: 58px; background: #f3d2a8; border-radius: 36px; }
+  .ear { position: absolute; width: 28px; height: 32px; background: #c4843a; border-radius: 50%; top: 28px; }
+  .ear.l { left: 22px; } .ear.r { left: 118px; }
+  .ear i { position: absolute; inset: 7px; background: #f3d2a8; border-radius: 50%; }
+  .eye { position: absolute; width: 14px; height: 16px; background: #3a2a22; border-radius: 50%; top: 54px; }
+  .eye.l { left: 64px; } .eye.r { left: 90px; }
+  .eye::after { content: ""; position: absolute; width: 5px; height: 5px; background: #fff; border-radius: 50%; left: 3px; top: 2px; }
+  .mouth { position: absolute; left: 78px; top: 76px; width: 14px; height: 8px; border-radius: 0 0 10px 10px; background: #d4686a; }
+  .arm { position: absolute; width: 22px; height: 54px; background: #c4843a; border-radius: 12px; top: 86px; }
+  .arm.up { left: 108px; transform: rotate(-28deg); transform-origin: top center; }
+  .arm.down { left: 36px; top: 100px; }
+  .foot { position: absolute; width: 28px; height: 16px; background: #e7b56a; border-radius: 10px; top: 164px; }
+  .foot.l { left: 48px; } .foot.r { left: 86px; }
+  .monkey.surprised .eye { height: 20px; top: 50px; }
+  .monkey.surprised .mouth { width: 16px; height: 16px; border-radius: 50%; left: 77px; top: 74px; }
+  .monkey.giggle .eye { height: 4px; top: 60px; border-radius: 4px; }
+  .monkey.giggle .mouth { width: 20px; height: 12px; left: 74px; }
+  .monkey.giggle { animation: giggle .45s ease; }
+  .monkey.shrug .arm.down {
+    left: 4px; top: 72px; width: 46px; height: 16px; border-radius: 10px;
+    transform: rotate(-8deg); transform-origin: right center;
+  }
+  .monkey.shrug .arm.up { transform: rotate(36deg); }
+  .monkey.shrug .head { transform: rotate(-12deg); transform-origin: 50% 80%; }
+  .monkey.shrug .mouth { width: 16px; height: 6px; border-radius: 8px; left: 76px; top: 78px; }
+  .monkey.slip { transform: rotate(-12deg); }
+  .monkey.hiccup { animation: hic .35s ease; }
+  .monkey.juggle .bunch { animation: jug .5s ease; }
+  .monkey.dance { animation: dance .7s ease; }
+  .monkey.dance .foot.r { transform: translateY(-10px); }
+  @keyframes giggle { 40% { transform: translateY(-4px) rotate(3deg); } }
+  @keyframes hic { 40% { transform: translateY(-14px); } }
+  @keyframes jug { 50% { transform: translateY(-8px) rotate(-6deg); } }
+  @keyframes dance { 50% { transform: rotate(6deg) translateY(-6px); } }
+  .floater {
+    position: absolute; z-index: 4; width: 64px; height: 80px;
+    animation: drift 16s linear infinite;
+  }
+  .floater .bal { width: 54px; height: 64px; border-radius: 50%; margin: 0 auto;
+    box-shadow: inset -8px -10px 0 rgba(80,30,10,.12), inset 8px 10px 0 rgba(255,255,255,.5); }
+  .floater .tw { width: 2px; height: 16px; background: #7a4a28; margin: 0 auto; }
+  .floater.popped { animation: gone .35s ease forwards; }
+  @keyframes drift { from { transform: translateY(30px); } to { transform: translateY(-520px); } }
+  @keyframes gone { to { transform: scale(.2); opacity: 0; } }
+  .gag { position: absolute; z-index: 6; pointer-events: none; font-size: 28px; }
+  .bird { animation: bird .9s ease forwards; }
+  .frog { animation: frog 1s ease forwards; }
+  .fish { animation: fish 1.1s ease forwards; }
+  .fart { animation: fart 1.2s linear forwards; }
+  .stars { animation: stars 1s ease forwards; }
+  .chute { animation: chute 1.2s ease forwards; }
+  @keyframes bird { to { transform: translate(180px, -160px) rotate(20deg); opacity: 0; } }
+  @keyframes frog { 30% { transform: translate(40px, -30px); } 60% { transform: translate(90px, -10px); } 100% { transform: translate(150px, 20px); opacity: 0; } }
+  @keyframes fish { to { transform: translateY(180px); opacity: 0; } }
+  @keyframes fart { 40% { transform: translate(70px, -40px); } 70% { transform: translate(20px, -80px); } 100% { transform: translate(90px, -20px) scale(.4); opacity: 0; } }
+  @keyframes stars { to { transform: translateY(140px); opacity: 0; } }
+  @keyframes chute { 70% { transform: translate(20px, 90px); } 100% { transform: translate(60px, 120px); opacity: 0; } }
+  .replay {
+    position: absolute; z-index: 8; right: 12px; bottom: 12px;
+    border: 0; background: #fffaf2; color: #6a4632; border-radius: 999px;
+    padding: 8px 14px; font-weight: 700; box-shadow: 0 4px 0 rgba(80,50,20,.12);
+  }
+  @media (min-aspect-ratio: 1/1) {
+    .monkey { left: 4%; width: 140px; height: 160px; bottom: calc(4% + var(--lift) * 28%); }
+    .round { width: 52px; height: 52px; }
+    .floater { width: 52px; }
+  }
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+  <div class="sky"></div>
+  <div class="far" id="far"></div>
+  <div class="mid" id="mid"></div>
+  <div class="near" id="near"></div>
+  <div class="hud"><div class="round">←</div><div class="round">••</div></div>
+  <div class="monkey" id="monkey">
+    <div class="bunch" id="bunch"></div>
+    <div class="hero">
+      <div class="ear l"><i></i></div><div class="ear r"><i></i></div>
+      <div class="head"></div><div class="face"></div>
+      <div class="eye l"></div><div class="eye r"></div>
+      <div class="mouth"></div>
+      <div class="body"></div>
+      <div class="arm up"></div><div class="arm down"></div>
+      <div class="foot l"></div><div class="foot r"></div>
+    </div>
+  </div>
+  <div id="floaters"></div>
+  <div id="gags"></div>
+  <div class="note" id="note">Design mockup · slower sky · two balloons</div>
+  <button class="replay" id="replay" type="button">Play it again</button>
+</div>
+<script>
+const wide = () => matchMedia("(min-aspect-ratio: 1/1)").matches;
+const colors = ["#ff4b5c", "#3aa0ff", "#ffd23a", "#3dce5a", "#ff8a2a", "#b06bff"];
+const stage = document.getElementById("stage");
+const monkey = document.getElementById("monkey");
+const bunch = document.getElementById("bunch");
+const note = document.getElementById("note");
+let strings = 1;
+let lift = 0.08;
+let scroll = 0.05;
+
+function blobs(el, n, palette, y) {
+  el.innerHTML = "";
+  for (let i = 0; i < n; i++) {
+    const d = document.createElement("div");
+    d.className = "blob";
+    const s = 80 + (i % 5) * 36;
+    d.style.cssText = `width:${s}px;height:${s * 0.72}px;left:${(i * 17) % 100}%;top:${y + (i % 3) * 12}%;background:${palette[i % palette.length]}`;
+    el.append(d);
+  }
+}
+blobs(document.getElementById("far"), 7, ["#fff6", "#ffffff55"], 10);
+blobs(document.getElementById("mid"), 8, ["#2f8f4a", "#3aaa62", "#e7b56a"], 30);
+blobs(document.getElementById("near"), 6, ["#1f6b38", "#146b4a"], 46);
+
+function drawBunch() {
+  bunch.innerHTML = "";
+  const n = Math.min(6, strings);
+  for (let i = 0; i < n; i++) {
+    const s = document.createElement("div");
+    s.className = "string";
+    s.style.left = `${18 + i * 12}px`;
+    s.style.bottom = "0";
+    s.style.height = `${46 + (i % 3) * 10}px`;
+    const b = document.createElement("div");
+    b.className = "bb";
+    const size = i === n - 1 ? 34 : 22;
+    b.style.width = b.style.height = size + "px";
+    b.style.left = `${10 + i * 12}px`;
+    b.style.bottom = `${46 + (i % 3) * 10}px`;
+    b.style.background = i === n - 1 ? "#ff4b5c" : colors[i % colors.length];
+    bunch.append(s, b);
+  }
+}
+function apply() {
+  stage.style.setProperty("--scroll", String(scroll));
+  stage.style.setProperty("--lift", String(lift));
+}
+function pose(name) {
+  monkey.className = "monkey " + name;
+}
+function gag(kind, x, y) {
+  const el = document.createElement("div");
+  el.className = "gag " + kind;
+  el.style.left = x + "px";
+  el.style.top = y + "px";
+  el.textContent = { bird: "🐦", frog: "🐸", fish: "🐟", fart: "🎈", stars: "✨", chute: "🪂" }[kind];
+  document.getElementById("gags").append(el);
+  setTimeout(() => el.remove(), 1300);
+}
+function spawnFloater(x, color) {
+  const f = document.createElement("div");
+  f.className = "floater";
+  f.style.left = x + "%";
+  f.style.top = "62%";
+  f.style.animationDuration = wide() ? "18s" : "16s";
+  f.innerHTML = `<div class="bal" style="background:${color}"></div><div class="tw"></div>`;
+  document.getElementById("floaters").append(f);
+  return f;
+}
+function popFloater(f, kind, reaction) {
+  if (!f) return;
+  const r = f.getBoundingClientRect();
+  const host = stage.getBoundingClientRect();
+  gag(kind, r.left - host.left, r.top - host.top);
+  f.classList.add("popped");
+  setTimeout(() => f.remove(), 360);
+  strings += 1;
+  lift = Math.min(0.72, lift + 0.045);
+  scroll = Math.min(0.78, scroll + 0.035);
+  pose(reaction);
+  drawBunch();
+  apply();
+  note.textContent = "Pop, a surprise, then a small lift";
+}
+function levelLift() {
+  lift = Math.min(0.82, lift + 0.16);
+  scroll = Math.min(0.84, scroll + 0.14);
+  pose("dance");
+  apply();
+  note.textContent = "Level lift. The world drops.";
+}
+
+const portrait = [
+  [700, "bird", "surprised"],
+  [4200, "frog", "giggle"],
+  [7800, "wrong", "shrug"],
+  [10800, "fish", "slip"],
+  [14600, "fart", "hiccup"],
+  [18400, "stars", "juggle"],
+  [22200, "chute", "surprised"],
+  [26000, "lift", "dance"],
+];
+const land = [
+  [600, "chute", "dance"],
+  [5200, "stars", "juggle"],
+  [9800, "lift", "dance"],
+];
+
+let floaters = [];
+let timers = [];
+function reset() {
+  timers.forEach(clearTimeout);
+  timers = [];
+  document.getElementById("floaters").innerHTML = "";
+  document.getElementById("gags").innerHTML = "";
+  strings = 1;
+  lift = wide() ? 0.22 : 0.08;
+  scroll = wide() ? 0.28 : 0.05;
+  pose("");
+  drawBunch();
+  apply();
+  floaters = [spawnFloater(wide() ? 48 : 58, "#3aa0ff"), spawnFloater(wide() ? 68 : 74, "#ffd23a")];
+  note.textContent = wide()
+    ? "Two balloons, drifting slowly"
+    : "Two balloons. A slow rise.";
+  const script = wide() ? land : portrait;
+  script.forEach(([t, kind, reaction], i) => {
+    timers.push(setTimeout(() => {
+      if (kind === "lift") { levelLift(); return; }
+      if (kind === "wrong") {
+        pose("shrug");
+        note.textContent = "Wrong tap. A point, no surprise.";
+        const miss = floaters[1];
+        if (miss) { miss.style.transition = "left .5s"; miss.style.left = "86%"; }
+        return;
+      }
+      const f = floaters[i % floaters.length] || floaters[0];
+      popFloater(f, kind, reaction);
+      floaters[i % 2] = spawnFloater(52 + (i % 3) * 12, colors[(i + 2) % colors.length]);
+    }, t));
+  });
+}
+document.getElementById("replay").onclick = reset;
+const params = new URLSearchParams(location.search);
+reset();
+</script>
+</body>
+</html>

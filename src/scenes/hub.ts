@@ -11,26 +11,26 @@ const LAYOUT: AnimalId[] = ['hippo', 'turtle', 'giraffe', 'panda', 'lion', 'monk
 
 /** Portrait foot points, as percentages of the tall artwork. */
 const SPOTS: Record<AnimalId, [number, number]> = {
-  turtle: [60, 18],
-  hippo: [30, 25],
-  panda: [70, 38],
-  giraffe: [30, 49],
-  monkey: [68, 54],
-  lion: [36, 63],
-  penguin: [68, 72],
-  elephant: [38, 92],
+  turtle: [62.3, 16.6],
+  hippo: [30.8, 24.5],
+  panda: [68.6, 33.8],
+  giraffe: [33.1, 43],
+  monkey: [69.9, 53],
+  lion: [29.4, 62],
+  penguin: [66.7, 71.2],
+  elephant: [35.4, 84],
 }
 
-/** Foot point and pen ellipse on the 16:9 landscape artwork, in fractions. */
+/** Foot point and pen ellipse measured on the 16:9 landscape artwork. */
 const WIDE: Record<AnimalId, { x: number; y: number; cx: number; cy: number; rx: number; ry: number; s: number }> = {
-  hippo: { x: 0.195, y: 0.385, cx: 0.195, cy: 0.345, rx: 0.09, ry: 0.08, s: 0.15 },
-  turtle: { x: 0.405, y: 0.4, cx: 0.405, cy: 0.355, rx: 0.09, ry: 0.08, s: 0.14 },
-  giraffe: { x: 0.6, y: 0.385, cx: 0.6, cy: 0.34, rx: 0.09, ry: 0.08, s: 0.15 },
-  panda: { x: 0.8, y: 0.39, cx: 0.8, cy: 0.345, rx: 0.085, ry: 0.08, s: 0.14 },
-  lion: { x: 0.185, y: 0.705, cx: 0.185, cy: 0.655, rx: 0.095, ry: 0.085, s: 0.15 },
-  monkey: { x: 0.4, y: 0.705, cx: 0.4, cy: 0.655, rx: 0.095, ry: 0.085, s: 0.14 },
-  elephant: { x: 0.6, y: 0.69, cx: 0.6, cy: 0.64, rx: 0.095, ry: 0.085, s: 0.15 },
-  penguin: { x: 0.815, y: 0.7, cx: 0.815, cy: 0.655, rx: 0.085, ry: 0.08, s: 0.13 },
+  hippo: { x: 0.191, y: 0.408, cx: 0.191, cy: 0.367, rx: 0.08, ry: 0.09, s: 0.13 },
+  turtle: { x: 0.398, y: 0.4, cx: 0.398, cy: 0.353, rx: 0.09, ry: 0.095, s: 0.12 },
+  giraffe: { x: 0.61, y: 0.412, cx: 0.61, cy: 0.371, rx: 0.082, ry: 0.085, s: 0.13 },
+  panda: { x: 0.816, y: 0.418, cx: 0.816, cy: 0.383, rx: 0.082, ry: 0.08, s: 0.12 },
+  lion: { x: 0.175, y: 0.73, cx: 0.175, cy: 0.685, rx: 0.088, ry: 0.1, s: 0.13 },
+  monkey: { x: 0.391, y: 0.735, cx: 0.391, cy: 0.703, rx: 0.088, ry: 0.09, s: 0.12 },
+  elephant: { x: 0.607, y: 0.73, cx: 0.607, cy: 0.682, rx: 0.088, ry: 0.105, s: 0.13 },
+  penguin: { x: 0.819, y: 0.728, cx: 0.819, cy: 0.683, rx: 0.088, ry: 0.1, s: 0.12 },
 }
 
 export function mountHub(screen: HTMLElement, ctx: AppContext): () => void {
@@ -59,6 +59,11 @@ export function mountHub(screen: HTMLElement, ctx: AppContext): () => void {
     button.dataset.cy = String(wide.cy)
     button.dataset.rx = String(wide.rx)
     button.dataset.ry = String(wide.ry)
+    const n = LAYOUT.indexOf(id)
+    button.style.setProperty('--idle-delay', `${(n * 0.47) % 2.8}s`)
+    button.style.setProperty('--idle-time', `${3.2 + (n % 5) * 0.38}s`)
+    button.style.setProperty('--blink-delay', `${(n * 0.91 + 0.3) % 5.2}s`)
+    button.style.setProperty('--blink-time', `${5.6 + (n % 4) * 0.7}s`)
     button.innerHTML = `
       <span class="ground" aria-hidden="true"></span>
       <span class="buddy-slot">
@@ -140,7 +145,7 @@ export function mountHub(screen: HTMLElement, ctx: AppContext): () => void {
         button.style.top = `${oy + spot.y * dh}px`
         button.style.width = `${size}px`
         button.style.height = `${size}px`
-        button.style.transform = 'translate(-50%, -92%)'
+        button.style.transform = 'translate(-50%, -100%)'
       } else {
         const spot = SPOTS[id]
         button.style.left = `${ox + (spot[0] / 100) * dw}px`

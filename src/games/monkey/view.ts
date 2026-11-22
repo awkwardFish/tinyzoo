@@ -1,5 +1,5 @@
 import { CHARACTER_SRC } from '../../assets/characters.ts'
-import { iconBird, iconLock, iconStar } from '../../ui/icons.ts'
+import { iconBird, iconLock } from '../../ui/icons.ts'
 import type { GameApi, RunningGame } from '../types.ts'
 import {
   COLORS,
@@ -12,7 +12,6 @@ import {
   makeTarget,
   laneCountFor,
   matches,
-  oopsLine,
   popBalloon,
   promptLine,
   starsFor,
@@ -25,18 +24,72 @@ import {
 } from './logic.ts'
 import type { MonkeyProgress } from './progress.ts'
 
-const SPOTS: ReadonlyArray<readonly [number, number]> = [
-  [50, 86],
-  [30, 71],
-  [70, 57],
-  [32, 43],
-  [68, 29],
-  [48, 14],
-]
+interface FlightSpot {
+  pos: HTMLElement
+  x: number
+  y: number
+  r: number
+}
+
+/** Keep rising balloons out of the monkey, the jar, and each other. Sway is already in x. */
+function spreadFlight(
+  items: FlightSpot[],
+  width: number,
+  blocks: { left: number; right: number; top: number; bottom: number }[],
+) {
+  const gap = 14
+  const clearOf = (item: FlightSpot, block: { left: number; right: number; top: number; bottom: number }) => {
+    if (item.y + item.r < block.top + 2 || item.y - item.r > block.bottom - 2) return item.x
+    if (item.x + item.r < block.left + 2 || item.x - item.r > block.right - 2) return item.x
+    const rightSlot = block.right + item.r + 10
+    const leftSlot = block.left - item.r - 10
+    return Math.abs(rightSlot - item.x) <= Math.abs(item.x - leftSlot) ? rightSlot : leftSlot
+  }
+  for (let pass = 0; pass < 5; pass++) {
+    for (const item of items) {
+      item.x = Math.min(width - item.r - 6, Math.max(item.r + 6, item.x))
+      for (const block of blocks) item.x = clearOf(item, block)
+      item.x = Math.min(width - item.r - 6, Math.max(item.r + 6, item.x))
+    }
+    for (let i = 0; i < items.length; i++) {
+      for (let j = i + 1; j < items.length; j++) {
+        const a = items[i]
+        const b = items[j]
+        if (!a || !b) continue
+        const dx = b.x - a.x
+        const dy = b.y - a.y
+        const min = a.r + b.r + gap
+        const dist = Math.hypot(dx, dy) || 0.001
+        if (dist >= min) continue
+        const push = (min - dist) / 2
+        const ux = Math.abs(dx) < 0.5 ? (i % 2 === 0 ? -1 : 1) : dx / dist
+        a.x -= ux * push
+        b.x += ux * push
+      }
+    }
+  }
+  for (const item of items) {
+    item.x = Math.min(width - item.r - 6, Math.max(item.r + 6, item.x))
+    for (const block of blocks) item.x = clearOf(item, block)
+    item.x = Math.min(width - item.r - 6, Math.max(item.r + 6, item.x))
+  }
+}
+
+function buzz(pattern: number | number[]) {
+  const vibrate = navigator.vibrate?.bind(navigator)
+  if (!vibrate) return
+  try {
+    vibrate(pattern)
+  } catch {
+    /* some browsers throw if haptics are blocked */
+  }
+}
 
 const iconLevels = `<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="16" cy="46" r="7" fill="#ff8a2a"/><circle cx="32" cy="30" r="7" fill="#3aa0ff"/><circle cx="48" cy="16" r="7" fill="#ffd23a"/><path d="M21 42c7-6 8-8 14-14s8-8 16-12" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>`
 
 export function createMonkeyGame(api: GameApi): RunningGame {
+  const poseReady = typeof Image === 'undefined' ? null : new Image()
+  if (poseReady) poseReady.src = CHARACTER_SRC.monkey
   let progress: MonkeyProgress = api.loadMonkey()
   let level = progress.unlocked
   let state: RoundState = createRound(level, Math.random)
@@ -81,26 +134,18 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     })
   }
 
-  const lookAt = (x: number) => {
-    if (!mascot) return
-    const box = mascot.getBoundingClientRect()
-    const toward = x < box.left + box.width / 2 ? 'look-left' : 'look-right'
-    mascot.classList.remove('look-left', 'look-right', 'shrug')
-    mascot.classList.add(toward)
-  }
-
-  const cheer = () => {
-    if (!mascot) return
-    mascot.classList.remove('cheer')
-    void mascot.offsetWidth
-    mascot.classList.add('cheer')
-  }
-
-  const shake = () => {
-    if (!mascot) return
-    mascot.classList.remove('shake', 'shrug')
-    void mascot.offsetWidth
-    mascot.classList.add('shrug')
+  const pose = (name: 'hmm' | 'happy' | 'bye-pose') => {
+    if (!badge) return
+    badge.classList.remove('hmm', 'happy', 'bye-pose', 'redirect')
+    void badge.offsetWidth
+    badge.classList.add(name)
+    window.setTimeout(() => {
+      badge?.classList.remove(name)
+      if (name === 'hmm') badge?.classList.add('redirect')
+    }, name === 'hmm' ? 520 : 700)
+    if (name === 'hmm') {
+      window.setTimeout(() => badge?.classList.remove('redirect'), 1200)
+    }
   }
 
   const paintChrome = () => {
@@ -128,12 +173,7 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     paintHold(badge, state.target)
   }
 
-  const bye = () => {
-    if (!mascot) return
-    mascot.classList.remove('bye', 'shrug', 'cheer')
-    void mascot.offsetWidth
-    mascot.classList.add('bye')
-  }
+  const bye = () => pose('bye-pose')
 
   const launchBird = (x: number, y: number) => {
     if (!field) return
@@ -172,6 +212,7 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     }
     const seen = new Set<number>()
     const shown: number[] = []
+    const flight: { pos: HTMLElement; x: number; y: number; r: number }[] = []
     for (const balloon of state.balloons) {
       seen.add(balloon.id)
       let pos = nodes.get(balloon.id)
@@ -200,14 +241,15 @@ export function createMonkeyGame(api: GameApi): RunningGame {
       }
       const button = pos.querySelector('button')
       const band = playBand()
-      const sway = api.reducedMotion() ? 0 : Math.sin(balloon.phase * 1.15) * Math.min(22, band.free * 0.045)
       const graphic = balloon.boss ? Math.min(band.size * 2.2, height * 0.42) : band.size * balloon.scale
-      const pad = graphic / 2
-      const x0 = band.left + pad
-      const x1 = Math.max(x0 + 4, band.right - pad)
-      const x = Math.min(x1, Math.max(x0, x0 + balloon.x * (x1 - x0) + sway))
+      const sway = api.reducedMotion() || balloon.boss ? 0 : Math.sin(balloon.phase * 1.15) * Math.min(12, graphic * 0.16)
       const y = balloon.y * height
-      pos.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%)`
+      const reach = graphic / 2
+      const minX = reach + 8
+      const maxX = Math.max(minX + 4, band.width - reach - 8)
+      const x = balloon.boss ? band.width / 2 : minX + balloon.x * (maxX - minX) + sway
+      flight.push({ pos, x, y, r: reach })
+      pos.dataset.homeX = String(x)
       if (button) {
         button.style.width = `${graphic}px`
         button.style.height = `${graphic}px`
@@ -227,6 +269,20 @@ export function createMonkeyGame(api: GameApi): RunningGame {
         button.style.pointerEvents = onScreen ? 'auto' : 'none'
         if (onScreen) shown.push(balloon.id)
       }
+    }
+    const host = field.getBoundingClientRect()
+    const blocks = [root?.querySelector('.hold'), root?.querySelector('.jar'), root?.querySelector('.hold .example')]
+      .map((node) => node?.getBoundingClientRect())
+      .filter((rect): rect is DOMRect => Boolean(rect && rect.width > 8))
+      .map((rect) => ({
+        left: rect.left - host.left,
+        right: rect.right - host.left,
+        top: rect.top - host.top,
+        bottom: rect.bottom - host.top,
+      }))
+    spreadFlight(flight, field.clientWidth, blocks)
+    for (const item of flight) {
+      item.pos.style.transform = `translate3d(${item.x}px, ${item.y}px, 0) translate(-50%, -50%)`
     }
     const quiet = performance.now() - lastCorrect
     let hint: number | null = null
@@ -336,8 +392,9 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     const cy = rect.top + rect.height / 2
     const result = popped.result
     if (result.type === 'wrong') {
-      api.play('uhuh')
-      shake()
+      api.play('boop')
+      buzz(12)
+      pose('hmm')
       button.classList.remove('wobble')
       void button.offsetWidth
       button.classList.add('wobble')
@@ -345,9 +402,8 @@ export function createMonkeyGame(api: GameApi): RunningGame {
       button.dataset.wobbleTimer = String(
         window.setTimeout(() => {
           button.classList.remove('wobble')
-        }, 480),
+        }, 560),
       )
-      badge?.classList.add('remind')
       if (result.retry) {
         api.speak('monkeyRetry')
         window.clearTimeout(retryTimer)
@@ -356,16 +412,21 @@ export function createMonkeyGame(api: GameApi): RunningGame {
           if (!dead) startLevel(state.level, same)
         }, 700)
       } else {
-        api.say(oopsLine(state.target))
+        api.say('Hmm, find this one!')
       }
     }
     if (result.type === 'correct') {
-      api.play('pop', 1 + Math.min(5, result.combo - 1) * 0.08)
-      api.play('happy')
+      const streak = result.combo
+      api.play('pop', 1 + Math.min(5, streak - 1) * 0.08)
+      api.play(streak >= 3 ? 'special' : 'happy')
+      buzz(streak >= 3 ? [14, 28, 18] : 16)
+      root?.classList.remove('bump')
+      void root?.offsetWidth
+      root?.classList.add('bump')
+      window.setTimeout(() => root?.classList.remove('bump'), 240)
       lastCorrect = performance.now()
-      badge?.classList.remove('remind')
-      lookAt(cx)
-      cheer()
+      pose('happy')
+      if (streak >= 3) api.particles.confetti(api.reducedMotion(), false)
       if (field) {
         const ghost = button.cloneNode(true) as HTMLElement
         ghost.classList.add('squashing')
@@ -380,7 +441,7 @@ export function createMonkeyGame(api: GameApi): RunningGame {
       const color = (button.dataset.color as BalloonColor) || 'yellow'
       caught.push(color)
       flyCandy(color, cx, cy)
-      api.particles.burst(cx, cy, button.style.color || '#ffd24a', 22, false)
+      api.particles.burst(cx, cy, button.style.color || '#ffd24a', streak >= 3 ? 36 : 26, false)
       if (result.treat === 'gold') {
         api.play('gold')
         api.awardSticker()
@@ -390,13 +451,13 @@ export function createMonkeyGame(api: GameApi): RunningGame {
       sparkle(result.combo, cx, cy)
       if (result.done) win()
     }
-    if (result.type === 'wrong') lookAt(cx)
+    if (result.type === 'wrong') badge?.classList.add('remind')
     if (result.type === 'boss') {
       api.play('pop', 1 + Math.min(5, result.taps) * 0.08)
       api.play('happy')
-      lookAt(cx)
+      buzz(16)
+      pose('happy')
       lastCorrect = performance.now()
-      cheer()
       caught.push((button.dataset.color as BalloonColor) || state.target.color || 'yellow')
       flyCandy((button.dataset.color as BalloonColor) || 'yellow', cx, cy)
       api.particles.burst(cx, cy, button.style.color || '#ffd24a', 16, false)
@@ -427,16 +488,12 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     root.replaceChildren()
     const map = document.createElement('div')
     map.className = 'level-map'
-    map.innerHTML = `<svg class="map-trail" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M50 86 C 24 80, 22 76, 30 71 S 78 64, 70 57 S 22 50, 32 43 S 78 36, 68 29 S 40 20, 48 14" fill="none" stroke="#fff6e4" stroke-width="2.4" stroke-linecap="round"/></svg>`
     for (let n = 1; n <= LEVEL_COUNT; n++) {
       const locked = n > progress.unlocked
       const button = document.createElement('button')
       button.type = 'button'
       button.className = 'level-node'
       button.dataset.level = String(n)
-      const spot = SPOTS[n - 1] ?? [50, 50]
-      button.style.left = `${spot[0]}%`
-      button.style.top = `${spot[1]}%`
       const color = COLORS[(n - 1) % COLORS.length] ?? 'yellow'
       button.style.color = COLOR_HEX[color]
       if (locked) button.classList.add('locked')
@@ -445,9 +502,7 @@ export function createMonkeyGame(api: GameApi): RunningGame {
       if (n === justUnlocked) button.classList.add('just-unlocked')
       button.disabled = locked
       button.setAttribute('aria-label', locked ? `Level ${n}, locked` : `Level ${n}`)
-      const stars = progress.stars[n - 1] ?? 0
-      const starRow = Array.from({ length: stars }, () => `<i class="on">${iconStar}</i>`).join('')
-      button.innerHTML = `${nodeLesson(n)}${locked ? `<span class="lock">${iconLock}</span>` : ''}<span class="node-stars">${starRow}</span>`
+      button.innerHTML = `${nodeLesson(n)}<span class="node-num">${n}</span>${locked ? `<span class="lock">${iconLock}</span>` : ''}`
       if (!locked) {
         button.addEventListener('click', () => {
           api.play('ui')
@@ -471,8 +526,9 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     hold.type = 'button'
     badge = hold
     badge.className = 'hold target-badge'
-    badge.innerHTML = `<img class="buddy" alt="" src="${CHARACTER_SRC.monkey}" /><span class="eyelids"><i></i><i></i></span><span class="example"></span>`
+    badge.innerHTML = `<span class="mascot-pose"><img class="buddy" alt="" src="${poseReady?.src || CHARACTER_SRC.monkey}" /><span class="eyelids"><i></i><i></i></span></span><span class="example"></span>`
     mascot = badge.querySelector('img')
+    if (mascot) mascot.dataset.stay = 'monkey'
     badge.addEventListener('click', () => {
       api.play('ui')
       api.say(promptLine(state.target))
@@ -573,7 +629,7 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     const beforeFarewell = state.farewells ?? 0
     const band = field ? playBand() : null
     const lanes = band
-      ? Math.max(1, Math.min(laneCountFor(band.width), Math.floor(band.free / (band.size * 1.2)) || 1))
+      ? Math.max(3, Math.min(laneCountFor(band.width), Math.floor((band.width - 24) / (band.size * 1.15)) || 3))
       : 3
     state = ensureDecoy(ensureAnchor(tick(state, dt * speed, Math.random, lanes)))
     if (generation !== loop || mode !== 'play') return

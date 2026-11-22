@@ -94,7 +94,7 @@ export function laneCountFor(width: number): number {
 export function laneCenters(count: number): number[] {
   const n = Math.max(1, Math.min(6, Math.round(count) || 3))
   if (n === 1) return [0.5]
-  const edge = n <= 3 ? 0.22 : 0.1
+  const edge = n <= 3 ? 0.16 : 0.1
   return Array.from({ length: n }, (_, index) => edge + ((1 - edge * 2) * index) / (n - 1))
 }
 

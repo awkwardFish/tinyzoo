@@ -8,15 +8,28 @@ There is no hand demo and no acted-out wrong tap. The round starts in play. The 
 
 ## 2. Balloon motion and art
 
-Each balloon is a glossy body, a white highlight, a small knot, and a curved string that sways a beat behind the body. They are born with the whole body below the bottom edge of the screen, drift up with a side-to-side sway and a small tilt, and keep a little speed difference so they do not march. They leave by rising fully past the top edge. Crossing the screen takes several seconds. A pop bursts into pieces, plays the pop sound, and the string drops away.
+Each balloon is a glossy body, a white highlight, a small knot, and a curved string. They are born below the bottom edge and rise in lanes spread across the full width of the sky. A balloon never sits on top of another one: at spawn and while they drift, centers stay at least a balloon-width apart, and the sway is clamped so it cannot push two balloons together. The monkey and the jar stay clear. They leave by rising fully past the top edge. A correct pop squashes, bursts into pieces of that color, plays a rising pop, and the string drops away while a candy arcs into the jar.
 
 ## 3. Size
 
-The body is about 22% of the short side of the screen in portrait, and about 14% in landscape, blended a little with the screen area and capped so a balloon still fits in the open sky between the monkey and the jar. The monkey and the jar are a reserved strip. Rising balloons stay in the gap and do not cover either one.
+The body is about 22% of the short side of the screen in portrait, and about 14% in landscape, blended a little with the screen area. The monkey’s held balloon is that same size. The monkey and the jar are obstacles the balloons route around, not a single narrow column.
 
 ## 4. Which balloon
 
-The monkey’s balloon is the target. It uses the same art as the playfield. “Any color” is a round balloon with rainbow stripes across the body, not a cropped card. Tapping the monkey’s balloon says the cue again. It stays on screen in every orientation.
+The monkey holds the target by the string. The balloon floats just above the hand, bobs, and the monkey looks up at it. “Any color” is a round balloon with rainbow stripes. Tapping the monkey says the cue again. A soft ring still pulses behind a live match after a few quiet seconds.
+
+## Wrong answers
+
+Preschool games almost never punish a wrong tap. The child should understand “not that one” and be shown the right one again, with no red X, no lost life on screen, and no fail tone.
+
+- Toca Boca treats a wrong gesture as play. The object wiggles, slides back, or does something silly, and the scene stays open. There is no score and no “you failed.”
+- Sago Mini answers with the character. A puzzled look or a bounce, then the character shows the action again. The toy is still in the child’s hands.
+- Khan Academy Kids wiggles the wrong choice and repeats the prompt, often highlighting what to try. Progress is not taken away for a single miss at this age.
+- PBS Kids has the character restate the goal out loud and bounce the wrong item back. The right choice stays available.
+- Duolingo ABC uses a soft bonk, not a buzzer. The wrong letter shakes and the correct one is emphasized. There is no fail screen for a preschool tap.
+- Endless Alphabet refuses the wrong letter with a bounce. The monster only accepts the letter it is holding up, so the held object is the instruction.
+
+tinyZoo follows that pattern. A wrong balloon boings, squashes, and drifts aside without popping. A soft boop plays. The monkey shakes its head, then lifts and shakes the balloon in its hand. The voice says “Hmm, find this one!” Three wrong taps still replay the same target, but that restart is quiet, not a game over. A right tap is the juicy one: squash and pop, a burst in the balloon’s color, a tiny screen bump, a pop that rises in pitch as a streak builds, the monkey cheering and lifting its balloon, a candy arcing into the jar with a sparkle, and a short vibration where the device allows it. Three correct taps in a row add an extra burst. The monkey picture itself is never swapped or remounted, so it cannot blink out between poses.
 
 ## 5. Progress
 

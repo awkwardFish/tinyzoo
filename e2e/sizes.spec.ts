@@ -60,6 +60,7 @@ for (const size of SIZES) {
     let sawBelow = false
     let sawAbove = false
     let overlapped = false
+    let crowded = false
     const started = Date.now()
     while (Date.now() - started < 18_000 && !(sawBelow && sawAbove)) {
       const sample = await page.evaluate(() => {
@@ -72,7 +73,9 @@ for (const size of SIZES) {
         let below = false
         let above = false
         let overlap = false
+        let crowded = false
         let body = 0
+        const live: DOMRect[] = []
         for (const node of document.querySelectorAll<HTMLElement>('.balloon:not(.boss)')) {
           const y = Number(node.dataset.y ?? '0')
           const box = node.getBoundingClientRect()
@@ -82,13 +85,16 @@ for (const size of SIZES) {
           if (onScreen) {
             body = Math.max(body, box.width)
             if (blocks.some((block) => hit(box, block))) overlap = true
+            if (live.some((other) => hit(box, other))) crowded = true
+            live.push(box)
           }
         }
-        return { below, above, overlap, body }
+        return { below, above, overlap, crowded, body }
       })
       sawBelow = sawBelow || sample.below
       sawAbove = sawAbove || sample.above
       overlapped = overlapped || sample.overlap
+      crowded = crowded || sample.crowded
       if (sample.body > 0) {
         const fraction = sample.body / short
         if (landscape) expect(fraction).toBeLessThan(0.2)
@@ -100,6 +106,7 @@ for (const size of SIZES) {
     expect(sawBelow).toBe(true)
     expect(sawAbove).toBe(true)
     expect(overlapped).toBe(false)
+    expect(crowded).toBe(false)
     expect(await page.locator('.hand.on').count()).toBe(0)
 
     let filled = false

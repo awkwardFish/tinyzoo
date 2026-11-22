@@ -14,15 +14,17 @@ import chuteUrl from '../assets/proto/proto-chute.webp'
 import starsUrl from '../assets/proto/proto-stars.webp'
 import butterflyUrl from '../assets/proto/proto-butterfly.webp'
 import fishUrl from '../assets/proto/proto-fish.webp'
+import oopsUrl from '../assets/proto/proto-oops.webp'
+import sitUrl from '../assets/proto/proto-sit.webp'
+import branchUrl from '../assets/proto/proto-branch.webp'
 
 /** Level 1 of the v2 pacing table: 8 pops, 14s to cross one screen, 2 in the sky. */
 const GOAL = 8
 const CROSS = 14
-const HOP = 96
-const POP_RISE = 18
-const LIFT_MS = 2700
-const SURPRISE_MS = 2300
 const REACT_MS = 1500
+/** Critically damped rise. One step settles in about 0.6s, and velocity carries into the next tap. */
+const RISE_OMEGA = 8.2
+const CAM_OMEGA = 3.1
 
 const POSE = {
   float: floatUrl,
@@ -32,6 +34,8 @@ const POSE = {
   slip: slipUrl,
   dance: danceUrl,
   shrug: shrugUrl,
+  oops: oopsUrl,
+  sit: sitUrl,
 } as const
 
 const GAG = {
@@ -58,6 +62,8 @@ const PAW: Record<PoseName, { x: number; y: number }> = {
   slip: { x: 0.73, y: 0.045 },
   dance: { x: 0.8, y: 0.07 },
   shrug: { x: 0.12, y: 0.08 },
+  oops: { x: 0.67, y: 0.02 },
+  sit: { x: 0.5, y: 0.2 },
 }
 
 const ASPECT: Record<PoseName, number> = {
@@ -68,6 +74,8 @@ const ASPECT: Record<PoseName, number> = {
   slip: 782 / 913,
   dance: 731 / 900,
   shrug: 670 / 883,
+  oops: 710 / 1107,
+  sit: 729 / 987,
 }
 
 const CONE = (25 * Math.PI) / 180
@@ -91,14 +99,24 @@ interface Metrics {
   stack: number
   balloon: number
   lanes: number[]
+  /** Same pixel step for every correct pop and every wrong-tap sink. */
+  step: number
+  branchW: number
+  branchH: number
+  branchTop: number
 }
 
 function bunchSize(index: number, sky: number) {
   return sky * Math.min(0.7, 0.48 + index * 0.045)
 }
 
+const clusterCache = new Map<string, Array<{ x: number; y: number; size: number }>>()
+
 /** Balloons packed into the upward cone, closest to the paw first, so the bouquet stays short. */
 function cluster(count: number, sky: number) {
+  const key = `${count}:${Math.round(sky)}`
+  const cached = clusterCache.get(key)
+  if (cached) return cached
   const placed: Array<{ x: number; y: number; size: number }> = []
   for (let i = 0; i < count; i++) {
     const size = bunchSize(i, sky)
@@ -106,9 +124,9 @@ function cluster(count: number, sky: number) {
     const prefer = PREFER_DEG[i] ?? 0
     let best: { x: number; y: number; size: number; score: number } | null = null
     for (let deg = prefer - 12; deg <= prefer + 12; deg += 2) {
-      if (Math.abs(deg) > 24) continue
+      if (Math.abs(deg) > 20) continue
       const ang = (deg * Math.PI) / 180
-      for (let dist = 16; dist < 340; dist += 2) {
+      for (let dist = 16; dist < 900; dist += 3) {
         const kx = Math.sin(ang) * dist
         const ky = -Math.cos(ang) * dist
         if (Math.atan2(Math.abs(kx), dist) > CONE + 0.001) continue
@@ -116,7 +134,9 @@ function cluster(count: number, sky: number) {
         const cy = ky - rad
         let clear = true
         for (const other of placed) {
-          if (Math.hypot(cx - other.x, cy - other.y) < rad + other.size / 2 + 4) {
+          const need = rad + other.size / 2 + 8
+          // The hit test uses the square element, so a circle gap is not enough.
+          if (Math.abs(cx - other.x) < need && Math.abs(cy - other.y) < need) {
             clear = false
             break
           }
@@ -127,8 +147,25 @@ function cluster(count: number, sky: number) {
         break
       }
     }
+    if (!best) {
+      let dist = 16 + i * size
+      for (let guard = 0; guard < 40; guard++) {
+        const cy = -dist - rad
+        let clear = true
+        for (const other of placed) {
+          const need = rad + other.size / 2 + 8
+          if (Math.abs(0 - other.x) < need && Math.abs(cy - other.y) < need) clear = false
+        }
+        if (clear) {
+          best = { x: 0, y: cy, size, score: dist }
+          break
+        }
+        dist += size * 0.55
+      }
+    }
     if (best) placed.push({ x: best.x, y: best.y, size: best.size })
   }
+  clusterCache.set(key, placed)
   return placed
 }
 
@@ -188,39 +225,52 @@ function measure(stage: HTMLElement): Metrics {
   const h = stage.clientHeight
   const wide = w / h > 1
   const short = Math.min(w, h)
-  const hud = wide ? 68 : 88
-  // Landscape stays a little smaller so the bunch still fits above his paw.
-  const monkeyH = Math.round(short * (wide ? 0.3 : 0.4))
-  const footGap = wide ? 4 : 10
+  const hud = Math.round(Math.min(108, Math.max(wide ? 72 : 84, short * 0.09)))
+  // Big screens keep the monkey a real share of the height, not a phone sprite lost in the corner.
+  const monkeyH = Math.round(short * (wide ? 0.34 : 0.4))
+  const footGap = wide ? 8 : 12
   const restTop = h - footGap - monkeyH
   const host = stage.getBoundingClientRect()
   const buttons = Array.from(stage.querySelectorAll<HTMLElement>('[data-hit="hud"]'), (el) => el.getBoundingClientRect())
   const laidOut = buttons.some((box) => box.width > 8)
-  const leftEdge = laidOut ? Math.min(...buttons.map((box) => box.right)) - host.left : wide ? 80 : 88
-  const rightEdge = laidOut ? Math.max(...buttons.map((box) => box.left)) - host.left : w - (wide ? 80 : 88)
+  const leftEdge = laidOut ? Math.min(...buttons.map((box) => box.right)) - host.left : wide ? 88 : 96
+  const rightEdge = laidOut ? Math.max(...buttons.map((box) => box.left)) - host.left : w - (wide ? 88 : 96)
+  // Shrug points across the sky on purpose, so the lanes clear every other pose and let that hand aim at the balloon.
   const reach = Math.max(
-    ...((Object.keys(PAW) as PoseName[]).map((name) => monkeyH * ASPECT[name] * (1 - PAW[name].x))),
+    ...((Object.keys(PAW) as PoseName[])
+      .filter((name) => name !== 'shrug')
+      .map((name) => monkeyH * ASPECT[name] * (1 - PAW[name].x))),
   )
-  let balloon = Math.max(48, Math.min(60, short * 0.17))
+  // About 25% larger than the old short*0.154 sky balloons, and the same fraction on a laptop.
+  let balloon = short * 0.192
   let pawX = leftEdge + 80
   let lanes = [0, 1]
   let bounds = bunchBounds(BUNCH_CAP, balloon)
   for (let pass = 0; pass < 2; pass++) {
     bounds = bunchBounds(BUNCH_CAP, balloon)
-    const minPaw = leftEdge + 12 + bounds.left
-    const maxPaw = rightEdge - 12 - bounds.right
+    const minPaw = leftEdge + 14 + bounds.left
+    const maxPaw = rightEdge - 14 - bounds.right
     pawX = minPaw <= maxPaw ? minPaw : (leftEdge + rightEdge) / 2
-    const laneStart = wide ? Math.max(pawX + reach + 18, w * 0.4) : pawX + reach + 14
-    const laneSpacing = Math.max(90, w - laneStart - 12) / 2
-    balloon = Math.max(48, Math.min(60, short * 0.17, (laneSpacing - 14) / 1.18))
+    const laneStart = wide ? Math.max(pawX + reach + 20, w * 0.36) : pawX + reach + 16
+    const laneSpacing = Math.max(balloon * 1.15, w - laneStart - 12) / 2
+    const fit = Math.max(short * 0.15, (laneSpacing - 8) / 1.02)
+    balloon = Math.min(short * 0.192, fit)
     lanes = [0, 1].map((i) => laneStart + laneSpacing * (i + 0.5) - balloon / 2)
   }
-  // The paw rests this far down. Rise plus the lift lead have to leave the bouquet on screen.
+  const branchW = Math.min(w * 0.78, monkeyH * 2.55)
+  const branchH = branchW * (268 / 1178)
+  const branchTop = hud + Math.round(short * 0.09)
   const pawRest = restTop + 0.04 * monkeyH
+  const goalPaw = branchTop + branchH * 0.46
+  const goalRise = Math.max(GOAL * 28, pawRest - goalPaw)
+  const step = Math.round(goalRise / GOAL)
   const spare = Math.max(88, pawRest - bounds.above - 8)
-  const lead = Math.min(64, Math.max(28, spare * (wide ? 0.42 : 0.14)))
-  const maxRise = Math.max(48, spare - lead)
-  return { w, h, wide, short, hud, monkeyH, pawX, restTop, maxRise, lead, stack: bounds.above, balloon, lanes }
+  const lead = Math.min(48, Math.max(16, spare * 0.08))
+  const maxRise = goalRise
+  return {
+    w, h, wide, short, hud, monkeyH, pawX, restTop, maxRise, lead, stack: bounds.above,
+    balloon, lanes, step, branchW, branchH, branchTop,
+  }
 }
 
 function portraitBeats(): Beat[] {
@@ -305,24 +355,41 @@ export function mountBalloonV2(root: HTMLElement) {
   poseWrap.append(pose, pawEl)
   actor.append(poseWrap)
 
+  const branch = document.createElement('img')
+  branch.className = 'branch'
+  branch.alt = ''
+  branch.src = branchUrl
+
   const leashes = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
   leashes.setAttribute('class', 'leashes')
   const balloonsHost = document.createElement('div')
   const gags = document.createElement('div')
+  const bits = document.createElement('div')
+  bits.className = 'bits'
   const stringEnds = document.createElement('div')
-  stage.append(world, balloonsHost, actor, leashes, stringEnds, gags, hud)
+  stage.append(world, branch, balloonsHost, actor, leashes, stringEnds, gags, bits, hud)
   root.append(stage)
 
   let pops = 0
-  let heldRise = 0
+  let steps = 0
+  let targetRise = 0
+  let rise = 0
+  let riseVel = 0
+  let stepNow = 48
+  let stepLocked = 0
   let bunchLead = 0
-  let hop = 0
   let swayNow = 0
   let flipNow = 1
   let camera = 0
-  let lift: { from: number; to: number; t0: number } | null = null
+  let camVel = 0
+  let branchY = -300
+  let branchVel = 0
+  let phase: 'play' | 'arrive' | 'letgo' | 'sit' | 'card' | 'map' = 'play'
+  let sitAt = 0
+  let pointAt = 0
   let poseUntil = 0
   let said = false
+  let introSpawned = false
   let beatI = 0
   let colorN = 0
   let idN = 1
@@ -332,6 +399,7 @@ export function mountBalloonV2(root: HTMLElement) {
   const beats = () => (measure(stage).wide ? landBeats() : portraitBeats())
   let wideLocked = false
   let reelWide = false
+  stage.dataset.phase = 'play'
 
   interface Held {
     el: HTMLElement
@@ -347,6 +415,8 @@ export function mountBalloonV2(root: HTMLElement) {
     age: number
   }
   const held: Held[] = []
+  const freed: Held[] = []
+  const liveGags: Array<{ kind: GagName; el: HTMLElement; t: number; dur: number }> = []
 
   function paintLayers(wide: boolean) {
     skyJungle.src = wide ? SCENE_SRC.monkeyLand : SCENE_SRC.monkey
@@ -453,34 +523,27 @@ export function mountBalloonV2(root: HTMLElement) {
 
   function showGag(name: GagName, anchor: DOMRect) {
     const m = measure(stage)
-    const size = Math.round(m.short * 0.4)
     const host = stage.getBoundingClientRect()
     const ax = anchor.left - host.left + anchor.width / 2
     const ay = anchor.top - host.top + anchor.height / 2
-    // Keep the reveal in the open sky, nudged toward the balloon, so it stays large and clear of the monkey.
-    const cx = Math.max(size / 2 + 8, Math.min(m.w - size / 2 - 8, ax))
-    const cy = Math.max(m.hud + size / 2 + 8, Math.min(m.h * 0.4, ay))
-    const left = cx - size / 2
-    const top = cy - size / 2
-    gags.replaceChildren()
+    const size = Math.round(m.short * (name === 'fish' || name === 'stars' ? 0.16 : 0.22))
     const gag = document.createElement('div')
     gag.className = `gag ${name}`
     gag.style.width = `${size}px`
     gag.style.height = `${size}px`
-    gag.style.left = `${left}px`
-    gag.style.top = `${top}px`
-    gag.style.setProperty('--dx', `${ax - (left + size / 2)}px`)
-    gag.style.setProperty('--dy', `${ay - (top + size / 2)}px`)
-    const exitX = name === 'fish' ? '0px' : name === 'frog' ? '30px' : '46px'
-    const exitY = name === 'fish' ? '36px' : name === 'chute' ? '28px' : '-24px'
-    gag.style.setProperty('--ex', exitX)
-    gag.style.setProperty('--ey', exitY)
-    const img = document.createElement('img')
-    img.alt = ''
-    img.src = GAG[name]
-    gag.append(img)
+    gag.style.left = `${ax - size / 2}px`
+    gag.style.top = `${ay - size / 2}px`
+    const count = name === 'fish' ? 5 : name === 'stars' ? 6 : 1
+    for (let i = 0; i < count; i++) {
+      const img = document.createElement('img')
+      img.alt = ''
+      img.src = GAG[name]
+      img.dataset.i = String(i)
+      gag.append(img)
+    }
     gags.append(gag)
-    window.setTimeout(() => gag.remove(), SURPRISE_MS + 40)
+    liveGags.push({ kind: name, el: gag, t: 0, dur: 2.1 })
+    if (liveGags.length > 3) liveGags.shift()?.el.remove()
   }
 
   function setPose(name: PoseName, hold = REACT_MS) {
@@ -495,8 +558,34 @@ export function mountBalloonV2(root: HTMLElement) {
     placePaw()
   }
 
+  function syncTarget(m: Metrics) {
+    const button = stage.querySelector<HTMLElement>('[data-hit="hud"]')
+    if (stepLocked === 0 && (button?.getBoundingClientRect().width ?? 0) > 8) stepLocked = m.step
+    const step = stepLocked || m.step
+    stepNow = step
+    targetRise = steps * step
+    stage.dataset.steps = String(steps)
+    stage.dataset.step = step.toFixed(1)
+    stage.dataset.target = targetRise.toFixed(1)
+    stage.dataset.held = String(held.filter((bit) => bit.joined).length)
+  }
+
+  function climb(dir: 1 | -1) {
+    const next = dir > 0 ? steps + 1 : Math.max(0, steps - 1)
+    if (next === steps) return
+    steps = next
+    // A correct tap never inherits downward speed. A wrong tap never keeps climbing.
+    riseVel = dir > 0 ? Math.max(0, riseVel) : Math.min(0, riseVel)
+    syncTarget(measure(stage))
+    if (!reel && phase === 'play' && steps >= GOAL) {
+      phase = 'arrive'
+      pointAt = 0
+      stage.dataset.phase = 'arrive'
+    }
+  }
+
   function pop(item: SkyBalloon, gag?: GagName, face?: PoseName) {
-    if (lift) return
+    if (phase !== 'play') return
     const order: GagName[] = ['bird', 'frog', 'chute', 'stars', 'butterfly', 'fish']
     const faces: PoseName[] = ['cheer', 'giggle', 'slip', 'dance', 'cheer', 'bonk']
     const name = gag ?? order[pops % order.length]
@@ -509,74 +598,42 @@ export function mountBalloonV2(root: HTMLElement) {
     const index = balloons.indexOf(item)
     if (index >= 0) balloons.splice(index, 1)
     pops += 1
-    hop += HOP
-    heldRise += POP_RISE
-    const m = measure(stage)
-    heldRise = Math.min(heldRise, Math.max(0, m.maxRise - 180))
+    climb(1)
     if (held.length < BUNCH_CAP) held.push(makeHeld(MATCH, fromX, fromY))
     setPose(reaction, REACT_MS)
     showGag(name, rect)
     playGag(name)
     stage.dataset.pops = String(pops)
-    if (!reel && pops >= GOAL) beginLift()
+  }
+
+  function pointAtMatch() {
+    setPose('shrug', REACT_MS)
+    const match = balloons.find((balloon) => balloon.match)
+    if (!match) return
+    const balloonBox = match.body.getBoundingClientRect()
+    const actorBox = actor.getBoundingClientRect()
+    const balloonX = balloonBox.left + balloonBox.width / 2
+    const actorX = actorBox.left + actorBox.width / 2
+    actor.dataset.flip = balloonX < actorX ? '1' : '0'
+    match.el.classList.remove('hint')
+    void match.el.offsetWidth
+    match.el.classList.add('hint')
   }
 
   function miss(item: SkyBalloon) {
-    if (lift) return
-    audio.play('boop')
+    if (phase !== 'play') return
+    audio.play('boop', 0.62)
     item.el.classList.remove('wobble')
     void item.el.offsetWidth
     item.el.classList.add('wobble')
-    setPose('shrug', REACT_MS)
-    const match = balloons.find((balloon) => balloon.match)
-    if (match) {
-      const balloonBox = match.body.getBoundingClientRect()
-      const actorBox = actor.getBoundingClientRect()
-      const balloonX = balloonBox.left + balloonBox.width / 2
-      const actorX = actorBox.left + actorBox.width / 2
-      actor.dataset.flip = balloonX < actorX ? '1' : '0'
-      match.el.classList.remove('hint')
-      void match.el.offsetWidth
-      match.el.classList.add('hint')
+    const caught = held.filter((bit) => bit.joined)
+    const lost = caught[caught.length - 1]
+    if (lost) {
+      puff(lost)
+      climb(-1)
     }
-  }
-
-  function beginLift() {
-    if (lift) return
-    const m = measure(stage)
-    const from = heldRise
-    const to = Math.max(from + 120, m.maxRise * 0.92)
-    lift = { from, to: Math.min(to, m.maxRise), t0: performance.now() }
-    setPose('float', 1500)
-    audio.play('win')
-    launchBirds(m)
-    stage.dataset.lift = 'on'
-  }
-
-  function launchBirds(m: Metrics) {
-    const host = stage.getBoundingClientRect()
-    const buttons = Array.from(hud.querySelectorAll<HTMLElement>('[data-hit="hud"]'), (el) => el.getBoundingClientRect())
-    const leftBtn = buttons.reduce((a, b) => (a.left < b.left ? a : b))
-    const rightBtn = buttons.reduce((a, b) => (a.left > b.left ? a : b))
-    const size = Math.min(Math.round(m.short * 0.14), Math.round(leftBtn.height - 14))
-    const height = Math.round(size * 0.72)
-    const x0 = leftBtn.right - host.left + 18
-    const x1 = rightBtn.left - host.left - size - 28
-    const travel = Math.max(40, x1 - x0)
-    for (let i = 0; i < 2; i++) {
-      const bird = document.createElement('img')
-      bird.alt = ''
-      bird.src = birdUrl
-      bird.className = 'pass-bird'
-      bird.style.width = `${size}px`
-      bird.style.height = `${height}px`
-      bird.style.left = `${x0}px`
-      bird.style.top = `${leftBtn.top - host.top + (leftBtn.height - height) / 2}px`
-      bird.style.setProperty('--pass', `${travel}px`)
-      bird.style.animationDelay = `${i * 0.55}s`
-      stage.append(bird)
-      window.setTimeout(() => bird.remove(), 3200)
-    }
+    setPose('oops', 1100)
+    pointAt = performance.now() + 780
   }
 
   function placeBalloon(item: SkyBalloon, m: Metrics) {
@@ -595,8 +652,18 @@ export function mountBalloonV2(root: HTMLElement) {
     }
   }
 
+  function springToward(pos: number, vel: number, target: number, dt: number, omega: number) {
+    const err = target - pos
+    const accel = omega * omega * err - 2 * omega * vel
+    const nextVel = vel + accel * dt
+    let next = pos + nextVel * dt
+    if (err >= 0 && next > target) next = target
+    if (err < 0 && next < target) next = target
+    return { pos: next, vel: nextVel }
+  }
+
   function frame(now: number) {
-    const dt = Math.min(0.05, (now - last) / 1000)
+    const dt = Math.min(0.034, (now - last) / 1000)
     last = now
     const m = measure(stage)
     if (!wideLocked) {
@@ -604,42 +671,65 @@ export function mountBalloonV2(root: HTMLElement) {
       reelWide = m.wide
       paintLayers(m.wide)
     }
-    if (lift) {
-      const u = Math.min(1, (now - lift.t0) / LIFT_MS)
-      const eased = 1 - (1 - u) ** 2.2
-      heldRise = lift.from + (lift.to - lift.from) * eased
-      if (u >= 1) {
-        heldRise = lift.to
-        lift = null
-        stage.dataset.lift = 'done'
-      }
+    syncTarget(m)
+    const rising = targetRise >= rise - 0.01
+    const moved = springToward(rise, riseVel, targetRise, dt, RISE_OMEGA)
+    riseVel = moved.vel
+    if (rising && moved.pos < rise) {
+      riseVel = Math.max(0, riseVel)
+    } else if (!rising && moved.pos > rise) {
+      riseVel = Math.min(0, riseVel)
+    } else {
+      rise = Math.max(0, moved.pos)
     }
-    hop *= Math.exp(-dt * 1.7)
-    if (hop < 0.4) hop = 0
-    const leadTarget = lift ? m.lead : 0
-    bunchLead += (leadTarget - bunchLead) * (1 - Math.exp(-dt * (lift ? 3.4 : 1.8)))
-    const follow = lift ? 0.55 : 1.15
-    camera += (heldRise - camera) * (1 - Math.exp(-dt * follow))
-    const fade = Math.min(1, Math.max(0, (heldRise - 30) / (m.maxRise * 0.72)))
+    if (rising && rise > targetRise) rise = targetRise
+    if (!rising && rise < targetRise) rise = targetRise
+    stage.dataset.rise = rise.toFixed(2)
+
+    const cam = springToward(camera, camVel, rise, dt, CAM_OMEGA)
+    camera = cam.pos
+    camVel = cam.vel
+    bunchLead += (0 - bunchLead) * (1 - Math.exp(-dt * 2))
+    const branchGoal = phase === 'play' ? -m.branchH - 24 : m.branchTop
+    const branched = springToward(branchY, branchVel, branchGoal, dt, 4.2)
+    branchY = branched.pos
+    branchVel = branched.vel
+    branch.style.width = `${m.branchW}px`
+    branch.style.height = `${m.branchH}px`
+    branch.style.left = `${m.pawX - m.branchW * 0.42}px`
+    branch.style.top = `${branchY}px`
+
+    const fade = Math.min(1, Math.max(0, rise / (m.maxRise * 0.85)))
     skyBeach.style.opacity = String(fade)
     skyJungle.style.opacity = String(1 - fade * 0.35)
-    skyJungle.style.transform = `translate3d(0, ${camera * 0.1}px, 0)`
+    skyJungle.style.transform = `translate3d(0, ${camera * 0.12}px, 0)`
     skyBeach.style.transform = `translate3d(0, ${camera * 0.05}px, 0)`
-    ground.style.transform = `translate3d(0, ${camera * 0.72}px, 0)`
-    ground.style.opacity = String(1 - fade * 0.85)
+    ground.style.transform = `translate3d(0, ${camera * 0.82}px, 0)`
+    ground.style.opacity = String(1 - fade * 0.9)
 
-    swayNow = Math.sin(now / (lift ? 280 : 560)) * (lift ? 7 : 1.8)
+    if (phase === 'arrive' && rise > targetRise - 10) beginSit(m)
+    if (phase === 'letgo' && sitAt && now >= sitAt) {
+      phase = 'sit'
+      stage.dataset.phase = 'sit'
+      setPose('sit', 20000)
+      confetti(m.pawX, m.branchTop + m.branchH * 0.2, 16)
+      audio.play('cheer')
+      sitAt = now + 1500
+    }
+    if (phase === 'sit' && sitAt && now >= sitAt) showCard()
+    if (pointAt && phase === 'play' && now >= pointAt) {
+      pointAt = 0
+      pointAtMatch()
+    }
+
+    swayNow = phase === 'sit' || phase === 'card' || phase === 'map' ? 0 : Math.sin(now / 620) * 1.3
     flipNow = actor.dataset.flip === '1' ? -1 : 1
-    const bob = Math.sin(now / 360) * (lift ? 5 : 2.5)
     const aspect = ASPECT[currentPose()]
     const anchor = PAW[currentPose()]
     const actorH = m.monkeyH
     const actorW = Math.round(actorH * aspect)
-    const pawDrop = anchor.y * actorH
-    // Keep the top of the bouquet on screen even during the hop.
-    const minTop = m.stack + bunchLead + 8 - pawDrop
-    const top = Math.max(minTop, m.restTop - heldRise - hop + bob)
-    // The raised paw stays at pawX for every pose, so the bouquet never slides onto his face.
+    const seated = phase === 'sit' || phase === 'card' || phase === 'map'
+    const top = seated ? branchY + m.branchH * 0.55 - actorH * 0.7 : m.restTop - rise
     actor.style.left = `${m.pawX - actorW * anchor.x}px`
     actor.style.top = `${top}px`
     actor.style.width = `${actorW}px`
@@ -648,7 +738,7 @@ export function mountBalloonV2(root: HTMLElement) {
     actor.style.transform = `rotate(${swayNow}deg) scaleX(${flipNow})`
     placePaw()
 
-    if (now > poseUntil && pose.dataset.pose !== 'float') {
+    if (phase === 'play' && now > poseUntil && pose.dataset.pose !== 'float') {
       pose.src = POSE.float
       pose.dataset.pose = 'float'
       poseWrap.classList.remove('react')
@@ -671,7 +761,8 @@ export function mountBalloonV2(root: HTMLElement) {
       const beat = script[beatI]
       if (beat && now - t0 >= beat.t) {
         if (beat.kind === 'lift') {
-          beginLift()
+          setPose('float', 4000)
+          if (steps < GOAL - 1) climb(1)
           beatI += 1
         } else if (beat.kind === 'wrong') {
           const missBalloon = balloons.find((item) => !item.match)
@@ -689,6 +780,8 @@ export function mountBalloonV2(root: HTMLElement) {
       }
     }
     stepBunch(m, dt)
+    stepGags(m, dt)
+    stepFreed(dt)
 
     requestAnimationFrame(frame)
   }
@@ -701,7 +794,7 @@ export function mountBalloonV2(root: HTMLElement) {
   function intoCone(px: number, py: number, x: number, y: number, rad: number) {
     let dx = x - px
     let up = py - (y + rad)
-    if (up < 15) up = 15
+    if (up < 20) up = 20
     const limit = Math.tan(CONE) * up
     if (dx > limit) dx = limit
     if (dx < -limit) dx = -limit
@@ -772,15 +865,17 @@ export function mountBalloonV2(root: HTMLElement) {
     const paw = pawEl.getBoundingClientRect()
     const px = paw.left + paw.width / 2 - host.left
     const py = paw.top + paw.height / 2 - host.top
-    if (held.length === 0) {
-      const first = cluster(1, m.balloon)[0]
-      const seed = makeHeld(MATCH, px + (first?.x ?? 0), py + (first?.y ?? -40))
-      seed.joined = true
-      seed.age = 1
-      seed.body.dataset.hit = 'bunch'
-      held.push(seed)
+    if (!introSpawned && phase === 'play' && held.length === 0) {
+      introSpawned = true
+      const slots = cluster(2, m.balloon)
+      for (let i = 0; i < 2; i++) {
+        const slot = slots[i]
+        const seed = makeHeld(MATCH, px + (slot?.x ?? 0) * 0.25, py - m.balloon * (2.6 + i * 1.15))
+        seed.vy = 18
+        held.push(seed)
+      }
     }
-    const targets = cluster(held.length, m.balloon)
+    const targets = cluster(Math.max(1, held.length), m.balloon)
     for (let i = 0; i < held.length; i++) {
       const bit = held[i]
       const slot = targets[i]
@@ -792,19 +887,34 @@ export function mountBalloonV2(root: HTMLElement) {
       const aimed = intoCone(px, py, tx, ty, rad)
       tx = aimed.x
       ty = aimed.y
-      const flying = bit.age < 0.5
-      const pull = flying ? 9 : 26
-      const damp = flying ? 5 : 9
-      bit.vx += ((tx - bit.x) * pull - bit.vx * damp) * dt
-      bit.vy += ((ty - bit.y) * pull - bit.vy * damp) * dt
+      const gapNow = Math.hypot(tx - bit.x, ty - bit.y)
+      const omega = 5.2 + 6.4 * Math.min(1, 48 / Math.max(12, gapNow))
+      bit.vx += (omega * omega * (tx - bit.x) - 2 * omega * bit.vx) * dt
+      bit.vy += (omega * omega * (ty - bit.y) - 2 * omega * bit.vy) * dt
       bit.x += bit.vx * dt
       bit.y += bit.vy * dt
-      if (!flying) {
-        const heldUp = intoCone(px, py, bit.x, bit.y, rad)
-        bit.x = heldUp.x
-        bit.y = heldUp.y
+      let knotGap = py - (bit.y + rad)
+      let angle = Math.abs(Math.atan2(bit.x - px, Math.max(0.001, knotGap)))
+      // If a pose change leaves a string across his face, ease it back into the cone without a snap.
+      if (knotGap < 20 || angle > CONE * 0.9) {
+        const pull = 1 - Math.exp(-dt * 16)
+        bit.x += (tx - bit.x) * pull
+        bit.y += (ty - bit.y) * pull
+        bit.vx *= 0.5
+        bit.vy *= 0.5
+        knotGap = py - (bit.y + rad)
+        angle = Math.abs(Math.atan2(bit.x - px, Math.max(0.001, knotGap)))
+      }
+      const remain = Math.hypot(tx - bit.x, ty - bit.y)
+      const speed = Math.hypot(bit.vx, bit.vy)
+      const aboveSprite = bit.y + rad < actor.offsetTop - 1
+      const settled = remain < 10 && speed < 45 && knotGap >= 16 && angle <= CONE && aboveSprite
+      if (settled) {
         bit.joined = true
         bit.body.dataset.hit = 'bunch'
+      } else if (bit.joined && (knotGap < 14 || angle > CONE || !aboveSprite)) {
+        bit.joined = false
+        delete bit.body.dataset.hit
       }
     }
     for (let i = 0; i < held.length; i++) {
@@ -825,7 +935,232 @@ export function mountBalloonV2(root: HTMLElement) {
     }
   }
 
-  ;(window as unknown as { __bunchAudit: () => { badAngle: number; minGap: number; overlaps: number } }).__bunchAudit = () => {
+  function detach(bit: Held) {
+    const index = held.indexOf(bit)
+    if (index >= 0) held.splice(index, 1)
+    bit.line.remove()
+    bit.end.remove()
+    delete bit.body.dataset.hit
+    bit.age = 0
+    freed.push(bit)
+  }
+
+  function confetti(x: number, y: number, count: number) {
+    const colors = ['#ff4b5c', '#ffd23a', '#3aa0ff', '#3dce5a', '#ff8a2a', '#fff6d8']
+    for (let i = 0; i < count; i++) {
+      const el = document.createElement('i')
+      el.className = 'bit'
+      el.style.background = colors[i % colors.length] ?? '#fff6d8'
+      bits.append(el)
+      const ang = -Math.PI / 2 + (i - (count - 1) / 2) * 0.38
+      sparks.push({
+        el,
+        x,
+        y,
+        vx: Math.cos(ang) * (80 + (i % 3) * 18),
+        vy: Math.sin(ang) * 110 - 30,
+        t: 0,
+      })
+    }
+  }
+
+  function puff(bit: Held) {
+    detach(bit)
+    bit.vy = -46
+    bit.vx += (bit.x % 2 === 0 ? -18 : 18)
+    bit.el.dataset.pff = '1'
+    confetti(bit.x, bit.y, 6)
+    audio.play('pop', 0.5)
+  }
+
+  function releaseBunch() {
+    const m = measure(stage)
+    for (const bit of [...held]) {
+      const dx = bit.x - m.pawX
+      detach(bit)
+      bit.vy = -130
+      bit.vx = dx * 0.35
+      bit.el.dataset.free = '1'
+    }
+  }
+
+  function beginSit(_m: Metrics) {
+    if (phase !== 'arrive') return
+    phase = 'letgo'
+    stage.dataset.phase = 'letgo'
+    pointAt = 0
+    setPose('float', 2000)
+    releaseBunch()
+    audio.play('win')
+    sitAt = performance.now() + 560
+  }
+
+  function showMap() {
+    phase = 'map'
+    stage.dataset.phase = 'map'
+    stage.querySelector('[data-proto-card]')?.remove()
+    const map = document.createElement('div')
+    map.className = 'proto-map'
+    map.dataset.protoMap = '1'
+    const scenes = ['jungle', 'jungle', 'beach', 'beach', 'night', 'night', 'snow', 'snow', 'candy', 'candy', 'jungle', 'beach']
+    for (let n = 1; n <= 12; n++) {
+      const button = document.createElement('button')
+      button.type = 'button'
+      button.className = 'level-node'
+      button.dataset.level = String(n)
+      button.dataset.scene = scenes[n - 1] ?? 'jungle'
+      if (n === 1) {
+        button.dataset.done = 'yes'
+        button.dataset.unlocked = 'yes'
+        button.textContent = '1'
+      } else if (n === 2) {
+        button.dataset.unlocked = 'yes'
+        button.classList.add('just-unlocked')
+        button.textContent = '2'
+      } else {
+        button.dataset.unlocked = 'no'
+        button.disabled = true
+        button.textContent = String(n)
+      }
+      map.append(button)
+    }
+    stage.append(map)
+  }
+
+  function showCard() {
+    if (phase !== 'sit' || stage.querySelector('[data-proto-card]')) return
+    phase = 'card'
+    stage.dataset.phase = 'card'
+    sitAt = 0
+    const card = document.createElement('div')
+    card.className = 'break-card'
+    card.dataset.protoCard = '1'
+    card.innerHTML = `
+      <div class="cele-stars" aria-hidden="true"><i></i><i></i><i></i></div>
+      <img class="cele-buddy" alt="" src="${sitUrl}" />
+      <div class="cele-actions">
+        <button type="button" class="round" data-proto-replay aria-label="Play again">↻</button>
+        <button type="button" class="round next" data-proto-next aria-label="Next">→</button>
+        <button type="button" class="round" data-proto-home aria-label="Back">⌂</button>
+      </div>`
+    card.querySelector('[data-proto-next]')?.addEventListener('click', () => {
+      audio.play('ui')
+      showMap()
+    })
+    card.querySelector('[data-proto-replay]')?.addEventListener('click', () => location.reload())
+    card.querySelector('[data-proto-home]')?.addEventListener('click', () => {
+      location.hash = ''
+      location.reload()
+    })
+    stage.append(card)
+  }
+
+  interface Spark { el: HTMLElement; x: number; y: number; vx: number; vy: number; t: number }
+  const sparks: Spark[] = []
+
+  function gagMotion(kind: GagName, u: number, index: number, count: number, m: Metrics) {
+    const ease = 1 - (1 - u) ** 2
+    if (kind === 'bird') {
+      return { x: ease * m.w * 0.46, y: -Math.sin(u * Math.PI) * m.short * 0.2, r: -12 + Math.sin(u * Math.PI * 8) * 14, sx: 1, sy: 1 }
+    }
+    if (kind === 'frog') {
+      const hop = u < 0.42 ? Math.sin((u / 0.42) * Math.PI) : u < 0.72 ? Math.sin(((u - 0.42) / 0.3) * Math.PI) * 0.42 : 0
+      return { x: ease * m.short * 0.36, y: -hop * m.short * 0.26 + ease * m.short * 0.2, r: hop * 10, sx: 1, sy: 1 }
+    }
+    if (kind === 'chute') {
+      const open = 1 - (1 - Math.min(1, u / 0.36)) ** 2
+      return {
+        x: Math.sin(u * Math.PI * 2.3) * 36 * open,
+        y: u * u * m.h * 0.46,
+        r: Math.sin(u * Math.PI * 2) * 7,
+        sx: 0.62 + 0.38 * open,
+        sy: 0.28 + 0.72 * open,
+      }
+    }
+    if (kind === 'butterfly') {
+      const flutter = 0.8 + 0.2 * Math.sin(u * Math.PI * 14)
+      return { x: ease * m.short * 0.48, y: Math.sin(u * Math.PI * 3.2) * 34 - ease * 18, r: Math.sin(u * Math.PI * 5) * 14, sx: flutter, sy: 1 }
+    }
+    if (kind === 'fish') {
+      const spread = (index - (count - 1) / 2) * 0.34
+      const ang = -Math.PI / 2 + spread
+      const travel = m.short * 0.32
+      return {
+        x: Math.cos(ang) * ease * travel,
+        y: Math.sin(ang) * ease * travel + u * u * m.short * 0.26,
+        r: (spread * 180) / Math.PI,
+        sx: 0.86,
+        sy: 0.86,
+      }
+    }
+    const ang = (index / count) * Math.PI * 2
+    const dist = ease * m.short * 0.18
+    return { x: Math.cos(ang) * dist, y: Math.sin(ang) * dist, r: u * 50, sx: 0.9, sy: 0.9 }
+  }
+
+  function stepGags(m: Metrics, dt: number) {
+    for (let i = liveGags.length - 1; i >= 0; i--) {
+      const gag = liveGags[i]
+      if (!gag) continue
+      gag.t += dt
+      const u = Math.min(1, gag.t / gag.dur)
+      const appear = 1 - (1 - Math.min(1, gag.t / 0.34)) ** 2
+      const scale = 0.3 + 0.7 * appear
+      const fade = u < 0.74 ? 1 : Math.max(0, 1 - (u - 0.74) / 0.26)
+      const imgs = Array.from(gag.el.querySelectorAll('img'))
+      imgs.forEach((img, index) => {
+        const mot = gagMotion(gag.kind, u, index, imgs.length, m)
+        img.style.opacity = String(fade)
+        img.style.transform = `translate(${mot.x}px, ${mot.y}px) rotate(${mot.r}deg) scale(${scale * mot.sx}, ${scale * mot.sy})`
+      })
+      if (gag.t >= gag.dur) {
+        gag.el.remove()
+        liveGags.splice(i, 1)
+      }
+    }
+  }
+
+  function stepFreed(dt: number) {
+    for (let i = freed.length - 1; i >= 0; i--) {
+      const bit = freed[i]
+      if (!bit) continue
+      bit.age += dt
+      const puffing = bit.el.dataset.pff === '1'
+      const dur = puffing ? 0.62 : 1.55
+      bit.vy += (puffing ? 36 : -16) * dt
+      bit.x += bit.vx * dt
+      bit.y += bit.vy * dt
+      const u = Math.min(1, bit.age / dur)
+      const rad = (bit.el.offsetWidth || 36) / 2
+      const s = puffing ? 1 - u * 0.65 : 1
+      bit.el.style.opacity = String(1 - u)
+      bit.el.style.transform = `translate3d(${bit.x - rad}px, ${bit.y - rad}px, 0) scale(${s})`
+      if (u >= 1) {
+        bit.el.remove()
+        freed.splice(i, 1)
+      }
+    }
+    for (let i = sparks.length - 1; i >= 0; i--) {
+      const spark = sparks[i]
+      if (!spark) continue
+      spark.t += dt
+      spark.vy += 280 * dt
+      spark.x += spark.vx * dt
+      spark.y += spark.vy * dt
+      const u = Math.min(1, spark.t / 0.8)
+      spark.el.style.opacity = String(1 - u)
+      spark.el.style.transform = `translate3d(${spark.x}px, ${spark.y}px, 0) rotate(${spark.t * 240}deg)`
+      if (u >= 1) {
+        spark.el.remove()
+        sparks.splice(i, 1)
+      }
+    }
+  }
+
+  ;(window as unknown as {
+    __bunchAudit: () => { badAngle: number; minGap: number; overlaps: number }
+    __riseAudit: () => { rise: number; target: number; vel: number; steps: number; step: number; held: number; phase: string }
+  }).__bunchAudit = () => {
     const paw = pawEl.getBoundingClientRect()
     const px = paw.left + paw.width / 2
     const py = paw.top + paw.height / 2
@@ -847,6 +1182,18 @@ export function mountBalloonV2(root: HTMLElement) {
     if (!Number.isFinite(minGap)) minGap = 999
     return { badAngle, minGap, overlaps }
   }
+
+  ;(window as unknown as {
+    __riseAudit: () => { rise: number; target: number; vel: number; steps: number; step: number; held: number; phase: string }
+  }).__riseAudit = () => ({
+    rise,
+    target: targetRise,
+    vel: riseVel,
+    steps,
+    step: stepNow,
+    held: held.filter((bit) => bit.joined).length,
+    phase,
+  })
 
   paintLayers(measure(stage).wide)
   ensureSky(measure(stage))

@@ -8,52 +8,95 @@
   html, body { margin: 0; height: 100%; background: #9fd8f2; overflow: hidden; }
   body { font-family: "Trebuchet MS", "Avenir Next", system-ui, sans-serif; }
   #stage { position: relative; width: 100vw; height: 100vh; overflow: hidden; }
-  #sky { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center bottom; }
-  #ground { display: none; }
-  .monkey { position: absolute; left: 2vw; bottom: 4vh; height: 30vh; width: auto; z-index: 5; filter: drop-shadow(0 10px 0 rgba(40,30,10,.12)); }
+  #sky, #foliage {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    object-fit: cover; object-position: center bottom; pointer-events: none;
+  }
+  #sky { z-index: 0; }
+  #foliage {
+    z-index: 5;
+    -webkit-mask-image:
+      radial-gradient(circle at 0 0, #000 0 12%, transparent 24%),
+      radial-gradient(circle at 100% 0, #000 0 14%, transparent 28%);
+    mask-image:
+      radial-gradient(circle at 0 0, #000 0 12%, transparent 24%),
+      radial-gradient(circle at 100% 0, #000 0 14%, transparent 28%);
+    -webkit-mask-composite: source-over;
+    mask-composite: add;
+  }
+  .monkey {
+    position: absolute; left: 2vw; bottom: 4vh; height: 30vh; width: auto; z-index: 6;
+    filter: drop-shadow(0 10px 0 rgba(40,30,10,.12));
+  }
   #stage.wide .monkey { height: 30vh; left: 4vw; bottom: 6vh; }
-  .held { position: absolute; z-index: 6; width: 15vmin; min-width: 72px; max-width: 130px; aspect-ratio: 1/1.15; left: 40vw; bottom: 29vh; }
+  .held {
+    position: absolute; z-index: 7; width: 15vmin; min-width: 72px; max-width: 130px;
+    aspect-ratio: 1/1.15; left: 40vw; bottom: 29vh;
+  }
   #stage.wide .held { left: 17vw; bottom: 31vh; }
+  #stage.finale .held { display: none; }
   .string { position: absolute; left: 50%; top: 100%; width: 2px; height: 28px; background: #7a4a28; transform: translateX(-50%); }
-  .balloon { position: absolute; z-index: 4; width: 18vmin; min-width: 76px; max-width: 160px; aspect-ratio: 1/1.2; border: 0; background: transparent; padding: 0; }
-  .balloon svg, .held svg { width: 100%; height: 100%; display: block; overflow: visible; filter: drop-shadow(0 6px 0 rgba(40,24,12,.12)); }
-  .balloon.glow svg { filter: drop-shadow(0 0 12px rgba(255,244,180,.95)) drop-shadow(0 6px 0 rgba(40,24,12,.12)); }
+  .balloon {
+    position: absolute; z-index: 4; width: 18vmin; min-width: 76px; max-width: 160px;
+    aspect-ratio: 1/1.2; border: 0; background: transparent; padding: 0;
+  }
+  .balloon svg, .held svg, .flyer svg, .slot svg, #target svg {
+    width: 100%; height: 100%; display: block; overflow: visible;
+    filter: drop-shadow(0 6px 0 rgba(40,24,12,.12));
+  }
+  .balloon.glow svg {
+    filter: drop-shadow(0 0 6px #fff6c8) drop-shadow(0 0 16px #ffd24a) drop-shadow(0 6px 0 rgba(40,24,12,.12));
+  }
   .balloon.wobble svg { animation: wob .45s ease; }
   @keyframes wob { 30% { transform: scale(1.08, .9); } 60% { transform: scale(.96, 1.06); } }
-  .leaf { position: absolute; z-index: 5; width: 28vmin; height: 16vmin; background: #3e9a45; border-radius: 0 70% 0 70%; opacity: .92; pointer-events: none; }
-  .meter { position: absolute; z-index: 6; right: 4vw; bottom: 6vh; display: flex; align-items: flex-end; gap: 6px; }
-  .castle { width: 34vmin; height: 26vmin; position: relative; }
-  .castle i { position: absolute; background: #f0c56a; border-radius: 6px; transform: scale(0); transform-origin: bottom; transition: transform .35s cubic-bezier(.2,1.3,.4,1); }
-  .castle i.on { transform: scale(1); }
-  .vine { display: flex; gap: 6px; align-items: flex-end; background: #2f7a38; height: 8px; border-radius: 8px; padding: 0 6px 10px; }
-  .vine b { width: 22px; height: 22px; border-radius: 50%; background: #c6e28a; transform: scale(.7); transition: .35s cubic-bezier(.2,1.3,.4,1); }
-  .vine b.on { background: #ff7aa2; transform: scale(1.15); box-shadow: 0 0 0 4px #ffe14a; }
-  .stars { position: absolute; left: 18vw; right: 8vw; top: 12vh; height: 36vh; z-index: 3; }
-  .stars i { position: absolute; width: 16px; height: 16px; background: #fff6c8; clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%); opacity: .28; transition: .3s; }
-  .stars i.on { opacity: 1; filter: drop-shadow(0 0 6px #fff3a0); transform: scale(1.2); }
-  .snowman { position: relative; width: 90px; height: 130px; }
-  .snowman i { position: absolute; left: 50%; background: #fff; border-radius: 50%; transform: translateX(-50%) scale(0); transition: .35s cubic-bezier(.2,1.3,.4,1); }
-  .snowman i.on { transform: translateX(-50%) scale(1); }
-  .chip { position: absolute; z-index: 8; top: 16px; right: 16px; width: 96px; height: 112px; display: none; }
-  #stage.finale .chip { display: block; }
-  #stage.finale .held { display: none; }
+  .hud {
+    position: absolute; z-index: 10; top: 12px; width: 72px; height: 72px; border: 0; border-radius: 50%;
+    background: #fffaf2; box-shadow: 0 6px 0 rgba(80, 50, 20, 0.12); display: grid; place-items: center; padding: 0;
+  }
+  .hud svg { width: 54%; height: 54%; }
+  .hud.back { left: 12px; }
+  .hud.pause { right: 12px; }
+  #slots {
+    position: absolute; z-index: 8; display: flex; align-items: flex-end; pointer-events: none;
+  }
+  .slot { position: relative; flex: none; }
+  .slot.boing { animation: boing .42s cubic-bezier(.2,1.45,.36,1); }
+  .slot svg { filter: none; }
+  .slot.filled svg { filter: drop-shadow(0 3px 0 rgba(40,24,12,.14)); }
+  .slot.wave { animation: wave .6s ease both; }
+  @keyframes boing {
+    0% { transform: scale(.7); }
+    55% { transform: scale(1.16); }
+    100% { transform: scale(1); }
+  }
+  @keyframes wave {
+    0% { transform: translateY(0); }
+    40% { transform: translateY(-8px) scale(1.04); }
+    100% { transform: translateY(0); }
+  }
+  #target { position: absolute; z-index: 8; display: none; pointer-events: none; }
+  #stage.finale #target { display: block; }
+  .flyer { position: absolute; z-index: 8; left: 0; top: 0; pointer-events: none; }
   .low, .high { position: absolute; z-index: 4; width: min(78vw, 520px); height: auto; left: 8vw; pointer-events: none; }
-  .confetti i { position: absolute; width: 8px; height: 12px; border-radius: 2px; z-index: 7; }
-  #stage.wide .meter { right: 8vw; bottom: 8vh; }
+  .bit { position: absolute; width: 10px; height: 14px; border-radius: 2px; z-index: 9; pointer-events: none; }
 </style>
 </head>
 <body>
 <div id="stage">
   <img id="sky" alt="" />
-  <img id="ground" alt="" />
-  <div class="stars" id="stars" hidden></div>
-  <div class="leaf" id="leaf" hidden></div>
+  <img id="foliage" alt="" hidden />
   <img class="monkey" id="monkey" alt="" />
   <div class="held" id="held"></div>
-  <div class="chip" id="chip"></div>
+  <div id="target"></div>
   <img class="low" id="low" alt="" hidden />
   <img class="high" id="high" alt="" hidden />
-  <div class="meter" id="meter"></div>
+  <div id="slots"></div>
+  <button class="hud back" type="button" tabindex="-1" aria-label="Back">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 L8 12 L15 19" fill="none" stroke="#6a4632" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </button>
+  <button class="hud pause" type="button" tabindex="-1" aria-label="Pause">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6 V18 M15 6 V18" fill="none" stroke="#6a4632" stroke-width="2.6" stroke-linecap="round"/></svg>
+  </button>
   <div id="bits"></div>
 </div>
 <script>
@@ -68,7 +111,6 @@ const A = {
   snowL: '../src/assets/backgrounds/snow-land.webp',
   raise: '../src/assets/characters/monkey-raise.webp',
   cheer: '../src/assets/proto/proto-cheer.webp',
-  giggle: '../src/assets/proto/proto-giggle.webp',
   oops: '../src/assets/proto/proto-oops.webp',
   sit: '../src/assets/proto/proto-sit.webp',
   float: '../src/assets/proto/proto-float.webp',
@@ -76,25 +118,29 @@ const A = {
 }
 const stage = document.getElementById('stage')
 const sky = document.getElementById('sky')
-const ground = document.getElementById('ground')
+const foliage = document.getElementById('foliage')
 const monkey = document.getElementById('monkey')
 const held = document.getElementById('held')
-const stars = document.getElementById('stars')
-const leaf = document.getElementById('leaf')
-const meter = document.getElementById('meter')
+const target = document.getElementById('target')
+const slotsEl = document.getElementById('slots')
 const low = document.getElementById('low')
 const high = document.getElementById('high')
 low.src = high.src = A.branch
 
 const COLORS = { red: '#ff4b5c', yellow: '#ffd23a', blue: '#3aa0ff', green: '#3dce5a', pink: '#ff8ab8' }
+const GOALS = { beach: 6, jungle: 8, night: 8, snow: 10, finale: 8 }
+const BODY = {
+  star: 'M50 4 L61 36 H96 L68 56 L78 90 L50 70 L22 90 L32 56 L4 36 H39 Z',
+  heart: 'M50 88 C20 64 6 48 14 30 C22 14 40 16 50 30 C60 16 78 14 86 30 C94 48 80 64 50 88 Z',
+  round: 'M50 6 C76 6 92 32 92 58 C92 90 72 108 50 116 C28 108 8 90 8 58 C8 32 24 6 50 6 Z',
+}
 
 function balloonSvg(color, shape) {
-  const body = shape === 'star'
-    ? 'M50 4 L61 36 H96 L68 56 L78 90 L50 70 L22 90 L32 56 L4 36 H39 Z'
-    : shape === 'heart'
-      ? 'M50 88 C20 64 6 48 14 30 C22 14 40 16 50 30 C60 16 78 14 86 30 C94 48 80 64 50 88 Z'
-      : 'M50 6 C76 6 92 32 92 58 C92 90 72 108 50 116 C28 108 8 90 8 58 C8 32 24 6 50 6 Z'
+  const body = BODY[shape] || BODY.round
   return `<svg viewBox="0 0 100 124"><path d="${body}" fill="${color}"/><ellipse cx="36" cy="40" rx="12" ry="18" fill="#fff" opacity=".55" transform="rotate(-18 36 40)"/></svg>`
+}
+function outlineSvg() {
+  return `<svg viewBox="0 0 100 132"><path d="M50 6 C76 6 92 30 92 54 C92 84 72 102 50 110 C28 102 8 84 8 54 C8 30 24 6 50 6 Z" fill="#fffaf2" stroke="#6a4632" stroke-width="5"/><ellipse cx="36" cy="38" rx="10" ry="14" fill="#fff" opacity=".9" transform="rotate(-18 36 38)"/><path d="M43 110 h14 l-7 8 z" fill="#6a4632"/><path d="M50 118 v10" stroke="#6a4632" stroke-width="4" stroke-linecap="round"/></svg>`
 }
 
 const wide = () => innerWidth > innerHeight
@@ -105,6 +151,31 @@ function layoutLanes() {
   if (left + size * 2.45 > w - 12) size = (w - 12 - left) / 2.45
   const right = left + size * 1.45
   return [left, right].map((x) => ({ x, size }))
+}
+
+function meterBox() {
+  const margin = 8
+  const cap = wide() ? 58 : 54
+  const targetW = finale ? Math.max(88, Math.min(104, Math.round(innerWidth * 0.09))) : 0
+  const targetGap = finale ? 8 : 0
+  const avail = innerWidth - margin * 2 - targetW - targetGap
+  let g = goal >= 9 ? 4 : 6
+  let slot = cap
+  const fit = (size, step) => size * goal + step * Math.max(0, goal - 1)
+  while (fit(slot, g) > avail && slot > 32) slot -= 1
+  while (fit(slot, g) > avail && g > 3) g -= 1
+  while (fit(slot, g) > avail && slot > 26) slot -= 1
+  const rowW = fit(slot, g)
+  const groupW = rowW + targetW + targetGap
+  const groupLeft = Math.max(margin, Math.round((innerWidth - groupW) / 2))
+  return {
+    rowTop: 12 + 72 + 16,
+    slot,
+    gap: g,
+    targetW,
+    groupLeft,
+    rowLeft: groupLeft + targetW + targetGap,
+  }
 }
 
 const balloons = []
@@ -124,19 +195,51 @@ function clearBalloons() {
 
 let scene = 'beach'
 let poseUntil = 0
-let pose = 'sit'
 let heldColor = 'red'
 let heldShape = 'round'
 let glow = false
-let castleN = 0
-let flowerN = 0
-let starN = 0
-let snowN = 0
 let finale = false
+let goal = 6
+let filled = 0
+let cheering = false
+let cheerAt = 0
 let rise = 0
 let riseV = 0
 let riseTarget = 0
 let bits = []
+const flyers = []
+
+function layoutMeter() {
+  const box = meterBox()
+  slotsEl.style.top = box.rowTop + 'px'
+  slotsEl.style.left = box.rowLeft + 'px'
+  slotsEl.style.gap = box.gap + 'px'
+  for (const slot of slotsEl.children) {
+    slot.style.width = box.slot + 'px'
+    slot.style.height = Math.round(box.slot * 1.22) + 'px'
+  }
+  if (finale) {
+    target.style.top = box.rowTop + 'px'
+    target.style.left = box.groupLeft + 'px'
+    target.style.width = box.targetW + 'px'
+    target.style.height = Math.round(box.targetW * 1.22) + 'px'
+  }
+  return box
+}
+
+function buildSlots(n) {
+  goal = n
+  filled = 0
+  cheering = false
+  slotsEl.innerHTML = ''
+  for (let i = 0; i < n; i++) {
+    const slot = document.createElement('div')
+    slot.className = 'slot'
+    slot.innerHTML = outlineSvg()
+    slotsEl.append(slot)
+  }
+  layoutMeter()
+}
 
 function setScene(name) {
   scene = name
@@ -152,45 +255,45 @@ function setScene(name) {
     finale: land ? A.jungleL : A.jungle,
   }
   sky.src = map[name]
+  foliage.hidden = name !== 'jungle'
+  if (name === 'jungle') foliage.src = map.jungle
   glow = name === 'night'
-  leaf.hidden = name !== 'jungle'
-  stars.hidden = name !== 'night'
   low.hidden = high.hidden = name !== 'finale'
-  meter.innerHTML = ''
-  castleN = flowerN = starN = snowN = 0
-  if (name === 'beach') meter.innerHTML = '<div class="castle" id="castle"></div>'
-  if (name === 'jungle') meter.innerHTML = '<div class="vine" id="vine"></div>'
-  if (name === 'night') buildStars()
-  if (name === 'snow') meter.innerHTML = '<div class="snowman" id="snowman"></div>'
+  buildSlots(GOALS[name])
   clearBalloons()
-  const lanes = layoutLanes()
+  for (const f of flyers) f.el.remove()
+  flyers.length = 0
   if (name === 'beach') {
     spawn(0, 'red', innerHeight * 0.42)
-    spawn(1, 'yellow', innerHeight * 0.68)
+    spawn(1, 'yellow', innerHeight * 0.62)
     hold('red', 'round')
   } else if (name === 'jungle') {
-    spawn(0, 'yellow', innerHeight * 0.4, 'star')
-    spawn(1, 'blue', innerHeight * 0.66, 'heart')
+    spawn(1, 'yellow', innerHeight * 0.32, 'star')
+    spawn(0, 'blue', innerHeight * 0.58, 'heart')
     hold('yellow', 'star')
-    const vine = document.getElementById('vine')
-    for (let i = 0; i < 4; i++) vine.append(document.createElement('b'))
   } else if (name === 'night') {
     spawn(0, 'blue', innerHeight * 0.46)
-    spawn(1, 'pink', innerHeight * 0.7)
+    spawn(1, 'pink', innerHeight * 0.68)
     hold('blue', 'round')
   } else if (name === 'snow') {
     spawn(0, 'red', innerHeight * 0.4)
-    spawn(1, 'blue', innerHeight * 0.66)
+    spawn(1, 'blue', innerHeight * 0.64)
     hold('red', 'round')
   } else {
-    spawn(0, 'red', innerHeight * 0.5)
-    spawn(1, 'yellow', innerHeight * 0.72)
+    spawn(0, 'red', innerHeight * 0.55)
+    spawn(1, 'yellow', innerHeight * 0.74)
     hold('red', 'round')
-    document.getElementById('chip').innerHTML = balloonSvg(COLORS.red, 'round')
+    target.innerHTML = balloonSvg(COLORS.red, 'round')
     rise = riseV = riseTarget = 0
     monkey.src = A.sit
+    monkey.style.bottom = ''
   }
-  if (name !== 'finale') monkey.src = A.raise
+  if (name !== 'finale') {
+    monkey.src = A.raise
+    monkey.style.bottom = ''
+    target.innerHTML = ''
+  }
+  layoutMeter()
 }
 
 function hold(color, shape) {
@@ -199,86 +302,109 @@ function hold(color, shape) {
   held.innerHTML = balloonSvg(COLORS[color], shape) + '<i class="string"></i>'
 }
 
-function buildStars() {
-  stars.innerHTML = ''
-  const pts = [[18, 60], [40, 30], [62, 48], [78, 22]]
-  pts.forEach(([x, y], i) => {
-    const s = document.createElement('i')
-    s.style.left = x + '%'
-    s.style.top = y + '%'
-    s.dataset.i = String(i)
-    stars.append(s)
-  })
+let actx
+function tone(freq, dur, gain) {
+  try {
+    if (!actx) actx = new AudioContext()
+    if (actx.state === 'suspended') actx.resume()
+    const o = actx.createOscillator()
+    const g = actx.createGain()
+    o.type = 'sine'
+    o.frequency.setValueAtTime(freq, actx.currentTime)
+    g.gain.setValueAtTime(gain, actx.currentTime)
+    g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + dur)
+    o.connect(g)
+    g.connect(actx.destination)
+    o.start()
+    o.stop(actx.currentTime + dur)
+  } catch { /* mockup still reads with the picture alone */ }
+}
+function popSound(freq) { tone(freq, 0.12, 0.05) }
+function winSound() {
+  tone(523, 0.2, 0.05)
+  setTimeout(() => tone(659, 0.2, 0.05), 100)
+  setTimeout(() => tone(784, 0.28, 0.05), 200)
 }
 
-function piece() {
-  if (scene === 'beach') {
-    const c = document.getElementById('castle')
-    if (!c) return
-    const specs = [
-      [8, 78, 84, 18], [28, 70, 40, 28], [40, 48, 22, 36], [18, 40, 16, 40],
-    ]
-    const spec = specs[castleN]
-    if (!spec) return
-    const block = document.createElement('i')
-    block.style.left = spec[0] + '%'
-    block.style.bottom = spec[1] + '%'
-    block.style.width = spec[2] + '%'
-    block.style.height = spec[3] + '%'
-    c.append(block)
-    requestAnimationFrame(() => block.classList.add('on'))
-    castleN += 1
-  } else if (scene === 'jungle') {
-    const buds = document.querySelectorAll('#vine b')
-    if (buds[flowerN]) buds[flowerN].classList.add('on')
-    flowerN += 1
-  } else if (scene === 'night') {
-    const dot = stars.querySelector(`i[data-i="${starN}"]`)
-    if (dot) dot.classList.add('on')
-    starN += 1
-  } else if (scene === 'snow') {
-    const man = document.getElementById('snowman')
-    if (!man) return
-    const ball = document.createElement('i')
-    const size = snowN === 0 ? 70 : 48
-    ball.style.width = ball.style.height = size + 'px'
-    ball.style.bottom = snowN === 0 ? '0' : '58px'
-    man.append(ball)
-    requestAnimationFrame(() => ball.classList.add('on'))
-    snowN += 1
-  }
-}
-
-function confetti(x, y, color) {
-  for (let i = 0; i < 14; i++) {
+function confetti(x, y, color, n) {
+  for (let i = 0; i < n; i++) {
     const el = document.createElement('i')
+    el.className = 'bit'
     el.style.background = color
-    el.style.left = x + 'px'
-    el.style.top = y + 'px'
+    el.style.left = '0'
+    el.style.top = '0'
     stage.append(el)
-    const ang = -Math.PI / 2 + (i - 7) * 0.18
-    bits.push({ el, x, y, vx: Math.cos(ang) * (40 + i * 6), vy: Math.sin(ang) * 80 - 40, t: 0 })
+    const ang = -Math.PI / 2 + (i / n - 0.5) * 2.2
+    const speed = 90 + (i % 5) * 28
+    bits.push({ el, x, y, vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed - 30, t: 0 })
   }
+}
+
+function launch(from, color, shape, slotIndex) {
+  if (slotIndex >= goal) return
+  const el = document.createElement('div')
+  el.className = 'flyer'
+  el.innerHTML = balloonSvg(COLORS[color], shape)
+  stage.append(el)
+  flyers.push({ el, from, color, shape, slotIndex, t: 0, dur: 0.78 })
+}
+
+function fillSlot(index, color, shape) {
+  const slot = slotsEl.children[index]
+  if (!slot || slot.classList.contains('filled')) return
+  slot.classList.add('filled', 'boing')
+  slot.innerHTML = balloonSvg(COLORS[color], shape)
+  filled = index + 1
+  popSound(360)
+  if (filled >= goal) startCheer()
+}
+
+function startCheer() {
+  if (cheering) return
+  cheering = true
+  cheerAt = performance.now()
+  ;[...slotsEl.children].forEach((slot, i) => {
+    slot.classList.remove('boing')
+    slot.style.animationDelay = i * 70 + 'ms'
+    slot.classList.add('wave')
+  })
+  const row = slotsEl.getBoundingClientRect()
+  const palette = ['#ff4b5c', '#ffd23a', '#3aa0ff', '#3dce5a', '#ff8ab8', '#fff']
+  for (let k = 0; k < palette.length; k++) {
+    const x = finale
+      ? (k < 3 ? 36 + k * 28 : innerWidth - 36 - (k - 3) * 28)
+      : row.left + row.width * ((k + 0.5) / palette.length)
+    confetti(x, row.bottom + 6, palette[k], finale ? 8 : 7)
+  }
+  if (!finale) {
+    monkey.src = A.cheer
+    poseUntil = performance.now() + 2600
+  }
+  winSound()
 }
 
 function popBalloon(color) {
+  if (cheering) return
   const item = balloons.find((b) => b.alive && b.color === color && b.shape === heldShape)
   if (!item) return
   const rect = item.el.getBoundingClientRect()
   item.alive = false
   item.el.remove()
-  confetti(rect.left + rect.width / 2, rect.top + 20, COLORS[item.color])
-  piece()
+  const origin = { x: rect.left + rect.width / 2, y: rect.top + rect.height * 0.42, w: rect.width * 0.58 }
+  confetti(origin.x, origin.y, COLORS[item.color], 16)
+  popSound(540)
+  const slotIndex = filled + flyers.length
   if (!finale) {
     monkey.src = A.cheer
-    poseUntil = performance.now() + 900
+    poseUntil = performance.now() + 1000
   } else {
     riseTarget += 1
-    if (riseTarget >= 4) riseTarget = 4.5
+    if (riseTarget >= goal) riseTarget = goal + 0.5
     monkey.src = A.float
   }
-  const lanes = layoutLanes()
-  spawn(item.lane, item.lane === 0 ? heldColor : 'yellow', innerHeight + 40, item.lane === 0 ? heldShape : 'round')
+  const shot = { color: item.color, shape: item.shape }
+  setTimeout(() => launch(origin, shot.color, shot.shape, slotIndex), 220)
+  spawn(item.lane, heldColor, innerHeight + 36, heldShape)
 }
 
 function wrongBalloon() {
@@ -287,46 +413,94 @@ function wrongBalloon() {
   item.el.classList.remove('wobble')
   void item.el.offsetWidth
   item.el.classList.add('wobble')
-  monkey.src = A.oops
-  poseUntil = performance.now() + 800
+  if (!finale) {
+    monkey.src = A.oops
+    poseUntil = performance.now() + 900
+  }
+  tone(180, 0.14, 0.04)
 }
 
 function swapHold(color, shape) {
   hold(color, shape)
   monkey.src = A.cheer
-  poseUntil = performance.now() + 1000
+  poseUntil = performance.now() + 1100
+  tone(660, 0.16, 0.04)
 }
 
 const script = [
-  [0, () => setScene('beach')],
-  [1800, () => popBalloon('red')],
-  [4200, () => wrongBalloon()],
-  [6800, () => popBalloon('red')],
-  [9800, () => setScene('jungle')],
-  [11600, () => popBalloon('yellow')],
-  [14600, () => setScene('night')],
-  [16400, () => popBalloon('blue')],
-  [19000, () => popBalloon('blue')],
-  [22000, () => setScene('snow')],
-  [23600, () => popBalloon('red')],
-  [26200, () => swapHold('blue', 'round')],
-  [28600, () => popBalloon('blue')],
-  [31600, () => setScene('finale')],
-  [33400, () => popBalloon('red')],
-  [35600, () => popBalloon('red')],
-  [37800, () => popBalloon('red')],
-  [40000, () => popBalloon('red')],
+  [1600, () => popBalloon('red')],
+  [4300, () => wrongBalloon()],
+  [7000, () => popBalloon('red')],
+  [9500, () => popBalloon('red')],
+  [12000, () => popBalloon('red')],
+  [14500, () => popBalloon('red')],
+  [17000, () => popBalloon('red')],
+  [20500, () => setScene('jungle')],
+  [21800, () => popBalloon('yellow')],
+  [27000, () => setScene('night')],
+  [29600, () => popBalloon('blue')],
+  [33400, () => setScene('snow')],
+  [35800, () => popBalloon('red')],
+  [39200, () => swapHold('blue', 'round')],
+  [42200, () => popBalloon('blue')],
+  [46200, () => setScene('finale')],
+  [48800, () => popBalloon('red')],
+  [51200, () => popBalloon('red')],
+  [53600, () => popBalloon('red')],
+  [56000, () => popBalloon('red')],
+  [58400, () => popBalloon('red')],
+  [60800, () => popBalloon('red')],
+  [63200, () => popBalloon('red')],
+  [65600, () => popBalloon('red')],
 ]
 const fired = new Set()
 let t0 = performance.now()
 
+function overlaps(a, b) {
+  return a.width > 0 && b.width > 0 && a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top
+}
+window.__state = () => {
+  const box = meterBox()
+  const back = document.querySelector('.hud.back').getBoundingClientRect()
+  const pause = document.querySelector('.hud.pause').getBoundingClientRect()
+  const row = slotsEl.getBoundingClientRect()
+  const tgt = target.getBoundingClientRect()
+  const slots = [...slotsEl.children].map((el) => el.getBoundingClientRect())
+  const hit = []
+  for (const s of slots) {
+    if (overlaps(s, back)) hit.push('slot-back')
+    if (overlaps(s, pause)) hit.push('slot-pause')
+    if (finale && overlaps(s, tgt)) hit.push('slot-target')
+  }
+  if (finale && overlaps(tgt, back)) hit.push('target-back')
+  if (finale && overlaps(tgt, pause)) hit.push('target-pause')
+  return {
+    scene,
+    filled,
+    goal,
+    cheering,
+    cheerAge: cheering ? (performance.now() - cheerAt) / 1000 : -1,
+    fly: flyers.length ? flyers[0].t / flyers[0].dur : 0,
+    t: (performance.now() - t0) / 1000,
+    slot: box.slot,
+    targetW: box.targetW,
+    hit: hit.join(',') || 'ok',
+    row: { x: Math.round(row.left), y: Math.round(row.top), w: Math.round(row.width), h: Math.round(row.height) },
+    back: { r: Math.round(back.right), b: Math.round(back.bottom) },
+    pause: { l: Math.round(pause.left), b: Math.round(pause.bottom) },
+  }
+}
+
 function frame(now) {
   const t = now - t0
-  const dt = 1 / 60
+  const dt = Math.min(0.05, (frame.last ? now - frame.last : 16) / 1000)
+  frame.last = now
+  stage.classList.toggle('wide', wide())
   for (const [when, fn] of script) {
     if (t >= when && !fired.has(when)) { fired.add(when); fn() }
   }
-  if (!finale && now > poseUntil && monkey.src !== A.raise) monkey.src = A.raise
+  if (!finale && now > poseUntil && !cheering) monkey.src = A.raise
+  layoutMeter()
   const h = innerHeight
   const speed = h / 16
   const lanes = layoutLanes()
@@ -334,37 +508,51 @@ function frame(now) {
     if (!b.alive) continue
     b.y -= speed * dt
     if (b.y < -lanes[0].size) b.y = h + 10
+    const fade = finale && cheering ? Math.max(0, 1 - (now - cheerAt) / 700) : 1
+    b.el.style.opacity = String(fade)
     const sway = Math.sin(now / 900 + b.phase) * 6
     b.el.style.width = lanes[b.lane].size + 'px'
     b.el.classList.toggle('glow', glow)
     b.el.style.transform = `translate3d(${lanes[b.lane].x + sway}px, ${b.y}px, 0)`
   }
-  if (scene === 'jungle') {
-    const starB = balloons.find((b) => b.alive && b.shape === 'star')
-    if (starB) {
-      leaf.hidden = false
-      leaf.style.left = (lanes[0].x - 10) + 'px'
-      leaf.style.top = (starB.y - 10) + 'px'
-    }
-  }
   if (finale) {
-    if (riseTarget > 4 && rise > 4.15) riseTarget = 3.6
+    if (riseTarget > goal && rise > goal + 0.18) riseTarget = goal
     const err = riseTarget - rise
-    const omega = 5.5
+    const omega = 5.2
     riseV += (omega * omega * err - 2 * omega * riseV) * dt
     rise += riseV * dt
-    const flying = riseTarget > 0 && !(riseTarget === 3.6 && Math.abs(rise - 3.6) < 0.12)
+    const shown = (rise / goal) * 3.6
+    const flying = riseTarget > 0.2 && !(cheering && Math.abs(rise - goal) < 0.12)
     monkey.src = flying ? A.float : A.sit
-    monkey.style.bottom = (5 + rise * 12) + 'vh'
-    low.style.bottom = (0 - rise * 22) + 'vh'
+    monkey.style.bottom = (wide() ? 4 + shown * 10 : 5 + shown * 11) + 'vh'
+    low.style.bottom = (2 - shown * 22) + 'vh'
     low.style.left = '0'
     low.style.width = '78vw'
     low.hidden = false
     high.hidden = false
-    high.style.opacity = rise < 1.15 ? '0' : '1'
-    high.style.top = (wide() ? -20 + rise * 15 : -22 + rise * 17) + 'vh'
+    high.style.opacity = shown < 1.2 ? '0' : '1'
+    high.style.top = (wide() ? -20 + shown * 15 : -22 + shown * 17) + 'vh'
     high.style.left = '8vw'
-    high.style.width = '72vw'
+    high.style.width = wide() ? '46vw' : '72vw'
+  }
+  for (let i = flyers.length - 1; i >= 0; i--) {
+    const f = flyers[i]
+    f.t += dt
+    const u = Math.min(1, f.t / f.dur)
+    const e = u * u * (3 - 2 * u)
+    const slot = slotsEl.children[f.slotIndex]
+    const dest = slot ? slot.getBoundingClientRect() : { left: f.from.x, top: 80, width: 40, height: 48 }
+    const x = f.from.x + (dest.left + dest.width / 2 - f.from.x) * e
+    const y = f.from.y + (dest.top + dest.height / 2 - f.from.y) * e - Math.sin(u * Math.PI) * 36
+    const w = f.from.w + (dest.width - f.from.w) * e
+    f.el.style.width = w + 'px'
+    f.el.style.height = w * 1.2 + 'px'
+    f.el.style.transform = `translate3d(${x - w / 2}px, ${y - w * 0.55}px, 0)`
+    if (u >= 1) {
+      f.el.remove()
+      flyers.splice(i, 1)
+      fillSlot(f.slotIndex, f.color, f.shape)
+    }
   }
   for (let i = bits.length - 1; i >= 0; i--) {
     const bit = bits[i]
@@ -378,7 +566,6 @@ function frame(now) {
   }
   requestAnimationFrame(frame)
 }
-stage.classList.toggle('wide', wide())
 setScene('beach')
 requestAnimationFrame(frame)
 </script>

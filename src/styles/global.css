@@ -1235,6 +1235,49 @@ button:focus-visible, .sun:focus-visible {
 }
 .sticker img { width: 150px; height: 150px; object-fit: contain; }
 .cele-actions { display: flex; gap: 18px; margin-top: 6px; }
+@media (max-height: 520px) {
+  .celebrate {
+    padding: 12px 16px;
+    gap: 1.2vh;
+  }
+  .celebrate .pop-star { width: 9vh; height: 9vh; }
+  .celebrate .cele-buddy { height: 26vh; }
+  .celebrate .next-preview {
+    min-height: 0;
+    margin: 0;
+    padding: 0 8px 1.5vh;
+    gap: 8px;
+  }
+  .celebrate .preview-balloon { width: 12vh; height: 12vh; }
+  .celebrate .replay,
+  .celebrate .home { width: 11vh; height: 11vh; }
+  .celebrate .next { width: 16vh; height: 16vh; }
+  .cele-actions { margin-top: 0; gap: 12px; }
+}
+@media (min-aspect-ratio: 1/1) {
+  .play-monkey .celebrate {
+    overflow: hidden;
+    background: none;
+  }
+  .play-monkey .celebrate::before {
+    content: "";
+    position: absolute;
+    inset: -10%;
+    background: var(--scene-land) center center / cover no-repeat;
+    filter: blur(12px);
+    z-index: 0;
+    pointer-events: none;
+  }
+  .play-monkey .celebrate::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at 50% 42%, rgba(255, 248, 232, 0.55) 0%, rgba(255, 244, 214, 0.28) 42%, rgba(255, 236, 196, 0.12) 100%);
+    z-index: 0;
+    pointer-events: none;
+  }
+  .play-monkey .celebrate > * { position: relative; z-index: 1; }
+}
 .big { width: 96px; height: 96px; }
 .big.replay { background: radial-gradient(circle at 50% 32%, #9af184, #34c84a 60%, #1ea83a); box-shadow: 0 8px 0 #178a30; }
 

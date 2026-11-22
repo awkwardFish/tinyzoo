@@ -283,6 +283,26 @@ async function pressNext(page: Page, from: number, rapid: boolean) {
   }
   await page.waitForTimeout(2200)
   await expect(card).toBeVisible()
+  const fitted = await page.evaluate(() => {
+    const margin = 2
+    const viewW = window.innerWidth
+    const viewH = window.innerHeight
+    return [...document.querySelectorAll('.celebrate .pop-star, .celebrate .cele-buddy, .celebrate .preview-balloon, .celebrate .replay, .celebrate .next, .celebrate .home')].map((node) => {
+      const box = node.getBoundingClientRect()
+      const name = node.getAttribute('aria-label') || node.className
+      return {
+        name,
+        inside:
+          box.width > 8 &&
+          box.height > 8 &&
+          box.top >= margin &&
+          box.left >= margin &&
+          box.bottom <= viewH - margin &&
+          box.right <= viewW - margin,
+      }
+    })
+  })
+  for (const piece of fitted) expect(piece.inside, piece.name).toBe(true)
   await expect(page.locator('.monkey-game')).toHaveAttribute('data-level', String(from))
   await next.click()
   if (rapid) {

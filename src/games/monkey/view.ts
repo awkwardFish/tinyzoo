@@ -161,6 +161,15 @@ export function createMonkeyGame(api: GameApi): RunningGame {
   const sync = () => {
     if (!field || mode !== 'play') return
     const height = field.clientHeight
+    const example = badge?.querySelector<HTMLElement>('.example')
+    if (example) {
+      const band = playBand()
+      const svg = example.querySelector('svg')
+      const parts = (svg?.getAttribute('viewBox') ?? '0 0 100 156').split(/[\s,]+/).map(Number)
+      const aspect = parts.length === 4 && parts[2] ? parts[3] / parts[2] : 1.56
+      example.style.width = `${band.size}px`
+      example.style.height = `${band.size * aspect}px`
+    }
     const seen = new Set<number>()
     const shown: number[] = []
     for (const balloon of state.balloons) {

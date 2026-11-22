@@ -15,6 +15,8 @@ export interface WinDetail {
   previewHtml?: string
   /** CSS color for the preview balloon. */
   previewColor?: string
+  /** The win celebration adds a sticker unless this is false. Level 12 has none. */
+  sticker?: boolean
 }
 
 export interface GameApi {

@@ -1,0 +1,42 @@
+import { expect, test } from '@playwright/test'
+
+test.use({
+  video: 'on',
+  viewport: { width: 390, height: 844 },
+  isMobile: false,
+  hasTouch: true,
+  deviceScaleFactor: 1,
+})
+
+test('play through jungle, beach, night, and the finale', async ({ page }) => {
+  test.setTimeout(90_000)
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      'tinyzoo.save.v2',
+      JSON.stringify({
+        v: 2,
+        stickers: {},
+        sfx: 0,
+        music: 0,
+        voice: false,
+        monkey: { unlocked: 12, stars: Array.from({ length: 12 }, () => 0) },
+      }),
+    )
+  })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Play' }).click({ force: true })
+  await page.locator('[data-animal="monkey"]').click({ force: true })
+  await expect(page.locator('.hold')).toBeVisible()
+  for (const level of [1, 4, 7, 12]) {
+    await page.locator('button[aria-label="Levels"]').click({ force: true })
+    await page.locator(`.level-node[data-level="${level}"]`).click({ force: true })
+    await expect(page.locator('.monkey-game')).toHaveAttribute('data-level', String(level))
+    await page.waitForTimeout(1600)
+    const match = page.locator('.balloon[data-match="yes"]').first()
+    if (await match.count()) {
+      const box = await match.boundingBox()
+      if (box) await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+    }
+    await page.waitForTimeout(900)
+  }
+})

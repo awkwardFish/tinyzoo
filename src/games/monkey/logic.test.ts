@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import {
-  BOSS_TAPS,
   LEVELS,
   createRound,
   seedFlight,
@@ -229,20 +228,21 @@ describe('monkey levels', () => {
     const once = recordWin(freshMonkey(), 1, 1)
     const twice = recordWin(once, 1, 3)
     expect(twice.unlocked).toBe(2)
-    expect(twice.stars).toEqual([3, 0, 0, 0, 0, 0])
-    expect(1 / (LEVELS[0]?.speed ?? 1)).toBeGreaterThanOrEqual(7)
-    expect(1 / (LEVELS[0]?.speed ?? 1)).toBeLessThanOrEqual(8)
-    expect(1 / (LEVELS[1]?.speed ?? 1)).toBeGreaterThanOrEqual(7)
-    expect(1 / (LEVELS[1]?.speed ?? 1)).toBeLessThanOrEqual(8)
+    expect(twice.stars).toEqual([3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
+    expect(1 / (LEVELS[0]?.speed ?? 1)).toBe(8)
+    expect(1 / (LEVELS[1]?.speed ?? 1)).toBe(8)
     expect(1 / (LEVELS[2]?.speed ?? 1)).toBeCloseTo(6, 1)
-    expect(1 / (LEVELS[3]?.speed ?? 1)).toBeCloseTo(5, 1)
-    expect(1 / (LEVELS[4]?.speed ?? 1)).toBeGreaterThanOrEqual(4)
-    expect(1 / (LEVELS[4]?.speed ?? 1)).toBeLessThanOrEqual(4.5)
-    expect(1 / (LEVELS[5]?.speed ?? 1)).toBeGreaterThanOrEqual(4)
-    expect(1 / (LEVELS[5]?.speed ?? 1)).toBeLessThanOrEqual(4.5)
+    expect(1 / (LEVELS[3]?.speed ?? 1)).toBeCloseTo(6, 1)
+    expect(1 / (LEVELS[5]?.speed ?? 1)).toBeCloseTo(5, 1)
+    expect(1 / (LEVELS[6]?.speed ?? 1)).toBeCloseTo(7, 1)
+    expect(1 / (LEVELS[9]?.speed ?? 1)).toBeCloseTo(4.5, 1)
+    expect(1 / (LEVELS[10]?.speed ?? 1)).toBeCloseTo(4.5, 1)
+    expect(1 / (LEVELS[11]?.speed ?? 1)).toBe(8)
     expect(LEVELS[0]?.cap).toBe(3)
     expect(LEVELS[1]?.cap).toBe(3)
     expect(LEVELS[2]?.cap).toBe(4)
+    expect(LEVELS[10]?.cap).toBe(5)
+    expect(LEVELS[8]?.obstacle).toBe(true)
   })
 
   it('starts with one balloon and spaces the rest out', () => {
@@ -325,13 +325,16 @@ describe('monkey levels', () => {
     }
   })
 
-  it('opens the giant balloon after the count and finishes it in five taps', () => {
+  it('opens one big gold gift after the finale pops and finishes it in one tap', () => {
     let state = withBalloon(
-      { ...createRound(6, () => 0), popped: 2 },
-      balloon({ id: 4, color: 'red' }),
+      { ...createRound(12, () => 0), popped: 2 },
+      balloon({ id: 4, color: 'red', sizeTag: 'big', gift: true, treat: 'gold' }),
     )
-    expect(state.target.count).toBe(true)
+    expect(state.target.mode).toBe('finale')
     expect(state.target.goal).toBe(3)
+    expect(state.target.gift).toBe(true)
+    const plain = popBalloon(withBalloon(state, balloon({ id: 8, color: 'red' })), 8)
+    expect(plain.result.type).toBe('wrong')
     const ready = popBalloon(state, 4)
     expect(ready.result.type).toBe('correct')
     expect(ready.state.boss).toBe(true)
@@ -339,15 +342,46 @@ describe('monkey levels', () => {
     state = tick(ready.state, 0.1, () => 0.4)
     expect(state.balloons).toHaveLength(1)
     expect(state.balloons[0]?.boss).toBe(true)
-    for (let tap = 1; tap <= BOSS_TAPS; tap++) {
-      const id = state.balloons[0]?.id ?? 0
-      const hit = popBalloon(state, id)
-      expect(hit.result).toMatchObject({ type: 'boss', taps: tap, done: tap === BOSS_TAPS })
-      state = hit.state
+    expect(state.balloons[0]?.gift).toBe(true)
+    expect(state.balloons[0]?.treat).toBe('gold')
+    const hit = popBalloon(state, state.balloons[0]?.id ?? 0)
+    expect(hit.result).toMatchObject({ type: 'boss', taps: 1, done: true })
+    expect(hit.state.won).toBe(true)
+    expect(starsFor({ ...hit.state, strikes: 1 })).toBe(2)
+    expect(starsFor({ ...hit.state, strikes: 2 })).toBe(1)
+  })
+
+  it('teaches size, gifts, counting, and gold without letting gold skip the rule', () => {
+    const small = createRound(5, () => 0)
+    expect(small.target.mode).toBe('size')
+    expect(small.target.size).toBe('small')
+    expect(matches(balloon({ id: 1, sizeTag: 'small', color: 'red' }), small.target)).toBe(true)
+    expect(matches(balloon({ id: 2, sizeTag: 'big', color: 'red' }), small.target)).toBe(false)
+    const gifts = createRound(6, () => 0)
+    expect(matches(balloon({ id: 1, gift: true }), gifts.target)).toBe(true)
+    expect(matches(balloon({ id: 2 }), gifts.target)).toBe(false)
+    const counted = createRound(7, () => 0)
+    expect(counted.target.goal).toBe(3)
+    expect(promptLine(counted.target)).toBe('Pop 3 balloons!')
+    let pops = counted
+    for (let i = 1; i <= 3; i++) {
+      const next = popBalloon(withBalloon(pops, balloon({ id: i, color: i % 2 ? 'blue' : 'green' })), i)
+      expect(next.result.type).toBe('correct')
+      pops = next.state
     }
-    expect(state.won).toBe(true)
-    expect(starsFor({ ...state, strikes: 1 })).toBe(2)
-    expect(starsFor({ ...state, strikes: 2 })).toBe(1)
+    expect(pops.won).toBe(true)
+    const gold = createRound(8, () => 0)
+    expect(gold.target.color).toBe('red')
+    expect(gold.target.goldRule).toBe('bonus')
+    expect(matches(balloon({ id: 1, color: 'red', treat: 'gold' }), gold.target)).toBe(true)
+    expect(matches(balloon({ id: 2, color: 'red' }), gold.target)).toBe(true)
+    expect(matches(balloon({ id: 3, color: 'blue', treat: 'gold' }), gold.target)).toBe(false)
+    expect(promptLine(gold.target)).toContain('Gold sparkles')
+    expect(createRound(9, () => 0).target.whisper).toContain('cloud')
+    expect(createRound(10, () => 0).target.size).toBe('small')
+    expect(createRound(11, () => 0).target.mode).toBe('both')
+    expect(createRound(4, () => 0).target.scene).toBe('beach')
+    expect(createRound(12, () => 0).target.scene).toBe('candy')
   })
 
   it('opens a round with three balloons already in the air', () => {
@@ -392,7 +426,18 @@ describe('monkey levels', () => {
     expect(stuck.unlocked).toBe(2)
     expect(stuck.stars[3]).toBe(0)
     const done = recordWin({ unlocked: 6, stars: [3, 3, 3, 3, 3, 0] }, 6, 1)
-    expect(done.unlocked).toBe(6)
+    expect(done.unlocked).toBe(7)
+    expect(done.stars).toHaveLength(12)
     expect(done.stars[5]).toBe(1)
+    expect(done.stars[6]).toBe(0)
+    const capped = recordWin({ unlocked: 12, stars: Array.from({ length: 12 }, () => 3) }, 12, 1)
+    expect(capped.unlocked).toBe(12)
+    const migrated = freshMonkey()
+    const old = recordWin({ unlocked: 4, stars: [3, 2, 1, 0, 0, 0] }, 1, 1)
+    expect(old.stars).toHaveLength(12)
+    expect(old.unlocked).toBe(4)
+    expect(old.stars[0]).toBe(3)
+    expect(old.stars[1]).toBe(2)
+    expect(migrated.stars).toHaveLength(12)
   })
 })

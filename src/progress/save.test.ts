@@ -65,4 +65,29 @@ describe('progress', () => {
     expect(again.data.voice).toBe(false)
     expect(new SaveStore(kv).monkeyProgress().unlocked).toBe(1)
   })
+
+  it('keeps an old six-level save and grows the star list to twelve', () => {
+    const kv = memoryStorage()
+    kv.setItem(
+      'tinyzoo.save.v2',
+      JSON.stringify({
+        v: 2,
+        stickers: { monkey: 1 },
+        sfx: 0.5,
+        music: 0.2,
+        voice: true,
+        monkey: { unlocked: 4, stars: [3, 2, 1, 0, 0, 0] },
+      }),
+    )
+    const save = new SaveStore(kv)
+    expect(save.monkeyProgress().unlocked).toBe(4)
+    expect(save.monkeyProgress().stars).toEqual([3, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0])
+    const stored = JSON.parse(kv.getItem('tinyzoo.save.v2') ?? '{}') as {
+      monkey: { stars: number[]; unlocked: number }
+      stickers: { monkey?: number }
+    }
+    expect(stored.monkey.stars).toHaveLength(12)
+    expect(stored.monkey.unlocked).toBe(4)
+    expect(stored.stickers).toEqual({ monkey: 1 })
+  })
 })

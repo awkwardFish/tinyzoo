@@ -1,6 +1,6 @@
 # Balloon levels
 
-A proposal for the owner. This is not in the game yet.
+Approved and in the game. Twelve levels, four scenes, no fail screen and no timer.
 
 The six levels that ship today change the matching rule and the speed, and they all play on the same jungle morning. A child feels that as “the same game with a different shape.” The next set should change the *place* and add one new idea at a time, still with no reading and no fail screen.
 

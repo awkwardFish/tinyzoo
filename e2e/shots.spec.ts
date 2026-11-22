@@ -18,7 +18,7 @@ async function openZoo(page: Page, width: number, height: number) {
         sfx: 0,
         music: 0,
         voice: false,
-        monkey: { unlocked: 6, stars: [3, 2, 1, 0, 0, 0] },
+        monkey: { unlocked: 12, stars: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 0] },
       }),
     )
   })
@@ -75,8 +75,28 @@ test('capture elephant, play, map, and hub', async ({ page }) => {
     if (clip) await page.screenshot({ path: `/opt/cursor/artifacts/monkey-${size.name}.png`, clip, animations: 'disabled' })
 
     await tap(page, 'button[aria-label="Levels"]', size.width)
-    await expect(page.locator('.level-node')).toHaveCount(6)
+    await expect(page.locator('.level-node')).toHaveCount(12)
+    await page.waitForFunction(() =>
+      [...document.querySelectorAll<HTMLImageElement>('.node-thumb img')].every((img) => img.complete && img.naturalWidth > 0),
+    )
     await page.screenshot({ path: `/opt/cursor/artifacts/map-${size.name}.png`, animations: 'disabled' })
+    if (size.name === '390' || size.name === '844x390') {
+      const scenes = [
+        { level: 1, name: 'jungle' },
+        { level: 4, name: 'beach' },
+        { level: 7, name: 'night' },
+        { level: 10, name: 'snow' },
+        { level: 12, name: 'candy' },
+      ]
+      for (const scene of scenes) {
+        await tap(page, `.level-node[data-level="${scene.level}"]`, size.width)
+        await expect(page.locator('.monkey-game')).toHaveAttribute('data-scene', scene.name === 'candy' ? 'candy' : scene.name)
+        await expect(page.locator('.hold')).toBeVisible()
+        await page.waitForTimeout(350)
+        await page.screenshot({ path: `/opt/cursor/artifacts/scene-${scene.name}-${size.name}.png`, animations: 'disabled' })
+        if (scene !== scenes[scenes.length - 1]) await tap(page, 'button[aria-label="Levels"]', size.width)
+      }
+    }
 
     await page.goto('/')
     await tap(page, 'button[aria-label="Play"]', size.width)

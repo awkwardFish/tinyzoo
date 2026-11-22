@@ -1,4 +1,5 @@
 import monkeyRaise from '../../assets/characters/monkey-raise.webp'
+import { SCENE_SRC } from '../../assets/scenes.ts'
 import { iconBird, iconLock } from '../../ui/icons.ts'
 import type { GameApi, RunningGame } from '../types.ts'
 import {
@@ -14,12 +15,15 @@ import {
   matches,
   popBalloon,
   promptLine,
+  sceneFor,
+  specFor,
   starsFor,
   tick,
   type Balloon,
   type BalloonColor,
   type BalloonShape,
   type RoundState,
+  type SceneId,
   type Target,
 } from './logic.ts'
 import type { MonkeyProgress } from './progress.ts'
@@ -212,7 +216,9 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     const heldBox = badge?.querySelector<HTMLElement>('.held')
     if (example && heldBox) {
       const band = playBand()
-      const held = Math.round(band.size * 1.05)
+      let held = Math.round(band.size * 1.05)
+      if (state.target.size === 'small') held = Math.round(held * 0.62)
+      if (state.target.size === 'big' || state.target.mode === 'finale') held = Math.round(held * 1.22)
       heldBox.style.width = `${held}px`
       heldBox.style.height = `${held}px`
       example.style.width = '100%'
@@ -279,7 +285,7 @@ export function createMonkeyGame(api: GameApi): RunningGame {
       }
     }
     const host = field.getBoundingClientRect()
-    const blocks = [root?.querySelector('.held'), root?.querySelector('.hold'), root?.querySelector('.jar')]
+    const blocks = [root?.querySelector('.sky-cloud'), root?.querySelector('.held'), root?.querySelector('.hold'), root?.querySelector('.jar')]
       .map((node) => node?.getBoundingClientRect())
       .filter((rect): rect is DOMRect => Boolean(rect && rect.width > 8))
       .map((rect) => ({
@@ -353,6 +359,7 @@ export function createMonkeyGame(api: GameApi): RunningGame {
           stars,
           next: true,
           previewHtml: preview,
+          sticker: finished !== 12,
         })
       }
     }, 420)
@@ -452,7 +459,7 @@ export function createMonkeyGame(api: GameApi): RunningGame {
       api.particles.burst(cx, cy, button.style.color || '#ffd24a', streak >= 3 ? 36 : 26, false)
       if (result.treat === 'gold') {
         api.play('gold')
-        api.awardSticker()
+        if (state.level !== 12) api.awardSticker()
         api.particles.burst(cx, cy, '#ffd24a', 18, true)
       } else if (result.treat === 'confetti') api.particles.confetti(api.reducedMotion())
       else if (result.treat === 'bird') launchBird(cx, cy)
@@ -479,6 +486,15 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     }
     paintChrome()
     sync()
+  }
+
+  const applyScene = (scene: SceneId) => {
+    const screen = root?.closest<HTMLElement>('.play-screen')
+    if (!screen) return
+    const art = sceneArt(scene)
+    screen.dataset.scene = scene
+    screen.style.setProperty('--scene', `url("${art.portrait}")`)
+    screen.style.setProperty('--scene-land', `url("${art.land}")`)
   }
 
   const renderMap = () => {
@@ -510,7 +526,10 @@ export function createMonkeyGame(api: GameApi): RunningGame {
       if (n === justUnlocked) button.classList.add('just-unlocked')
       button.disabled = locked
       button.setAttribute('aria-label', locked ? `Level ${n}, locked` : `Level ${n}`)
-      button.innerHTML = `${nodeLesson(n)}<span class="node-num">${n}</span>${locked ? `<span class="lock">${iconLock}</span>` : ''}`
+      const scene = sceneFor(n)
+      button.dataset.scene = scene
+      const thumb = sceneArt(scene).portrait
+      button.innerHTML = `<span class="node-thumb"><img alt="" src="${thumb}" /></span><span class="node-num">${n}</span>${locked ? `<span class="lock">${iconLock}</span>` : ''}`
       if (!locked) {
         button.addEventListener('click', () => {
           api.play('ui')
@@ -530,11 +549,13 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     root.replaceChildren()
     field = document.createElement('div')
     field.className = 'field'
+    const scene = state.target.scene ?? sceneFor(state.level)
+    field.innerHTML = `<div class="ambience ambience-${scene}" aria-hidden="true"><i></i><i></i><i></i><i></i></div>${specFor(state.level).obstacle ? '<div class="sky-cloud" aria-hidden="true"></div>' : ''}`
     const hold = document.createElement('button')
     hold.type = 'button'
     badge = hold
     badge.className = 'hold target-badge'
-    badge.innerHTML = `<span class="perch" aria-hidden="true"></span><span class="mascot-pose"><span class="leash" aria-hidden="true"></span><img class="buddy" alt="" src="${poseReady?.src || monkeyRaise}" /><span class="held"><span class="halo" aria-hidden="true"></span><span class="example"></span></span></span>`
+    badge.innerHTML = `<span class="perch" aria-hidden="true"></span><span class="mascot-pose"><span class="leash" aria-hidden="true"></span><img class="buddy" alt="" src="${poseReady?.src || monkeyRaise}" /><span class="held"><span class="halo" aria-hidden="true"></span><span class="example"></span><span class="gift-tag" hidden></span><span class="pips" hidden><i></i><i></i><i></i></span></span></span>`
     mascot = badge.querySelector('img')
     if (mascot) mascot.dataset.stay = 'monkey'
     badge.addEventListener('click', () => {
@@ -561,8 +582,10 @@ export function createMonkeyGame(api: GameApi): RunningGame {
       renderMap()
     })
     root.dataset.level = String(state.level)
+    root.dataset.scene = state.target.scene ?? sceneFor(state.level)
     root.dataset.round = String(roundToken)
     root.dataset.mode = 'play'
+    applyScene(state.target.scene ?? sceneFor(state.level))
     root.append(field, badge, meter, mapButton)
     paintChrome()
   }
@@ -775,14 +798,12 @@ function balloonSvg(shape: BalloonShape, options?: { rainbow?: boolean; clip?: s
   </svg>`
 }
 
-const paintDrop = `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3C16 3 5 16 5 22a11 11 0 0 0 22 0C27 16 16 3 16 3z" fill="currentColor"/></svg>`
-
-function nodeLesson(level: number): string {
-  if (level <= 1) return `<span class="lesson">${balloonSvg('circle', { rainbow: true, clip: 'node1' })}</span>`
-  if (level === 2 || level === 6) return `<span class="lesson drop">${paintDrop}</span>`
-  if (level === 3) return `<span class="lesson">${balloonSvg('star', { clip: 'node3' })}</span>`
-  if (level === 4) return `<span class="lesson">${balloonSvg('heart', { clip: 'node4' })}</span>`
-  return `<span class="lesson">${balloonSvg('moon', { clip: 'node5' })}</span>`
+function sceneArt(scene: SceneId): { portrait: string; land: string } {
+  if (scene === 'beach') return { portrait: SCENE_SRC.beach, land: SCENE_SRC.beachLand }
+  if (scene === 'night') return { portrait: SCENE_SRC.night, land: SCENE_SRC.nightLand }
+  if (scene === 'snow') return { portrait: SCENE_SRC.snow, land: SCENE_SRC.snowLand }
+  if (scene === 'candy') return { portrait: SCENE_SRC.candy, land: SCENE_SRC.candyLand }
+  return { portrait: SCENE_SRC.monkey, land: SCENE_SRC.monkeyLand }
 }
 
 function paintHold(el: HTMLElement, target: Target) {
@@ -790,23 +811,35 @@ function paintHold(el: HTMLElement, target: Target) {
   el.dataset.rule = target.mode
   el.dataset.color = target.color ?? ''
   el.dataset.shape = target.shape ?? ''
+  el.dataset.size = target.size ?? ''
+  el.dataset.gift = target.gift ? 'yes' : 'no'
+  el.dataset.pips = target.mode === 'count' ? String(target.goal) : ''
+  el.dataset.gold = target.goldRule && target.goldRule !== 'off' ? 'yes' : 'no'
+  el.dataset.scene = target.scene ?? ''
   const example = el.querySelector<HTMLElement>('.example')
-  if (!example) return
+  const held = el.querySelector<HTMLElement>('.held')
+  if (!example || !held) return
   const rainbow = target.mode === 'any'
   const shape = target.mode === 'shape' || target.mode === 'both' ? target.shape ?? 'heart' : 'circle'
   const color = target.color ?? SHAPE_INK
-  example.style.color = rainbow ? '#ff4b5c' : COLOR_HEX[color]
+  example.style.color = rainbow ? '#ff4b5c' : target.goldRule === 'required' ? '#ffe14a' : COLOR_HEX[color]
   example.innerHTML = balloonSvg(shape, { rainbow, clip: 'holdclip' })
+  held.classList.toggle('gold', target.goldRule === 'bonus' || target.goldRule === 'required')
+  const gift = held.querySelector<HTMLElement>('.gift-tag')
+  if (gift) gift.hidden = !target.gift
+  const pips = held.querySelector<HTMLElement>('.pips')
+  if (pips) pips.hidden = target.mode !== 'count'
 }
 
 function previewMarkup(target: Target): string {
   const rainbow = target.mode === 'any'
   const shape = target.mode === 'shape' || target.mode === 'both' ? target.shape ?? 'heart' : 'circle'
-  const color = rainbow ? '#ff4b5c' : COLOR_HEX[target.color ?? SHAPE_INK]
+  const color = rainbow ? '#ff4b5c' : target.goldRule === 'required' ? '#ffe14a' : COLOR_HEX[target.color ?? SHAPE_INK]
+  const scale = target.size === 'small' ? 0.62 : target.size === 'big' || target.mode === 'finale' ? 1.15 : 1
   return [0, 1, 2]
     .map(
       (index) =>
-        `<span class="preview-balloon" style="color:${color}">${balloonSvg(shape, { rainbow, clip: `preview${index}` })}</span>`,
+        `<span class="preview-balloon" style="color:${color};transform:scale(${scale})">${balloonSvg(shape, { rainbow, clip: `preview${index}` })}</span>`,
     )
     .join('')
 }
@@ -817,8 +850,10 @@ function paintBalloon(button: HTMLButtonElement, balloon: Balloon, shimmer = fal
   button.dataset.color = balloon.color
   button.dataset.shape = shape
   button.dataset.treat = balloon.treat
+  button.dataset.size = balloon.sizeTag ?? 'normal'
+  button.dataset.gift = balloon.gift ? 'yes' : 'no'
   button.dataset.match = shimmer ? 'yes' : 'no'
-  button.className = `balloon shape-${shape}${balloon.treat === 'none' ? '' : ` treat-${balloon.treat}`}${balloon.boss ? ' boss' : ''}${shimmer ? ' shimmer' : ''}`
+  button.className = `balloon shape-${shape}${balloon.treat === 'none' ? '' : ` treat-${balloon.treat}`}${balloon.gift ? ' has-gift' : ''}${balloon.boss ? ' boss' : ''}${shimmer ? ' shimmer' : ''}`
   button.style.color = COLOR_HEX[color]
   button.setAttribute(
     'aria-label',
@@ -827,7 +862,12 @@ function paintBalloon(button: HTMLButtonElement, balloon: Balloon, shimmer = fal
   const face = button.querySelector('.balloon-face')
   if (face) {
     face.innerHTML = balloonSvg(shape, { clip: `b${balloon.id}` })
-    if (balloon.treat === 'gold') {
+    if (balloon.gift || balloon.boss) {
+      const gift = document.createElement('i')
+      gift.className = 'gift-tag'
+      face.append(gift)
+    }
+    if (balloon.treat === 'gold' || balloon.boss) {
       const spark = document.createElement('i')
       spark.className = 'sparkles'
       face.append(spark)

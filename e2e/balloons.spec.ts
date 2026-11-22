@@ -208,8 +208,9 @@ async function wrongTap(page: Page, kind: 'touch' | 'mouse') {
       await page.waitForTimeout(120)
       continue
     }
-    if (kind === 'mouse') await page.mouse.click(point.x, point.y)
-    else await page.touchscreen.tap(point.x, point.y)
+    const balloon = page.locator(`.balloon[data-id="${point.id}"]`)
+    if (kind === 'mouse') await balloon.click({ force: true })
+    else await balloon.tap({ force: true })
     const same = page.locator(`.balloon[data-id="${point.id}"]`)
     try {
       await expect(same).toHaveClass(/wobble/, { timeout: 500 })
@@ -311,7 +312,7 @@ async function pressNext(page: Page, from: number, rapid: boolean) {
       await next.click({ timeout: 300 }).catch(() => {})
     }
   }
-  if (from >= 6) {
+  if (from >= 12) {
     await expect(page.locator('.level-map')).toBeVisible({ timeout: 5_000 })
     return
   }
@@ -364,11 +365,14 @@ test('levels sit still, miss for real, and unlock one at a time', async ({ page 
     await pressNext(page, level, level === 1)
   }
 
-  await expect(page.locator('.level-node:not(.locked)')).toHaveCount(6)
+  await page.locator('button[aria-label="Levels"]').click({ force: true })
+  await expect(page.locator('.level-node')).toHaveCount(12)
+  await expect(page.locator('.level-node:not(.locked)')).toHaveCount(7)
   await expect(page.locator('.level-node.done')).toHaveCount(6)
-  await expect(page.locator('.level-node.locked')).toHaveCount(0)
+  await expect(page.locator('.level-node.locked')).toHaveCount(5)
   const saved = await monkey(page)
-  expect(saved?.unlocked).toBe(6)
-  expect(saved?.stars.every((score) => score > 0)).toBe(true)
+  expect(saved?.unlocked).toBe(7)
+  expect(saved?.stars.slice(0, 6).every((score) => score > 0)).toBe(true)
+  expect(saved?.stars.slice(6).every((score) => score === 0)).toBe(true)
   await page.screenshot({ path: '/opt/cursor/artifacts/level-map-cleared.png' })
 })

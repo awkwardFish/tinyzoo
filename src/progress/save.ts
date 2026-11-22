@@ -70,7 +70,10 @@ export class SaveStore {
 
   constructor(kv: StorageLike) {
     this.kv = kv
-    this.data = parseSave(this.read())
+    const raw = this.read()
+    this.data = parseSave(raw)
+    const next = JSON.stringify(this.data)
+    if (raw !== next) this.persist()
   }
 
   private read(): string | null {

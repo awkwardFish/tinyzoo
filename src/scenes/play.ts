@@ -62,7 +62,7 @@ export function mountPlay(screen: HTMLElement, ctx: AppContext, animal: AnimalId
 
   const celebrate = (detail?: WinDetail) => {
     if (stopped || screen.querySelector('.celebrate')) return
-    ctx.save.award(animal)
+    if (detail?.sticker !== false) ctx.save.award(animal)
     ctx.audio.play('win')
     ctx.speak(game.win)
     ctx.particles.confetti(ctx.reducedMotion(), true)

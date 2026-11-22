@@ -77,6 +77,8 @@ export interface Balloon {
   home: number
   /** Stays in the middle of the field so a target is always on screen. */
   anchor: boolean
+  /** One of the first matches: rises slower and glows until it is popped. */
+  guide?: boolean
 }
 
 const LANE_CLEAR = 0.36
@@ -90,8 +92,9 @@ export function laneCountFor(width: number): number {
 }
 
 export function laneCenters(count: number): number[] {
-  const n = Math.max(3, Math.min(6, Math.round(count) || 3))
-  const edge = n <= 3 ? 0.18 : 0.08
+  const n = Math.max(1, Math.min(6, Math.round(count) || 3))
+  if (n === 1) return [0.5]
+  const edge = n <= 3 ? 0.22 : 0.1
   return Array.from({ length: n }, (_, index) => edge + ((1 - edge * 2) * index) / (n - 1))
 }
 
@@ -115,6 +118,11 @@ export interface RoundState {
   laneCount: number
   /** Seconds since a matching balloon was on screen. */
   unseen: number
+  /**
+   * Targets that floated off the top. Not a strike: a slow tap is never
+   * punished. The view waves goodbye, and more matches keep spawning.
+   */
+  farewells: number
 }
 
 export type PopResult =
@@ -144,19 +152,15 @@ export function themeLine(target: Target): string {
   return 'Balloons!'
 }
 
-function capital(word: string): string {
-  return word.charAt(0).toUpperCase() + word.slice(1)
-}
-
 export function promptLine(target: Target): string {
-  if (target.mode === 'any') return 'Pop all the balloons!'
+  if (target.mode === 'any') return 'Pop the balloons!'
   if (target.mode === 'shape' && target.shape) return `Pop the ${shapeWord(target.shape, true)}!`
   if (target.mode === 'both' && target.color && target.shape) {
-    return `${capital(target.color)} ${shapeWord(target.shape, true)}!`
+    return `Pop the ${target.color} ${shapeWord(target.shape, true)}!`
   }
   if (target.color && target.count) return `Pop ${target.goal} ${target.color} balloons!`
-  if (target.color) return `Only ${capital(target.color)}!`
-  return 'Pop all the balloons!'
+  if (target.color) return `Pop the ${target.color} balloons!`
+  return 'Pop the balloons!'
 }
 
 export function oopsLine(target: Target): string {
@@ -214,6 +218,7 @@ export function createRound(level: number, rng: () => number, keep?: Target): Ro
     sinceMatch: 0,
     laneCount: 3,
     unseen: 0,
+    farewells: 0,
   }
 }
 
@@ -277,6 +282,8 @@ function makeBalloon(state: RoundState, id: number, rng: () => number, spec: Lev
   let treat: Treat = 'none'
   if (treatRoll < 0.07) treat = 'gold'
   else if (treatRoll < 0.2) treat = pick(TREATS, rng)
+  const guides = state.balloons.filter((item) => item.guide).length
+  const guide = wantMatch && guides < 2
   return {
     id,
     color: pair.color,
@@ -285,17 +292,18 @@ function makeBalloon(state: RoundState, id: number, rng: () => number, spec: Lev
     boss: false,
     taps: 0,
     x: center + (rng() - 0.5) * 0.012,
-    y: 1.22,
+    y: 1.12,
     vx: spec.drift ? (rng() - 0.5) * 0.04 : 0,
-    speed: spec.speed * (0.97 + rng() * 0.06),
-    sway: 0.004,
+    speed: spec.speed * (guide ? 0.68 : 1) * (0.88 + rng() * 0.24),
+    sway: 0.035,
     phase: rng() * Math.PI * 2,
-    scale: 0.92 + rng() * 0.16,
+    scale: 0.94 + rng() * 0.1,
     alive: true,
     hold: 0,
     lane,
     home: center,
     anchor: false,
+    guide,
   }
 }
 
@@ -358,89 +366,48 @@ function move(balloon: Balloon, dt: number): Balloon {
   }
 }
 
-/** Two drifting matches, staggered, so one is always fully on screen. */
+/**
+ * Keep a match in the lower half, rising up from below the screen.
+ * The next one is requested once the current match climbs past mid-field,
+ * so a child always has a balloon to tap and nothing is parked in mid-air.
+ */
 export function ensureAnchor(state: RoundState): RoundState {
   if (state.won || state.retry || state.boss) return state
-  let next = state
-  const have = next.balloons.filter((balloon) => balloon.anchor && balloon.alive && matches(balloon, next.target)).length
-  const centers = laneCenters(next.laneCount || 3)
-  const slots = [Math.floor(centers.length / 2), 0]
-  const heights = [0.62, 0.4]
-  for (let i = have; i < 2; i++) {
-    const lane = slots[i] ?? 1
-    const home = centers[lane] ?? 0.5
-    const id = next.nextId
-    const pair = pairFor(next.target, true, () => 0.4 + i * 0.2, id)
-    const anchor: Balloon = {
-      id,
-      color: pair.color,
-      shape: pair.shape,
-      treat: 'none',
-      boss: false,
-      taps: 0,
-      x: home,
-      y: heights[i] ?? 0.5,
-      vx: 0,
-      speed: 0,
-      sway: 0,
-      phase: i * 1.7,
-      scale: 1,
-      alive: true,
-      hold: 0,
-      lane,
-      home,
-      anchor: true,
-    }
-    next = { ...next, balloons: [...next.balloons, anchor], nextId: id + 1, sinceMatch: 0 }
-  }
-  return next
+  const low = state.balloons.some(
+    (balloon) =>
+      balloon.alive && !balloon.boss && matches(balloon, state.target) && balloon.y > 0.92 && balloon.y < 1.25,
+  )
+  if (low) return state
+  return { ...state, spawnIn: 0, sinceMatch: Math.max(state.sinceMatch, 2) }
 }
 
-/** One rising miss, so a wrong tap is always available on levels that have a rule. */
+/** Keep one miss rising from below on rule levels, without parking it in mid-air. */
 export function ensureDecoy(state: RoundState): RoundState {
   if (state.won || state.retry || state.boss || state.target.mode === 'any') return state
-  if (
-    state.balloons.some(
-      (balloon) =>
-        balloon.alive && !balloon.boss && !balloon.anchor && !matches(balloon, state.target) && balloon.y > 0.3 && balloon.y < 0.82,
-    )
-  ) {
-    return state
-  }
-  const centers = laneCenters(state.laneCount || 3)
-  const lane = Math.min(centers.length - 1, Math.floor(centers.length / 2) + 1)
-  const home = Math.min(0.74, Math.max(0.26, centers[lane] ?? 0.62))
-  const id = state.nextId
-  const pair = pairFor(state.target, false, () => 0.2, id)
-  const spec = specFor(state.level)
-  const decoy: Balloon = {
-    id,
-    color: pair.color,
-    shape: pair.shape,
-    treat: 'none',
-    boss: false,
-    taps: 0,
-    x: home,
-    y: 0.55,
-    vx: 0,
-    speed: spec.speed,
-    sway: 0.004,
-    phase: 1,
-    scale: 1,
-    alive: true,
-    hold: 0,
-    lane,
-    home,
-    anchor: false,
-  }
-  return { ...state, balloons: [...state.balloons, decoy], nextId: id + 1 }
+  const hasDecoy = state.balloons.some(
+    (balloon) => balloon.alive && !balloon.boss && !matches(balloon, state.target) && balloon.y > 0.55 && balloon.y < 1.15,
+  )
+  const hasMatch = state.balloons.some(
+    (balloon) => balloon.alive && !balloon.boss && matches(balloon, state.target) && balloon.y > 0.45 && balloon.y < 1.2,
+  )
+  if (hasDecoy || !hasMatch) return state
+  return { ...state, spawnIn: 0, sinceMatch: 0 }
 }
+
+/** Below this, the balloon has cleared the top of the screen. */
+const EXIT_Y = -0.28
 
 export function tick(state: RoundState, dt: number, rng: () => number, laneCount = state.laneCount || 3): RoundState {
   const playing = { ...state, laneCount }
+  let farewells = playing.farewells ?? 0
   let balloons = playing.balloons
     .map((balloon) => move(balloon, dt))
-    .filter((balloon) => balloon.alive && (balloon.boss || balloon.y > -0.35))
+    .filter((balloon) => {
+      if (!balloon.alive) return false
+      if (balloon.boss || balloon.y > EXIT_Y) return true
+      if (matches(balloon, playing.target)) farewells += 1
+      return false
+    })
   const time = playing.time + dt
   const visible = balloons.some(
     (balloon) => balloon.alive && !balloon.boss && matches(balloon, playing.target) && balloon.y >= 0.18 && balloon.y <= 0.82,
@@ -449,21 +416,22 @@ export function tick(state: RoundState, dt: number, rng: () => number, laneCount
     (balloon) => balloon.alive && !balloon.boss && matches(balloon, playing.target) && balloon.y > 0.12,
   )
   const unseen = visible ? 0 : playing.unseen + dt
-  if (playing.won || playing.retry) return { ...playing, balloons, time, unseen }
+  if (playing.won || playing.retry) return { ...playing, balloons, time, unseen, farewells }
 
   if (playing.boss) {
     if (!balloons.some((balloon) => balloon.boss)) {
       balloons = [makeBoss(playing)]
-      return { ...playing, balloons, nextId: playing.nextId + 1, time, unseen }
+      return { ...playing, balloons, nextId: playing.nextId + 1, time, unseen, farewells }
     }
-    return { ...playing, balloons, time, unseen }
+    return { ...playing, balloons, time, unseen, farewells }
   }
 
   const spec = specFor(playing.level)
   let spawnIn = covered ? playing.spawnIn - dt : Math.min(0.3, playing.spawnIn - dt)
   let nextId = playing.nextId
   const sinceMatch = covered ? playing.sinceMatch : Math.max(playing.sinceMatch, 1)
-  if (spawnIn <= 0 && balloons.length < spec.cap && playing.popped < playing.target.goal) {
+  const occupying = balloons.filter((balloon) => !balloon.boss && balloon.y > 0.3).length
+  if (spawnIn <= 0 && occupying < spec.cap && playing.popped < playing.target.goal) {
     const made = makeBalloon({ ...playing, balloons, sinceMatch, unseen }, nextId, rng, spec)
     if (made) {
       balloons = [...balloons, made]
@@ -477,11 +445,12 @@ export function tick(state: RoundState, dt: number, rng: () => number, laneCount
         time,
         sinceMatch: matched ? 0 : sinceMatch + 1,
         unseen: matched ? 0 : unseen,
+        farewells,
       }
     }
     spawnIn = 0.25
   }
-  return { ...playing, balloons, spawnIn, nextId, time, unseen, sinceMatch }
+  return { ...playing, balloons, spawnIn, nextId, time, unseen, sinceMatch, farewells }
 }
 
 export function starsFor(state: RoundState): 1 | 2 | 3 {

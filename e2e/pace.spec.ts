@@ -26,7 +26,7 @@ test('balloons arrive one at a time', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: 'Play' }).click({ force: true })
   await page.locator('[data-animal="monkey"]').click({ force: true })
-  await page.locator('.level-intro').waitFor({ state: 'hidden', timeout: 8_000 })
+  await expect(page.locator('.hold')).toBeVisible()
   const counts: number[] = []
   for (let i = 0; i < 8; i++) {
     await page.waitForTimeout(1000)

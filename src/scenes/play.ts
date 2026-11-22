@@ -34,7 +34,6 @@ export function mountPlay(screen: HTMLElement, ctx: AppContext, animal: AnimalId
 
   let stopped = false
   let session: RunningGame | null = null
-  let replayButton: HTMLButtonElement | null = null
   let advancing = false
 
   const api: GameApi = {
@@ -53,7 +52,6 @@ export function mountPlay(screen: HTMLElement, ctx: AppContext, animal: AnimalId
     session?.unmount()
     stage.style.visibility = 'visible'
     stage.replaceChildren()
-    replayButton = null
     const create = game.create
     if (!create) return
     session = create(api)
@@ -71,10 +69,7 @@ export function mountPlay(screen: HTMLElement, ctx: AppContext, animal: AnimalId
     live.textContent = ''
     live.setAttribute('aria-hidden', 'true')
     const earned = Math.min(3, Math.max(1, detail?.stars ?? 3))
-    const theme = detail?.theme ?? ''
-    const preview = detail?.previewHtml
-      ? `<div class="theme-balloon" style="color:${detail.previewColor ?? ''}">${detail.previewHtml}</div>`
-      : ''
+    const preview = detail?.previewHtml ? `<div class="next-preview">${detail.previewHtml}</div>` : ''
     const stars = [0, 1, 2]
       .map((index) => `<span class="pop-star${index < earned ? '' : ' dim'}">${iconStar}</span>`)
       .join('')
@@ -82,21 +77,18 @@ export function mountPlay(screen: HTMLElement, ctx: AppContext, animal: AnimalId
     overlay.className = 'celebrate'
     overlay.innerHTML = `
       <div class="cele-stars" aria-hidden="true">${stars}</div>
-      ${theme ? `<p class="theme-line">${theme}</p>` : ''}
-      ${preview}
       <img class="buddy cheer cele-buddy" alt="" src="${CHARACTER_SRC[animal]}" />
+      ${preview}
       <div class="cele-actions">
-        ${detail?.next ? `<button type="button" class="big next" aria-label="Next">${iconNext}</button>` : ''}
-        <button type="button" class="big replay" aria-label="Play again">${iconReplay}</button>
-        <button type="button" class="big home" aria-label="Back to the zoo">${iconHome}</button>
+        ${detail?.next ? `<button type="button" class="icon-btn next" aria-label="Next">${iconNext}</button>` : ''}
+        <button type="button" class="icon-btn replay" aria-label="Play again">${iconReplay}</button>
+        <button type="button" class="icon-btn home" aria-label="Back to the zoo">${iconHome}</button>
       </div>
     `
     const replay = overlay.querySelector<HTMLButtonElement>('.replay')!
     const home = overlay.querySelector<HTMLButtonElement>('.home')!
     const next = overlay.querySelector<HTMLButtonElement>('.next')
-    replayButton = next ?? replay
     const closeCelebration = () => {
-      replayButton = null
       overlay.remove()
       stage.style.visibility = 'visible'
     }
@@ -142,16 +134,14 @@ export function mountPlay(screen: HTMLElement, ctx: AppContext, animal: AnimalId
     ctx.go({ name: 'hub' })
   })
 
-  const stopIdle = idleWatch(
-    ctx.hand,
-    () => (replayButton?.isConnected ? replayButton : null) ?? session?.hintEl() ?? null,
-    () => {
-      if (replayButton?.isConnected) return
-      ctx.speak(game.hint)
-    },
-    animal === 'monkey' ? 4000 : 5000,
-    animal !== 'monkey',
-  )
+  const stopIdle =
+    animal === 'monkey'
+      ? () => {}
+      : idleWatch(
+          ctx.hand,
+          () => session?.hintEl() ?? null,
+          () => ctx.speak(game.hint),
+        )
 
   start()
 

@@ -49,14 +49,13 @@ test('level 1 and 2 intros, then a miss', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: 'Play' }).tap({ force: true })
   await page.locator('[data-animal="monkey"]').tap({ force: true })
-  const intro = page.locator('.level-intro')
-  await expect(intro).toBeVisible()
-  await expect(page.locator('.intro-badge')).toHaveAttribute('data-rule', 'any')
-  const fills = await page.locator('.intro-badge circle').evaluateAll((nodes) => nodes.map((node) => node.getAttribute('fill')))
+  const hold = page.locator('.hold')
+  await expect(hold).toBeVisible()
+  await expect(hold).toHaveAttribute('data-rule', 'any')
+  const fills = await page.locator('.hold .example rect').evaluateAll((nodes) => nodes.map((node) => node.getAttribute('fill')))
   expect(new Set(fills).size).toBeGreaterThanOrEqual(3)
-  await page.waitForTimeout(900)
-  await page.screenshot({ path: '/opt/cursor/artifacts/level1-intro.png' })
-  await intro.waitFor({ state: 'hidden', timeout: 8_000 })
+  await page.waitForTimeout(400)
+  await page.screenshot({ path: '/opt/cursor/artifacts/level1-intro.png', animations: 'disabled' })
 
   for (let i = 0; i < 5; i++) {
     if ((await page.locator('.celebrate').count()) > 0) break
@@ -69,13 +68,10 @@ test('level 1 and 2 intros, then a miss', async ({ page }) => {
   if (!box) throw new Error('no Next')
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
   await expect(page.locator('.monkey-game')).toHaveAttribute('data-level', '2', { timeout: 6_000 })
-  await expect(intro).toBeVisible()
-  await expect(page.locator('.intro-badge')).toHaveAttribute('data-rule', 'color')
-  await expect(page.locator('.demo-good')).toBeVisible()
-  await expect(page.locator('.demo-bad')).toBeVisible()
-  await page.waitForTimeout(900)
-  await page.screenshot({ path: '/opt/cursor/artifacts/level2-intro.png' })
-  await intro.waitFor({ state: 'hidden', timeout: 8_000 })
+  await expect(hold).toHaveAttribute('data-rule', 'color')
+  await expect(page.locator('.hold .example svg')).toBeVisible()
+  await page.waitForTimeout(400)
+  await page.screenshot({ path: '/opt/cursor/artifacts/level2-intro.png', animations: 'disabled' })
 
   const started = Date.now()
   let hit = false

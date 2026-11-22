@@ -82,21 +82,16 @@ async function targetVisible(page: Page): Promise<boolean> {
     return [...document.querySelectorAll<HTMLElement>('.balloon:not([hidden])')].some((node) => {
       if (node.dataset.match !== 'yes') return false
       const rect = node.getBoundingClientRect()
-      return (
-        rect.width > 40 &&
-        rect.top >= field.top - 2 &&
-        rect.bottom <= field.bottom + 2 &&
-        rect.left >= field.left - 2 &&
-        rect.right <= field.right + 2
-      )
+      const cx = rect.left + rect.width / 2
+      const cy = rect.top + rect.height / 2
+      return rect.width > 40 && cy >= field.top + 8 && cy <= field.bottom - 8 && cx >= field.left + 8 && cx <= field.right - 8
     })
   })
 }
 
 async function idle(page: Page, level: number) {
   await expect(page.locator('.monkey-game')).toHaveAttribute('data-level', String(level))
-  await page.locator('.level-intro').waitFor({ state: 'visible', timeout: 8_000 })
-  await page.locator('.level-intro').waitFor({ state: 'hidden', timeout: 8_000 })
+  await expect(page.locator('.hold')).toBeVisible()
   const before = await monkey(page)
   let sawMatchHint = false
   let sawBadHint = false
@@ -104,29 +99,25 @@ async function idle(page: Page, level: number) {
   const idleSeconds = Number(process.env.TINYZOO_IDLE ?? 60)
   const started = Date.now()
   let marked = 0
+  let missing = 0
+  let seenTarget = false
   while (Date.now() - started < idleSeconds * 1000) {
     await page.waitForTimeout(250)
     const elapsed = Date.now() - started
-    if (elapsed >= 1_500) {
-      expect(await targetVisible(page)).toBe(true)
-      if ((await page.locator('.hand.on').count()) > 0) {
-        const onTarget = await page.evaluate(() => {
-          const hand = document.querySelector('.hand.on')
-          if (!hand) return false
-          const rect = hand.getBoundingClientRect()
-          const hit = document.elementFromPoint(rect.left + 38, rect.top + 14)
-          const balloon = hit?.closest('.balloon')
-          return Boolean(balloon && (balloon as HTMLElement).dataset.match === 'yes' && !(balloon as HTMLElement).hidden)
-        })
-        expect(onTarget).toBe(true)
-      }
+    if (await targetVisible(page)) {
+      seenTarget = true
+      missing = 0
+    } else if (seenTarget) {
+      missing += 1
+      expect(missing).toBeLessThan(8)
     }
+    if (elapsed >= 4_000) expect(await page.locator('.hand.on').count()).toBe(0)
     const second = Math.floor(elapsed / 1000)
     if (second > marked) {
       marked = second
       await expect(page.locator('.celebrate')).toHaveCount(0)
       await expect(page.locator('.meter')).toHaveAttribute('data-filled', '0')
-      if (second === 3 && level >= 3) {
+      if (second === 1 && level >= 3) {
         expect(await page.locator('.balloon[data-hint="yes"]').count()).toBe(0)
       }
       if (level === 3) {
@@ -143,6 +134,7 @@ async function idle(page: Page, level: number) {
       }
     }
   }
+  expect(seenTarget).toBe(true)
   expect(sawBadHint).toBe(false)
   if (level >= 2) expect(sawMatchHint).toBe(true)
   expect(await monkey(page)).toEqual(before)
@@ -154,10 +146,11 @@ async function idle(page: Page, level: number) {
 }
 
 async function sameBalloonRestart(page: Page) {
-  const badge = page.locator('.target-badge')
+  const badge = page.locator('.hold')
   const rule = await badge.getAttribute('data-rule')
   const color = await badge.getAttribute('data-color')
   const shape = await badge.getAttribute('data-shape')
+  const round = await page.locator('.monkey-game').getAttribute('data-round')
   const started = Date.now()
   let id: string | null = null
   while (!id && Date.now() - started < 8_000) {
@@ -180,16 +173,14 @@ async function sameBalloonRestart(page: Page) {
     await expect(balloon).toHaveClass(/wobble/, { timeout: 600 })
     await page.waitForTimeout(350)
   }
-  await expect(page.locator('.level-intro')).toBeVisible({ timeout: 4_000 })
+  await expect(page.locator('.monkey-game')).not.toHaveAttribute('data-round', round ?? '', { timeout: 4_000 })
   await expect(badge).toHaveAttribute('data-rule', rule ?? '')
   await expect(badge).toHaveAttribute('data-color', color ?? '')
   await expect(badge).toHaveAttribute('data-shape', shape ?? '')
-  await expect(page.locator('.life.on')).toHaveCount(3)
   await expect(page.locator('.meter')).toHaveAttribute('data-filled', '0')
 }
 
-async function wrongTap(page: Page, kind: 'touch' | 'mouse', expectLife: boolean) {
-  const hearts = await page.locator('.life.on').count()
+async function wrongTap(page: Page, kind: 'touch' | 'mouse') {
   const started = Date.now()
   let id: string | null = null
   while (!id && Date.now() - started < 12_000) {
@@ -229,8 +220,7 @@ async function wrongTap(page: Page, kind: 'touch' | 'mouse', expectLife: boolean
   }
   if (!id) throw new Error('no clear decoy to tap')
   await expect(page.locator('.meter')).toHaveAttribute('data-filled', '0')
-  if (expectLife) await expect(page.locator('.life.on')).toHaveCount(hearts - 1)
-  else expect(await page.locator('.life.on').count()).toBe(hearts)
+  await expect(page.locator('.hand.on')).toHaveCount(0)
   await page.waitForTimeout(400)
 }
 
@@ -280,15 +270,17 @@ async function finishLevel(page: Page) {
 async function pressNext(page: Page, from: number, rapid: boolean) {
   const card = page.locator('.celebrate')
   await expect(card).toBeVisible()
-  await expect(page.locator('.theme-line')).toHaveText(/.+/)
+  if (from < 6) await expect(page.locator('.next-preview .preview-balloon')).toHaveCount(3)
+  await expect(page.locator('.theme-line')).toHaveCount(0)
+  await expect(page.locator('.hand.on')).toHaveCount(0)
   const next = page.getByRole('button', { name: 'Next' })
   await expect(next).toBeVisible()
   const box = await next.boundingBox()
-  if (!box || box.width < 120 || box.height < 120) throw new Error('Next is too small')
+  const home = await page.locator('.celebrate .home').boundingBox()
+  if (!box || !home || Math.abs(box.width - home.width) > 4) throw new Error('Next is a different size from the other buttons')
   await page.waitForTimeout(2200)
   await expect(card).toBeVisible()
   await expect(page.locator('.monkey-game')).toHaveAttribute('data-level', String(from))
-  await expect(page.locator('.theme-line')).toBeVisible()
   await next.click()
   if (rapid) {
     for (let i = 0; i < 6; i++) {
@@ -322,19 +314,19 @@ test('levels sit still, miss for real, and unlock one at a time', async ({ page 
       await sameBalloonRestart(page)
     } else {
       const kind = level % 2 === 0 ? 'mouse' : 'touch'
-      await wrongTap(page, kind, true)
+      await wrongTap(page, kind)
       if (level >= 3) {
-        const badge = page.locator('.monkey-top .target-badge')
+        const badge = page.locator('.hold')
         const rule = await badge.getAttribute('data-rule')
         const color = await badge.getAttribute('data-color')
         const shape = await badge.getAttribute('data-shape')
-        await wrongTap(page, 'touch', true)
-        await wrongTap(page, 'mouse', true)
-        await expect(page.locator('.level-intro')).toBeVisible({ timeout: 4_000 })
+        const round = await page.locator('.monkey-game').getAttribute('data-round')
+        await wrongTap(page, 'touch')
+        await wrongTap(page, 'mouse')
+        await expect(page.locator('.monkey-game')).not.toHaveAttribute('data-round', round ?? '', { timeout: 4_000 })
         await expect(badge).toHaveAttribute('data-rule', rule ?? '')
         await expect(badge).toHaveAttribute('data-color', color ?? '')
         await expect(badge).toHaveAttribute('data-shape', shape ?? '')
-        await expect(page.locator('.life.on')).toHaveCount(3)
         await expect(page.locator('.meter')).toHaveAttribute('data-filled', '0')
       }
     }

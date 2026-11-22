@@ -50,8 +50,8 @@ test('shows idle, a miss, a pop, and Next', async ({ page }) => {
   await page.getByRole('button', { name: 'Play' }).tap({ force: true })
   await page.locator('[data-animal="monkey"]').tap({ force: true })
   await expect(page.locator('.monkey-game')).toHaveAttribute('data-level', '3')
-  await page.locator('.level-intro').waitFor({ state: 'hidden', timeout: 8_000 })
-  await page.waitForTimeout(3_500)
+  await expect(page.locator('.hold')).toBeVisible()
+  await page.waitForTimeout(1_200)
   await page.screenshot({ path: '/opt/cursor/artifacts/idle-level.png' })
 
   let missed = false
@@ -71,16 +71,15 @@ test('shows idle, a miss, a pop, and Next', async ({ page }) => {
   if (!missed) throw new Error('mouse click did not land on a decoy')
   await page.waitForTimeout(180)
   await page.screenshot({ path: '/opt/cursor/artifacts/wrong-tap.png' })
-  await expect(page.locator('.banana-fall')).toBeVisible()
-  await page.waitForTimeout(500)
+  await expect(page.locator('.meter')).toHaveAttribute('data-filled', '0')
+  await page.waitForTimeout(200)
 
   const match = await onScreen(page, '.balloon[data-match="yes"]:not(.boss)')
   if (!match) throw new Error('no first target')
   await tapAt(page, match, 'touch')
   await page.waitForTimeout(160)
-  await expect(page.locator('.pop-check')).toBeVisible()
-  await expect(page.locator('.plus-one')).toBeVisible()
-  await expect(page.locator('.pip.on')).toHaveCount(1)
+  await expect(page.locator('.jar .candy')).toHaveCount(1)
+  await expect(page.locator('.meter')).toHaveAttribute('data-filled', '1')
   await page.screenshot({ path: '/opt/cursor/artifacts/correct-pop.png' })
 
   for (let n = 0; n < 12; n++) {
@@ -94,7 +93,7 @@ test('shows idle, a miss, a pop, and Next', async ({ page }) => {
   const next = page.getByRole('button', { name: 'Next' })
   await next.tap({ force: true })
   await expect(page.locator('.monkey-game')).toHaveAttribute('data-level', '4', { timeout: 5_000 })
-  await expect(page.locator('.level-intro')).toBeVisible()
+  await expect(page.locator('.hold')).toBeVisible()
   await page.screenshot({ path: '/opt/cursor/artifacts/next-level.png' })
   await page.waitForTimeout(800)
 })

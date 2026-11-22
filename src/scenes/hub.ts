@@ -1,14 +1,15 @@
 import { SCENE_SRC } from '../assets/scenes.ts'
 import { CHARACTER_SRC } from '../assets/characters.ts'
 import type { AppContext } from '../app.ts'
-import { ANIMALS, type AnimalId } from '../core/types.ts'
+import { type AnimalId } from '../core/types.ts'
 import { GAMES } from '../games/registry.ts'
-import { idleWatch } from '../ui/hand.ts'
 import { createSun } from '../ui/hold.ts'
 import { iconBook, iconStar } from '../ui/icons.ts'
-import { attachPan } from './pan.ts'
 
-/** Centers of the painted enclosures, as percentages of the hub artwork. */
+/** Reading order. A wide screen lays these in four columns. */
+const LAYOUT: AnimalId[] = ['hippo', 'turtle', 'giraffe', 'panda', 'lion', 'monkey', 'elephant', 'penguin']
+
+/** Centers of the painted pens, used when the whole portrait artwork is on screen. */
 const SPOTS: Record<AnimalId, [number, number]> = {
   turtle: [74, 18],
   hippo: [26, 22],
@@ -20,48 +21,46 @@ const SPOTS: Record<AnimalId, [number, number]> = {
   elephant: [31, 84],
 }
 
-const ART_RATIO = 720 / 1280
-
 export function mountHub(screen: HTMLElement, ctx: AppContext): () => void {
   screen.classList.add('hub-screen')
   screen.dataset.screen = 'hub'
   screen.innerHTML = `
-    <div class="viewport">
-      <div class="map-extend" style="background-image:url('${SCENE_SRC.hub}')"></div>
-      <div class="map" style="background-image:url('${SCENE_SRC.hub}')">
-        <div class="ambient" aria-hidden="true">
-          <span class="float-cloud a"></span>
-          <span class="float-cloud b"></span>
-          <span class="butterfly"></span>
-        </div>
+    <div class="hub-sky" style="background-image:url('${SCENE_SRC.hub}')"></div>
+    <div class="hub-bar">
+      <div class="ambient" aria-hidden="true">
+        <span class="float-cloud a"></span>
+        <span class="float-cloud b"></span>
       </div>
     </div>
+    <div class="pens"></div>
   `
-  const viewport = screen.querySelector<HTMLElement>('.viewport')!
-  const map = screen.querySelector<HTMLElement>('.map')!
+  const bar = screen.querySelector<HTMLElement>('.hub-bar')!
+  const pens = screen.querySelector<HTMLElement>('.pens')!
+  pens.style.setProperty('--hub', `url('${SCENE_SRC.hub}')`)
 
-  for (const id of ANIMALS) {
+  for (const id of LAYOUT) {
     const game = GAMES[id]
     const button = document.createElement('button')
     button.type = 'button'
-    button.className = `enclosure${game.available ? ' awake' : ' asleep'}`
+    button.className = 'enclosure'
     button.dataset.animal = id
-    button.setAttribute('aria-label', game.available ? id : `${id}, sleeping`)
-    const spot = SPOTS[id]
-    button.style.left = `${spot[0]}%`
-    button.style.top = `${spot[1]}%`
+    button.setAttribute('aria-label', id)
     button.innerHTML = `
-      <span class="buddy-slot"><img class="buddy" alt="" src="${CHARACTER_SRC[id]}" /></span>
-      ${game.available ? '' : '<span class="zzz" aria-hidden="true"><i>z</i><i>z</i><i>z</i></span>'}
+      <span class="ground" aria-hidden="true"></span>
+      <span class="buddy-slot">
+        <img class="buddy" alt="" src="${CHARACTER_SRC[id]}" />
+        <span class="pen-blink" aria-hidden="true"><i></i><i></i></span>
+      </span>
       <span class="badges"></span>
     `
+    if (!game.available || !game.create) button.dataset.locked = 'yes'
     button.addEventListener('click', () => onChoose(id, button))
-    map.append(button)
+    pens.append(button)
   }
 
   const paintStars = () => {
-    for (const id of ANIMALS) {
-      const box = map.querySelector(`[data-animal="${id}"] .badges`)
+    for (const id of LAYOUT) {
+      const box = pens.querySelector(`[data-animal="${id}"] .badges`)
       if (!box) continue
       box.replaceChildren()
       for (let i = 0; i < ctx.save.stars(id); i++) {
@@ -74,29 +73,6 @@ export function mountHub(screen: HTMLElement, ctx: AppContext): () => void {
   }
   paintStars()
 
-  const pan = attachPan(viewport, map)
-  let framed = false
-  let mode: 'cover' | 'contain' = 'cover'
-  const place = () => {
-    const vw = viewport.clientWidth
-    const vh = viewport.clientHeight
-    const coverW = Math.max(vw, vh * ART_RATIO)
-    const mapW = coverW
-    const mapH = mapW / ART_RATIO
-    map.style.width = `${mapW}px`
-    map.style.height = `${mapH}px`
-    pan.clamp()
-    if (!framed || mode !== 'cover') {
-      mode = 'cover'
-      framed = true
-      const focusY = mapH * 0.52
-      pan.jump((vw - mapW) / 2, vh * 0.5 - focusY)
-    }
-  }
-  place()
-  const observer = new ResizeObserver(place)
-  observer.observe(viewport)
-
   const sun = createSun('Grown-up settings. Press and hold.', () => ctx.openSettings())
   const home = document.createElement('button')
   home.type = 'button'
@@ -107,10 +83,9 @@ export function mountHub(screen: HTMLElement, ctx: AppContext): () => void {
     ctx.audio.play('ui')
     ctx.go({ name: 'title' })
   })
-  screen.append(home, sun)
+  bar.append(home, sun)
 
   function onChoose(id: AnimalId, button: HTMLButtonElement) {
-    if (pan.consumed()) return
     ctx.audio.unlock()
     const game = GAMES[id]
     const buddy = button.querySelector('.buddy')
@@ -118,32 +93,47 @@ export function mountHub(screen: HTMLElement, ctx: AppContext): () => void {
     if (buddy instanceof HTMLElement) void buddy.offsetWidth
     buddy?.classList.add('cheer')
     if (!game.available || !game.create) {
-      ctx.audio.play('snore')
-      ctx.speak('sleep')
-      button.classList.add('snore')
-      window.setTimeout(() => button.classList.remove('snore'), 700)
+      ctx.audio.play('ui')
+      button.classList.add('nudge')
+      window.setTimeout(() => button.classList.remove('nudge'), 500)
       return
     }
     ctx.audio.play('tap')
     const rect = button.getBoundingClientRect()
-    ctx.particles.burst(rect.left + rect.width / 2, rect.top + rect.height * 0.4, '#fff6c8', 14)
+    ctx.particles.burst(rect.left + rect.width / 2, rect.top + rect.height * 0.45, '#fff6c8', 14)
     window.setTimeout(() => ctx.go({ name: 'play', animal: id }), 240)
   }
+
+  const place = () => {
+    const wide = screen.clientWidth > screen.clientHeight
+    screen.dataset.layout = wide ? 'wide' : 'tall'
+    for (const id of LAYOUT) {
+      const button = pens.querySelector<HTMLElement>(`[data-animal="${id}"]`)
+      if (!button) continue
+      if (wide) {
+        button.style.left = ''
+        button.style.top = ''
+        button.style.width = ''
+        button.style.height = ''
+      } else {
+        const spot = SPOTS[id]
+        button.style.left = `${spot[0]}%`
+        button.style.top = `${spot[1]}%`
+        button.style.width = '34%'
+        button.style.height = '20%'
+      }
+    }
+  }
+  place()
+  const observer = new ResizeObserver(place)
+  observer.observe(screen)
 
   const onReset = () => paintStars()
   window.addEventListener('tinyzoo-progress-reset', onReset)
   ctx.speak('hub')
-  const elephant = map.querySelector<HTMLElement>('[data-animal="elephant"]')
-  const stopIdle = idleWatch(
-    ctx.hand,
-    () => elephant,
-    () => ctx.speak('hub'),
-  )
 
   return () => {
-    stopIdle()
     observer.disconnect()
-    pan.destroy()
     window.removeEventListener('tinyzoo-progress-reset', onReset)
   }
 }

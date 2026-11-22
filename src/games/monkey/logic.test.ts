@@ -58,11 +58,11 @@ describe('monkey levels', () => {
     const count: Target = { mode: 'color', color: 'blue', shape: null, uniform: null, goal: 3, count: true }
     const shape: Target = { mode: 'shape', color: null, shape: 'heart', uniform: 'blue', goal: 6, count: false }
     const both: Target = { mode: 'both', color: 'red', shape: 'heart', uniform: null, goal: 6, count: false }
-    expect(promptLine({ mode: 'any', color: null, shape: null, uniform: null, goal: 5, count: false })).toBe('Pop all the balloons!')
-    expect(promptLine(color)).toBe('Only Red!')
+    expect(promptLine({ mode: 'any', color: null, shape: null, uniform: null, goal: 5, count: false })).toBe('Pop the balloons!')
+    expect(promptLine(color)).toBe('Pop the red balloons!')
     expect(promptLine(count)).toBe('Pop 3 blue balloons!')
     expect(promptLine(shape)).toBe('Pop the hearts!')
-    expect(promptLine(both)).toBe('Red hearts!')
+    expect(promptLine(both)).toBe('Pop the red hearts!')
     expect(oopsLine(color)).toBe('Try the red ones!')
     expect(oopsLine(shape)).toBe('Try the hearts!')
     expect(oopsLine(both)).toBe('Try the red hearts!')
@@ -304,7 +304,7 @@ describe('monkey levels', () => {
         }
       }
       const decoys = seen.filter((item) => !matches(item, state.target))
-      expect(seen.length).toBeGreaterThan(8)
+      expect(seen.length).toBeGreaterThan(5)
       expect(decoys.length / seen.length).toBeGreaterThanOrEqual(0.4)
       expect(seen.some((item) => matches(item, state.target))).toBe(true)
       const bare = tick({ ...state, balloons: decoys.slice(0, 1), spawnIn: 0 }, 0.05, rng)
@@ -347,6 +347,15 @@ describe('monkey levels', () => {
     expect(state.won).toBe(true)
     expect(starsFor({ ...state, strikes: 1 })).toBe(2)
     expect(starsFor({ ...state, strikes: 2 })).toBe(1)
+  })
+
+  it('lets a target float away without a strike', () => {
+    const state = withBalloon(createRound(2, () => 0), balloon({ id: 7, color: 'red', y: -0.2, speed: 1 }))
+    const next = tick(state, 0.2, () => 0.2)
+    expect(next.strikes).toBe(0)
+    expect(next.farewells).toBe(1)
+    expect(next.balloons.some((item) => item.id === 7)).toBe(false)
+    expect(next.popped).toBe(0)
   })
 
   it('hints the matching balloon nearest the bottom', () => {

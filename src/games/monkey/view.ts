@@ -1,4 +1,4 @@
-import { CHARACTER_SRC } from '../../assets/characters.ts'
+import monkeyRaise from '../../assets/characters/monkey-raise.webp'
 import { iconBird, iconLock } from '../../ui/icons.ts'
 import type { GameApi, RunningGame } from '../types.ts'
 import {
@@ -41,9 +41,16 @@ function spreadFlight(
   const clearOf = (item: FlightSpot, block: { left: number; right: number; top: number; bottom: number }) => {
     if (item.y + item.r < block.top + 2 || item.y - item.r > block.bottom - 2) return item.x
     if (item.x + item.r < block.left + 2 || item.x - item.r > block.right - 2) return item.x
-    const rightSlot = block.right + item.r + 10
-    const leftSlot = block.left - item.r - 10
-    return Math.abs(rightSlot - item.x) <= Math.abs(item.x - leftSlot) ? rightSlot : leftSlot
+    const minX = item.r + 6
+    const maxX = width - item.r - 6
+    const rightSlot = block.right + item.r + 12
+    const leftSlot = block.left - item.r - 12
+    const rightOk = rightSlot <= maxX
+    const leftOk = leftSlot >= minX
+    if (rightOk && leftOk) return Math.abs(rightSlot - item.x) <= Math.abs(item.x - leftSlot) ? rightSlot : leftSlot
+    if (rightOk) return rightSlot
+    if (leftOk) return leftSlot
+    return Math.min(maxX, Math.max(minX, item.x))
   }
   for (let pass = 0; pass < 5; pass++) {
     for (const item of items) {
@@ -89,7 +96,7 @@ const iconLevels = `<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="16" 
 
 export function createMonkeyGame(api: GameApi): RunningGame {
   const poseReady = typeof Image === 'undefined' ? null : new Image()
-  if (poseReady) poseReady.src = CHARACTER_SRC.monkey
+  if (poseReady) poseReady.src = monkeyRaise
   let progress: MonkeyProgress = api.loadMonkey()
   let level = progress.unlocked
   let state: RoundState = createRound(level, Math.random)
@@ -204,11 +211,9 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     const example = badge?.querySelector<HTMLElement>('.example')
     if (example) {
       const band = playBand()
-      const svg = example.querySelector('svg')
-      const parts = (svg?.getAttribute('viewBox') ?? '0 0 100 156').split(/[\s,]+/).map(Number)
-      const aspect = parts.length === 4 && parts[2] ? parts[3] / parts[2] : 1.56
-      example.style.width = `${band.size}px`
-      example.style.height = `${band.size * aspect}px`
+      const held = Math.round(band.size * 1.15)
+      example.style.width = `${held}px`
+      example.style.height = `${held}px`
     }
     const seen = new Set<number>()
     const shown: number[] = []
@@ -271,14 +276,14 @@ export function createMonkeyGame(api: GameApi): RunningGame {
       }
     }
     const host = field.getBoundingClientRect()
-    const blocks = [root?.querySelector('.hold'), root?.querySelector('.jar'), root?.querySelector('.hold .example')]
+    const blocks = [root?.querySelector('.hold'), root?.querySelector('.jar')]
       .map((node) => node?.getBoundingClientRect())
       .filter((rect): rect is DOMRect => Boolean(rect && rect.width > 8))
       .map((rect) => ({
-        left: rect.left - host.left,
-        right: rect.right - host.left,
-        top: rect.top - host.top,
-        bottom: rect.bottom - host.top,
+        left: rect.left - host.left - 10,
+        right: rect.right - host.left + 14,
+        top: rect.top - host.top - 40,
+        bottom: rect.bottom - host.top + 8,
       }))
     spreadFlight(flight, field.clientWidth, blocks)
     for (const item of flight) {
@@ -526,7 +531,7 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     hold.type = 'button'
     badge = hold
     badge.className = 'hold target-badge'
-    badge.innerHTML = `<span class="mascot-pose"><img class="buddy" alt="" src="${poseReady?.src || CHARACTER_SRC.monkey}" /><span class="eyelids"><i></i><i></i></span></span><span class="example"></span>`
+    badge.innerHTML = `<span class="perch" aria-hidden="true"></span><span class="mascot-pose"><img class="buddy" alt="" src="${poseReady?.src || monkeyRaise}" /><span class="held"><span class="halo" aria-hidden="true"></span><span class="example"></span><svg class="leash" viewBox="0 0 20 36" aria-hidden="true"><path d="M10 1 C 13 12, 7 22, 10 35" fill="none" stroke="#7a4a28" stroke-width="2.6" stroke-linecap="round"/></svg><span class="grip" aria-hidden="true"></span></span></span>`
     mascot = badge.querySelector('img')
     if (mascot) mascot.dataset.stay = 'monkey'
     badge.addEventListener('click', () => {
@@ -538,7 +543,7 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     meter = document.createElement('div')
     meter.className = 'jar meter'
     meter.setAttribute('aria-hidden', 'true')
-    meter.innerHTML = `<span class="jar-lid"></span><div class="jar-glass"><span class="jar-shine"></span><div class="jar-stack"></div></div>`
+    meter.innerHTML = `<span class="jar-lid"></span><div class="jar-glass"><span class="jar-shine"></span><span class="jar-fill" aria-hidden="true"></span><span class="jar-sweet a" aria-hidden="true"></span><span class="jar-sweet b" aria-hidden="true"></span><span class="jar-sweet c" aria-hidden="true"></span><div class="jar-stack"></div></div>`
     const mapButton = document.createElement('button')
     mapButton.type = 'button'
     mapButton.className = 'icon-btn open-map'

@@ -374,7 +374,7 @@ export function seedFlight(state: RoundState): RoundState {
   if (state.balloons.length > 0 || state.won || state.boss) return state
   const spec = specFor(state.level)
   const centers = laneCenters(3)
-  const heights = [0.24, 0.5, 0.76]
+  const heights = [0.34, 0.56, 0.78]
   const lanes = [1, 0, 2]
   const balloons: Balloon[] = []
   let nextId = state.nextId

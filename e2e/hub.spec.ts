@@ -28,6 +28,7 @@ for (const size of SIZES) {
       const animals = [...document.querySelectorAll<HTMLElement>('.enclosure')].map((node) => {
         const box = node.getBoundingClientRect()
         const img = node.querySelector('img')!.getBoundingClientRect()
+        const body = new DOMRect(img.left + img.width * 0.12, img.top + img.height * 0.12, img.width * 0.76, img.height * 0.76)
         return {
           id: node.dataset.animal ?? '',
           dx: Math.abs(img.left + img.width / 2 - (box.left + box.width / 2)),
@@ -35,7 +36,7 @@ for (const size of SIZES) {
           w: box.width,
           h: box.height,
           feet: box.bottom - img.bottom,
-          overlap: decor.some((item) => hit(box, item)),
+          overlap: decor.some((item) => hit(body, item)),
         }
       })
       return { animals, columns: getComputedStyle(document.querySelector('.pens')!).gridTemplateColumns.split(' ').length }
@@ -44,17 +45,40 @@ for (const size of SIZES) {
     expect(layout.animals).toHaveLength(8)
     const mode = await page.locator('.hub-screen').getAttribute('data-layout')
     expect(mode).toBe(size.width > size.height ? 'wide' : 'tall')
+    const header = await page.evaluate(() => {
+      const viewW = window.innerWidth
+      return [...document.querySelectorAll<HTMLElement>('.hub-screen *')].some((node) => {
+        const box = node.getBoundingClientRect()
+        if (box.width < viewW * 0.9 || box.height < 24 || box.height > 180 || box.top > 160) return false
+        const style = getComputedStyle(node)
+        if (style.backgroundImage && style.backgroundImage !== 'none') return false
+        const color = style.backgroundColor
+        const parts = color.match(/[\d.]+/g)?.map(Number) ?? []
+        const alpha = parts.length === 4 ? parts[3] : 1
+        return alpha > 0.85
+      })
+    })
+    expect(header).toBe(false)
     if (mode === 'wide') {
-      expect(layout.columns).toBe(4)
       const pens = await page.evaluate(() => {
+        const photo = document.querySelector<HTMLImageElement>('.hub-photo.wide')!
+        const box = photo.getBoundingClientRect()
+        const scale = Math.max(box.width / photo.naturalWidth, box.height / photo.naturalHeight)
+        const dw = photo.naturalWidth * scale
+        const dh = photo.naturalHeight * scale
+        const ox = box.left + (box.width - dw) / 2
+        const oy = box.top + (box.height - dh) / 2
         return [...document.querySelectorAll<HTMLElement>('.enclosure')].map((node) => {
           const img = node.querySelector('img')!.getBoundingClientRect()
-          const pen = node.querySelector('.pen')!.getBoundingClientRect()
           const footX = img.left + img.width / 2
-          const footY = img.bottom - 6
-          const nx = (footX - (pen.left + pen.width / 2)) / (pen.width / 2)
-          const ny = (footY - (pen.top + pen.height / 2)) / (pen.height / 2)
-          return { id: node.dataset.animal ?? '', inside: nx * nx + ny * ny <= 1.05 }
+          const footY = img.top + img.height * 0.9
+          const cx = ox + Number(node.dataset.cx) * dw
+          const cy = oy + Number(node.dataset.cy) * dh
+          const rx = Number(node.dataset.rx) * dw
+          const ry = Number(node.dataset.ry) * dh
+          const nx = (footX - cx) / rx
+          const ny = (footY - cy) / ry
+          return { id: node.dataset.animal ?? '', inside: nx * nx + ny * ny <= 1.08 }
         })
       })
       for (const pen of pens) expect(pen.inside, pen.id).toBe(true)

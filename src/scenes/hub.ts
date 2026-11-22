@@ -9,45 +9,43 @@ import { iconBook, iconStar } from '../ui/icons.ts'
 /** Reading order. A wide screen lays these in four columns, each on its own pen. */
 const LAYOUT: AnimalId[] = ['hippo', 'turtle', 'giraffe', 'panda', 'lion', 'monkey', 'elephant', 'penguin']
 
-const PEN: Record<AnimalId, string> = {
-  hippo: 'mud',
-  turtle: 'pond',
-  giraffe: 'tree',
-  panda: 'bamboo',
-  lion: 'rock',
-  monkey: 'leaf',
-  elephant: 'flowers',
-  penguin: 'ice',
+/** Portrait foot points, as percentages of the tall artwork. */
+const SPOTS: Record<AnimalId, [number, number]> = {
+  turtle: [60, 18],
+  hippo: [30, 25],
+  panda: [70, 38],
+  giraffe: [30, 49],
+  monkey: [68, 54],
+  lion: [36, 63],
+  penguin: [68, 72],
+  elephant: [38, 92],
 }
 
-/** Centers of the painted pens, used when the whole portrait artwork is on screen. */
-const SPOTS: Record<AnimalId, [number, number]> = {
-  turtle: [74, 18],
-  hippo: [26, 22],
-  panda: [71, 33],
-  giraffe: [31, 38],
-  monkey: [68, 51],
-  lion: [28, 55],
-  penguin: [66, 69],
-  elephant: [31, 84],
+/** Foot point and pen ellipse on the 16:9 landscape artwork, in fractions. */
+const WIDE: Record<AnimalId, { x: number; y: number; cx: number; cy: number; rx: number; ry: number; s: number }> = {
+  hippo: { x: 0.195, y: 0.385, cx: 0.195, cy: 0.345, rx: 0.09, ry: 0.08, s: 0.15 },
+  turtle: { x: 0.405, y: 0.4, cx: 0.405, cy: 0.355, rx: 0.09, ry: 0.08, s: 0.14 },
+  giraffe: { x: 0.6, y: 0.385, cx: 0.6, cy: 0.34, rx: 0.09, ry: 0.08, s: 0.15 },
+  panda: { x: 0.8, y: 0.39, cx: 0.8, cy: 0.345, rx: 0.085, ry: 0.08, s: 0.14 },
+  lion: { x: 0.185, y: 0.705, cx: 0.185, cy: 0.655, rx: 0.095, ry: 0.085, s: 0.15 },
+  monkey: { x: 0.4, y: 0.705, cx: 0.4, cy: 0.655, rx: 0.095, ry: 0.085, s: 0.14 },
+  elephant: { x: 0.6, y: 0.69, cx: 0.6, cy: 0.64, rx: 0.095, ry: 0.085, s: 0.15 },
+  penguin: { x: 0.815, y: 0.7, cx: 0.815, cy: 0.655, rx: 0.085, ry: 0.08, s: 0.13 },
 }
 
 export function mountHub(screen: HTMLElement, ctx: AppContext): () => void {
   screen.classList.add('hub-screen')
   screen.dataset.screen = 'hub'
   screen.innerHTML = `
-    <div class="hub-sky" style="background-image:url('${SCENE_SRC.hub}')"></div>
-    <div class="hub-bar">
-      <div class="ambient" aria-hidden="true">
-        <span class="float-cloud a"></span>
-        <span class="float-cloud b"></span>
-      </div>
-    </div>
+    <img class="hub-photo tall" alt="" src="${SCENE_SRC.hub}" />
+    <img class="hub-photo wide" alt="" src="${SCENE_SRC.hubLand}" />
     <div class="pens"></div>
+    <div class="hub-bar"></div>
   `
   const bar = screen.querySelector<HTMLElement>('.hub-bar')!
   const pens = screen.querySelector<HTMLElement>('.pens')!
-  pens.style.setProperty('--hub', `url('${SCENE_SRC.hub}')`)
+  const tallPhoto = screen.querySelector<HTMLImageElement>('.hub-photo.tall')!
+  const widePhoto = screen.querySelector<HTMLImageElement>('.hub-photo.wide')!
 
   for (const id of LAYOUT) {
     const game = GAMES[id]
@@ -56,8 +54,12 @@ export function mountHub(screen: HTMLElement, ctx: AppContext): () => void {
     button.className = 'enclosure'
     button.dataset.animal = id
     button.setAttribute('aria-label', id)
+    const wide = WIDE[id]
+    button.dataset.cx = String(wide.cx)
+    button.dataset.cy = String(wide.cy)
+    button.dataset.rx = String(wide.rx)
+    button.dataset.ry = String(wide.ry)
     button.innerHTML = `
-      <span class="pen pen-${PEN[id]}" data-pen="${id}"></span>
       <span class="ground" aria-hidden="true"></span>
       <span class="buddy-slot">
         <img class="buddy" alt="" src="${CHARACTER_SRC[id]}" />
@@ -119,24 +121,39 @@ export function mountHub(screen: HTMLElement, ctx: AppContext): () => void {
   const place = () => {
     const wide = screen.clientWidth > screen.clientHeight
     screen.dataset.layout = wide ? 'wide' : 'tall'
+    const photo = wide ? widePhoto : tallPhoto
+    const box = screen.getBoundingClientRect()
+    const nw = photo.naturalWidth || (wide ? 1280 : 720)
+    const nh = photo.naturalHeight || (wide ? 720 : 1280)
+    const scale = Math.max(box.width / nw, box.height / nh)
+    const dw = nw * scale
+    const dh = nh * scale
+    const ox = (box.width - dw) / 2
+    const oy = (box.height - dh) / 2
     for (const id of LAYOUT) {
       const button = pens.querySelector<HTMLElement>(`[data-animal="${id}"]`)
       if (!button) continue
       if (wide) {
-        button.style.left = ''
-        button.style.top = ''
-        button.style.width = ''
-        button.style.height = ''
+        const spot = WIDE[id]
+        const size = spot.s * dw
+        button.style.left = `${ox + spot.x * dw}px`
+        button.style.top = `${oy + spot.y * dh}px`
+        button.style.width = `${size}px`
+        button.style.height = `${size}px`
+        button.style.transform = 'translate(-50%, -92%)'
       } else {
         const spot = SPOTS[id]
-        button.style.left = `${spot[0]}%`
-        button.style.top = `${spot[1]}%`
-        button.style.width = '34%'
-        button.style.height = '20%'
+        button.style.left = `${ox + (spot[0] / 100) * dw}px`
+        button.style.top = `${oy + (spot[1] / 100) * dh}px`
+        button.style.width = `${0.26 * dw}px`
+        button.style.height = `${0.15 * dh}px`
+        button.style.transform = 'translate(-50%, -100%)'
       }
     }
   }
   place()
+  tallPhoto.addEventListener('load', place)
+  widePhoto.addEventListener('load', place)
   const observer = new ResizeObserver(place)
   observer.observe(screen)
 

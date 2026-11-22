@@ -19,6 +19,7 @@ export function mountPlay(screen: HTMLElement, ctx: AppContext, animal: AnimalId
   screen.dataset.game = animal
   const scene = animal === 'monkey' ? SCENE_SRC.monkey : SCENE_SRC.elephant
   screen.style.setProperty('--scene', `url("${scene}")`)
+  if (animal === 'monkey') screen.style.setProperty('--scene-land', `url("${SCENE_SRC.monkeyLand}")`)
 
   const stage = document.createElement('div')
   stage.className = 'stage'

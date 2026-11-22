@@ -113,8 +113,13 @@ export function createMonkeyGame(api: GameApi): RunningGame {
       stack.replaceChildren()
       for (const [index, color] of caught.entries()) {
         const candy = document.createElement('i')
+        const sizes = [22, 26, 18]
+        const size = sizes[index % sizes.length] ?? 22
         candy.className = `candy on${index === caught.length - 1 && caught.length > shownFilled ? ' fill' : ''}`
-        candy.style.background = COLOR_HEX[color]
+        candy.style.backgroundColor = COLOR_HEX[color]
+        candy.style.width = `${size}px`
+        candy.style.height = `${size}px`
+        candy.style.transform = `rotate(${((index * 37) % 21) - 10}deg)`
         stack.append(candy)
       }
     }
@@ -468,7 +473,7 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     meter = document.createElement('div')
     meter.className = 'jar meter'
     meter.setAttribute('aria-hidden', 'true')
-    meter.innerHTML = `<span class="jar-lid"></span><span class="jar-mark" aria-hidden="true"></span><div class="jar-glass"><span class="jar-shine"></span><div class="jar-stack"></div></div>`
+    meter.innerHTML = `<span class="jar-lid"></span><div class="jar-glass"><span class="jar-shine"></span><div class="jar-stack"></div></div>`
     const mapButton = document.createElement('button')
     mapButton.type = 'button'
     mapButton.className = 'icon-btn open-map'
@@ -651,33 +656,49 @@ function balloonBody(shape: BalloonShape): string {
   return ''
 }
 
-/** Glossy balloon, knot, and a string that sways behind the body. */
+/** Glossy balloon, tapered to a knot, with a soft curved string and no outline. */
 function balloonSvg(shape: BalloonShape, options?: { rainbow?: boolean; clip?: string }): string {
   const clip = options?.clip ?? `c${shape}`
-  const outline = shape === 'circle'
-    ? '<ellipse cx="40" cy="40" rx="30" ry="33"/>'
-    : `<path d="${balloonBody(shape)}" clip-rule="evenodd"/>`
-  const rainbow = options?.rainbow
+  const round = shape === 'circle'
+  const body = round
+    ? 'M50 4C78 4 94 32 94 62C94 98 72 116 50 124C28 116 6 98 6 62C6 32 22 4 50 4Z'
+    : balloonBody(shape)
+  const bands = options?.rainbow
     ? `<g clip-path="url(#${clip})">
-        <rect x="0" y="8" width="80" height="11" fill="#ff4b5c"/>
-        <rect x="0" y="19" width="80" height="11" fill="#ff8a2a"/>
-        <rect x="0" y="30" width="80" height="11" fill="#ffd23a"/>
-        <rect x="0" y="41" width="80" height="11" fill="#3dce5a"/>
-        <rect x="0" y="52" width="80" height="11" fill="#3aa0ff"/>
-        <rect x="0" y="63" width="80" height="14" fill="#b06bff"/>
+        <rect x="0" y="10" width="100" height="18" fill="#ff5a6a"/>
+        <rect x="0" y="28" width="100" height="18" fill="#ff8a2a"/>
+        <rect x="0" y="46" width="100" height="18" fill="#ffe14a"/>
+        <rect x="0" y="64" width="100" height="18" fill="#3dce5a"/>
+        <rect x="0" y="82" width="100" height="18" fill="#3aa0ff"/>
+        <rect x="0" y="100" width="100" height="30" fill="#b06bff"/>
       </g>`
-    : `<g clip-path="url(#${clip})" fill="currentColor">${outline}</g>`
-  const rim = shape === 'circle'
-    ? '<ellipse cx="40" cy="40" rx="30" ry="33" fill="none" stroke="#3a2418" stroke-width="4.5"/><ellipse cx="40" cy="40" rx="30" ry="33" fill="none" stroke="#fff" stroke-width="2"/>'
-    : `<path d="${balloonBody(shape)}" fill="none" stroke="#3a2418" stroke-width="5" stroke-linejoin="round"/><path d="${balloonBody(shape)}" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/>`
-  return `<svg viewBox="0 0 80 84" overflow="visible" aria-hidden="true">
-    <defs><clipPath id="${clip}">${outline}</clipPath></defs>
-    <path class="twine" d="M40 74 Q 52 98 38 122" fill="none" stroke="#6a4632" stroke-width="2.6" stroke-linecap="round"/>
-    <path d="M33 70 L40 80 L47 70 Z" fill="#c4843a" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/>
-    ${rainbow}
-    ${rim}
-    <ellipse cx="30" cy="28" rx="8" ry="12" fill="#fff" opacity=".82" transform="rotate(-22 30 28)"/>
-    <ellipse cx="27" cy="24" rx="3.2" ry="5" fill="#fff" transform="rotate(-22 27 24)"/>
+    : `<path d="${body}" fill="currentColor" clip-rule="evenodd"/>`
+  const view = round ? '0 0 100 156' : '0 0 80 118'
+  const string = round
+    ? 'M50 126 Q 62 142 44 154'
+    : 'M40 72 Q 50 92 34 110'
+  const knot = round ? 'M44 118 L50 130 L56 118 Z' : 'M35 68 L40 78 L45 68 Z'
+  const shine = round
+    ? `<ellipse cx="34" cy="40" rx="14" ry="22" fill="url(#${clip}h)" transform="rotate(-18 34 40)"/>`
+    : `<ellipse cx="30" cy="28" rx="10" ry="14" fill="url(#${clip}h)" transform="rotate(-18 30 28)"/>`
+  return `<svg viewBox="${view}" overflow="visible" aria-hidden="true">
+    <defs>
+      <clipPath id="${clip}"><path d="${body}" clip-rule="evenodd"/></clipPath>
+      <linearGradient id="${clip}s" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#fff" stop-opacity=".5"/>
+        <stop offset=".4" stop-color="#fff" stop-opacity="0"/>
+        <stop offset="1" stop-color="#000" stop-opacity=".18"/>
+      </linearGradient>
+      <radialGradient id="${clip}h" cx="30%" cy="28%" r="46%">
+        <stop offset="0" stop-color="#fff" stop-opacity=".95"/>
+        <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+      </radialGradient>
+    </defs>
+    <path class="twine" d="${string}" fill="none" stroke="#8a6244" stroke-width="2.2" stroke-linecap="round"/>
+    ${bands}
+    <path d="${body}" fill="url(#${clip}s)" clip-rule="evenodd"/>
+    ${shine}
+    <path d="${knot}" fill="#c4843a"/>
   </svg>`
 }
 

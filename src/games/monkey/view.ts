@@ -209,11 +209,14 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     if (!field || mode !== 'play') return
     const height = field.clientHeight
     const example = badge?.querySelector<HTMLElement>('.example')
-    if (example) {
+    const heldBox = badge?.querySelector<HTMLElement>('.held')
+    if (example && heldBox) {
       const band = playBand()
-      const held = Math.round(band.size * 1.15)
-      example.style.width = `${held}px`
-      example.style.height = `${held}px`
+      const held = Math.round(band.size * 1.05)
+      heldBox.style.width = `${held}px`
+      heldBox.style.height = `${held}px`
+      example.style.width = '100%'
+      example.style.height = '100%'
     }
     const seen = new Set<number>()
     const shown: number[] = []
@@ -276,7 +279,7 @@ export function createMonkeyGame(api: GameApi): RunningGame {
       }
     }
     const host = field.getBoundingClientRect()
-    const blocks = [root?.querySelector('.hold'), root?.querySelector('.jar')]
+    const blocks = [root?.querySelector('.held'), root?.querySelector('.hold'), root?.querySelector('.jar')]
       .map((node) => node?.getBoundingClientRect())
       .filter((rect): rect is DOMRect => Boolean(rect && rect.width > 8))
       .map((rect) => ({
@@ -531,7 +534,7 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     hold.type = 'button'
     badge = hold
     badge.className = 'hold target-badge'
-    badge.innerHTML = `<span class="perch" aria-hidden="true"></span><span class="mascot-pose"><img class="buddy" alt="" src="${poseReady?.src || monkeyRaise}" /><span class="held"><span class="halo" aria-hidden="true"></span><span class="example"></span><svg class="leash" viewBox="0 0 20 36" aria-hidden="true"><path d="M10 1 C 13 12, 7 22, 10 35" fill="none" stroke="#7a4a28" stroke-width="2.6" stroke-linecap="round"/></svg><span class="grip" aria-hidden="true"></span></span></span>`
+    badge.innerHTML = `<span class="perch" aria-hidden="true"></span><span class="mascot-pose"><span class="leash" aria-hidden="true"></span><img class="buddy" alt="" src="${poseReady?.src || monkeyRaise}" /><span class="held"><span class="halo" aria-hidden="true"></span><span class="example"></span></span></span>`
     mascot = badge.querySelector('img')
     if (mascot) mascot.dataset.stay = 'monkey'
     badge.addEventListener('click', () => {
@@ -543,7 +546,7 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     meter = document.createElement('div')
     meter.className = 'jar meter'
     meter.setAttribute('aria-hidden', 'true')
-    meter.innerHTML = `<span class="jar-lid"></span><div class="jar-glass"><span class="jar-shine"></span><span class="jar-fill" aria-hidden="true"></span><span class="jar-sweet a" aria-hidden="true"></span><span class="jar-sweet b" aria-hidden="true"></span><span class="jar-sweet c" aria-hidden="true"></span><div class="jar-stack"></div></div>`
+    meter.innerHTML = `<svg class="jar-art" viewBox="0 0 200 186" aria-hidden="true"><defs><linearGradient id="jarWood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe7a8"/><stop offset=".55" stop-color="#e0a04a"/><stop offset="1" stop-color="#c4843a"/></linearGradient><linearGradient id="jarGlass" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".18" stop-color="#d7eef8" stop-opacity=".55"/><stop offset=".72" stop-color="#c5e4f4" stop-opacity=".42"/><stop offset="1" stop-color="#fff" stop-opacity=".85"/></linearGradient></defs><rect x="30" y="54" width="140" height="120" rx="44" fill="url(#jarGlass)" stroke="#fff" stroke-width="5"/><rect x="30" y="54" width="140" height="120" rx="44" fill="none" stroke="#7eb4cc" stroke-width="2"/><rect x="68" y="48" width="64" height="18" rx="4" fill="#f4fbfe"/><rect x="62" y="30" width="76" height="28" rx="8" fill="url(#jarWood)"/><rect x="84" y="14" width="32" height="20" rx="8" fill="#d0893a"/><rect x="44" y="74" width="12" height="58" rx="6" fill="#fff" opacity=".55"/><rect x="56" y="114" width="88" height="3" rx="1.5" fill="#fff" opacity=".85"/><circle cx="78" cy="150" r="11" fill="#ff5a6a"/><circle cx="102" cy="144" r="13" fill="#ffd23a"/><circle cx="126" cy="150" r="11" fill="#3dce5a"/></svg><div class="jar-stack"></div>`
     const mapButton = document.createElement('button')
     mapButton.type = 'button'
     mapButton.className = 'icon-btn open-map'

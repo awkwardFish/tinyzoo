@@ -50,11 +50,14 @@ for (const size of SIZES) {
         return rect.width > 30 && cy > field.top + 4 && cy < field.bottom - 4
       }).length
       const jar = document.querySelector('.jar')!.getBoundingClientRect()
-      return { visible, jar: jar.height / window.innerHeight }
+      const shortSide = Math.min(window.innerWidth, window.innerHeight)
+      return { visible, jar: jar.height / shortSide, shape: jar.width / jar.height }
     })
     expect(opened.visible).toBeGreaterThanOrEqual(3)
     expect(opened.jar).toBeLessThanOrEqual(0.32)
     expect(opened.jar).toBeGreaterThan(0.18)
+    expect(opened.shape).toBeGreaterThan(0.95)
+    expect(opened.shape).toBeLessThan(1.2)
     const short = Math.min(size.width, size.height)
     const landscape = size.width > size.height
     let sawBelow = false

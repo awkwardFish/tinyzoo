@@ -61,6 +61,18 @@ test('capture elephant, play, map, and hub', async ({ page }) => {
     await page.screenshot({ path: `/opt/cursor/artifacts/play-${size.name}.png`, animations: 'disabled' })
     const hold = page.locator('.hold')
     await hold.screenshot({ path: `/opt/cursor/artifacts/hold-${size.name}.png`, animations: 'disabled' })
+    await page.locator('.jar').screenshot({ path: `/opt/cursor/artifacts/jar-${size.name}.png`, animations: 'disabled' })
+    const clip = await page.evaluate(() => {
+      const pose = document.querySelector('.mascot-pose')?.getBoundingClientRect()
+      const held = document.querySelector('.held')?.getBoundingClientRect()
+      if (!pose || !held) return null
+      const left = Math.max(0, Math.min(pose.left, held.left) - 24)
+      const top = Math.max(0, Math.min(pose.top, held.top) - 28)
+      const right = Math.max(pose.right, held.right) + 28
+      const bottom = pose.bottom + 16
+      return { x: left, y: top, width: right - left, height: bottom - top }
+    })
+    if (clip) await page.screenshot({ path: `/opt/cursor/artifacts/monkey-${size.name}.png`, clip, animations: 'disabled' })
 
     await tap(page, 'button[aria-label="Levels"]', size.width)
     await expect(page.locator('.level-node')).toHaveCount(6)

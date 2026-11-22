@@ -71,3 +71,30 @@ test('bunch strings stay on the current pose paw', async ({ page }) => {
   })
   expect(misses).toEqual([])
 })
+
+test('the bunch hangs above the paw inside the string cone', async ({ page }) => {
+  test.setTimeout(70_000)
+  await page.goto('/?reel=1#proto/balloon-v2')
+  await page.waitForFunction(() => {
+    const audit = (window as unknown as { __bunchAudit?: () => { minGap: number } }).__bunchAudit
+    return typeof audit === 'function' && audit().minGap < 900
+  })
+  const misses = await page.evaluate(async () => {
+    const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+    const audit = (window as unknown as {
+      __bunchAudit: () => { badAngle: number; minGap: number; overlaps: number }
+    }).__bunchAudit
+    const found: string[] = []
+    for (let sample = 0; sample < 400; sample++) {
+      const report = audit()
+      const pose = document.querySelector('[data-proto]')?.getAttribute('data-moment') ?? ''
+      if (report.badAngle > 25.5) found.push(`${sample}:${pose}:angle:${report.badAngle.toFixed(1)}`)
+      if (report.minGap < 14) found.push(`${sample}:${pose}:gap:${report.minGap.toFixed(1)}`)
+      if (report.overlaps > 0) found.push(`${sample}:${pose}:body:${report.overlaps}`)
+      if (found.length > 8) break
+      await sleep(100)
+    }
+    return found
+  })
+  expect(misses).toEqual([])
+})

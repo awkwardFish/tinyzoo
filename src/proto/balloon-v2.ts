@@ -49,36 +49,31 @@ type GagName = keyof typeof GAG
 const OTHERS = ['#ffd23a', '#3aa0ff', '#3dce5a', '#ff8a2a', '#b06bff']
 const MATCH = '#ff4b5c'
 
-/** Where the strings meet, as a fraction of that pose's picture. */
+/** Pinch at the top of the raised arm, as a fraction of that pose's picture. */
 const PAW: Record<PoseName, { x: number; y: number }> = {
-  float: { x: 0.83, y: 0.17 },
-  cheer: { x: 0.9, y: 0.21 },
-  giggle: { x: 0.83, y: 0.14 },
-  bonk: { x: 0.84, y: 0.43 },
-  slip: { x: 0.86, y: 0.36 },
-  dance: { x: 0.9, y: 0.31 },
-  shrug: { x: 0.18, y: 0.55 },
+  float: { x: 0.68, y: 0.04 },
+  cheer: { x: 0.84, y: 0.04 },
+  giggle: { x: 0.785, y: 0.045 },
+  bonk: { x: 0.74, y: 0.04 },
+  slip: { x: 0.73, y: 0.045 },
+  dance: { x: 0.8, y: 0.07 },
+  shrug: { x: 0.12, y: 0.08 },
 }
 
 const ASPECT: Record<PoseName, number> = {
-  float: 754 / 894,
-  cheer: 768 / 918,
-  giggle: 714 / 900,
-  bonk: 599 / 945,
-  slip: 766 / 902,
-  dance: 712 / 920,
-  shrug: 731 / 888,
+  float: 615 / 947,
+  cheer: 710 / 881,
+  giggle: 709 / 797,
+  bonk: 706 / 947,
+  slip: 782 / 913,
+  dance: 731 / 900,
+  shrug: 670 / 883,
 }
 
-/** Fan slots in units of a sky balloon. Later slots sit higher and read as the bunch growing. */
-const CLOUD: Array<[number, number]> = [
-  [0, -0.95],
-  [-0.72, -0.72],
-  [0.72, -0.72],
-  [-0.38, -1.48],
-  [0.4, -1.5],
-  [0, -1.95],
-]
+const CONE = (25 * Math.PI) / 180
+const BUNCH_CAP = 6
+/** Preferred string angle, in degrees from straight up, for each balloon in the bouquet. */
+const PREFER_DEG = [0, -20, 20, -10, 10, 0]
 
 interface Metrics {
   w: number
@@ -87,12 +82,67 @@ interface Metrics {
   short: number
   hud: number
   monkeyH: number
-  monkeyW: number
-  actorLeft: number
+  pawX: number
   restTop: number
   maxRise: number
+  /** How far the bunch may lead the paw during the lift, in px. */
+  lead: number
+  /** Top of a full bouquet above the paw, in px. */
+  stack: number
   balloon: number
   lanes: number[]
+}
+
+function bunchSize(index: number, sky: number) {
+  return sky * Math.min(0.7, 0.48 + index * 0.045)
+}
+
+/** Balloons packed into the upward cone, closest to the paw first, so the bouquet stays short. */
+function cluster(count: number, sky: number) {
+  const placed: Array<{ x: number; y: number; size: number }> = []
+  for (let i = 0; i < count; i++) {
+    const size = bunchSize(i, sky)
+    const rad = size / 2
+    const prefer = PREFER_DEG[i] ?? 0
+    let best: { x: number; y: number; size: number; score: number } | null = null
+    for (let deg = prefer - 12; deg <= prefer + 12; deg += 2) {
+      if (Math.abs(deg) > 24) continue
+      const ang = (deg * Math.PI) / 180
+      for (let dist = 16; dist < 340; dist += 2) {
+        const kx = Math.sin(ang) * dist
+        const ky = -Math.cos(ang) * dist
+        if (Math.atan2(Math.abs(kx), dist) > CONE + 0.001) continue
+        const cx = kx
+        const cy = ky - rad
+        let clear = true
+        for (const other of placed) {
+          if (Math.hypot(cx - other.x, cy - other.y) < rad + other.size / 2 + 4) {
+            clear = false
+            break
+          }
+        }
+        if (!clear) continue
+        const score = dist + Math.abs(deg - prefer) * 0.8
+        if (!best || score < best.score) best = { x: cx, y: cy, size, score }
+        break
+      }
+    }
+    if (best) placed.push({ x: best.x, y: best.y, size: best.size })
+  }
+  return placed
+}
+
+function bunchBounds(count: number, sky: number) {
+  const placed = cluster(count, sky)
+  let above = 48
+  let left = 18
+  let right = 18
+  for (const bit of placed) {
+    above = Math.max(above, -(bit.y - bit.size / 2))
+    left = Math.max(left, -(bit.x - bit.size / 2))
+    right = Math.max(right, bit.x + bit.size / 2)
+  }
+  return { above, left, right }
 }
 
 interface SkyBalloon {
@@ -141,20 +191,36 @@ function measure(stage: HTMLElement): Metrics {
   const hud = wide ? 68 : 88
   // Landscape stays a little smaller so the bunch still fits above his paw.
   const monkeyH = Math.round(short * (wide ? 0.3 : 0.4))
-  const monkeyW = Math.round(monkeyH * 0.86)
-  const actorLeft = wide ? 10 : 14
   const footGap = wide ? 4 : 10
   const restTop = h - footGap - monkeyH
-  const reserve = Math.round(short * 0.22)
-  const maxRise = Math.max(72, restTop - hud - reserve)
-  const leftLimit = wide
-    ? Math.max(actorLeft + monkeyW + short * 0.16, w * 0.38)
-    : actorLeft + monkeyW + short * 0.08 + 12
-  const avail = Math.max(80, w - leftLimit - 12)
-  const spacing = avail / 2
-  const balloon = Math.max(52, Math.min(short * 0.2, (spacing - 14) / 1.18))
-  const lanes = [0, 1].map((i) => leftLimit + spacing * (i + 0.5) - balloon / 2)
-  return { w, h, wide, short, hud, monkeyH, monkeyW, actorLeft, restTop, maxRise, balloon, lanes }
+  const host = stage.getBoundingClientRect()
+  const buttons = Array.from(stage.querySelectorAll<HTMLElement>('[data-hit="hud"]'), (el) => el.getBoundingClientRect())
+  const laidOut = buttons.some((box) => box.width > 8)
+  const leftEdge = laidOut ? Math.min(...buttons.map((box) => box.right)) - host.left : wide ? 80 : 88
+  const rightEdge = laidOut ? Math.max(...buttons.map((box) => box.left)) - host.left : w - (wide ? 80 : 88)
+  const reach = Math.max(
+    ...((Object.keys(PAW) as PoseName[]).map((name) => monkeyH * ASPECT[name] * (1 - PAW[name].x))),
+  )
+  let balloon = Math.max(48, Math.min(60, short * 0.17))
+  let pawX = leftEdge + 80
+  let lanes = [0, 1]
+  let bounds = bunchBounds(BUNCH_CAP, balloon)
+  for (let pass = 0; pass < 2; pass++) {
+    bounds = bunchBounds(BUNCH_CAP, balloon)
+    const minPaw = leftEdge + 12 + bounds.left
+    const maxPaw = rightEdge - 12 - bounds.right
+    pawX = minPaw <= maxPaw ? minPaw : (leftEdge + rightEdge) / 2
+    const laneStart = wide ? Math.max(pawX + reach + 18, w * 0.4) : pawX + reach + 14
+    const laneSpacing = Math.max(90, w - laneStart - 12) / 2
+    balloon = Math.max(48, Math.min(60, short * 0.17, (laneSpacing - 14) / 1.18))
+    lanes = [0, 1].map((i) => laneStart + laneSpacing * (i + 0.5) - balloon / 2)
+  }
+  // The paw rests this far down. Rise plus the lift lead have to leave the bouquet on screen.
+  const pawRest = restTop + 0.04 * monkeyH
+  const spare = Math.max(88, pawRest - bounds.above - 8)
+  const lead = Math.min(64, Math.max(28, spare * (wide ? 0.42 : 0.14)))
+  const maxRise = Math.max(48, spare - lead)
+  return { w, h, wide, short, hud, monkeyH, pawX, restTop, maxRise, lead, stack: bounds.above, balloon, lanes }
 }
 
 function portraitBeats(): Beat[] {
@@ -249,7 +315,10 @@ export function mountBalloonV2(root: HTMLElement) {
 
   let pops = 0
   let heldRise = 0
+  let bunchLead = 0
   let hop = 0
+  let swayNow = 0
+  let flipNow = 1
   let camera = 0
   let lift: { from: number; to: number; t0: number } | null = null
   let poseUntil = 0
@@ -275,6 +344,7 @@ export function mountBalloonV2(root: HTMLElement) {
     vy: number
     color: string
     joined: boolean
+    age: number
   }
   const held: Held[] = []
 
@@ -296,10 +366,6 @@ export function mountBalloonV2(root: HTMLElement) {
     pawEl.dataset.paw = name
     pawEl.style.left = `${anchor.x * 100}%`
     pawEl.style.top = `${anchor.y * 100}%`
-  }
-
-  function bunchSize(index: number, sky: number) {
-    return sky * Math.min(0.7, 0.48 + index * 0.045)
   }
 
   function makeHeld(color: string, x: number, y: number): Held {
@@ -324,7 +390,7 @@ export function mountBalloonV2(root: HTMLElement) {
     line.setAttribute('stroke-linecap', 'round')
     leashes.append(line)
     stage.append(el, end)
-    return { el, body, end, line, x, y, vx: 0, vy: 0, color, joined: false }
+    return { el, body, end, line, x, y, vx: 0, vy: 0, color, joined: false, age: 0 }
   }
 
   function spawn(lane: number, y: number) {
@@ -447,7 +513,7 @@ export function mountBalloonV2(root: HTMLElement) {
     heldRise += POP_RISE
     const m = measure(stage)
     heldRise = Math.min(heldRise, Math.max(0, m.maxRise - 180))
-    if (held.length < CLOUD.length) held.push(makeHeld(MATCH, fromX, fromY))
+    if (held.length < BUNCH_CAP) held.push(makeHeld(MATCH, fromX, fromY))
     setPose(reaction, REACT_MS)
     showGag(name, rect)
     playGag(name)
@@ -481,7 +547,7 @@ export function mountBalloonV2(root: HTMLElement) {
     const from = heldRise
     const to = Math.max(from + 120, m.maxRise * 0.92)
     lift = { from, to: Math.min(to, m.maxRise), t0: performance.now() }
-    setPose('dance', 1500)
+    setPose('float', 1500)
     audio.play('win')
     launchBirds(m)
     stage.dataset.lift = 'on'
@@ -550,6 +616,8 @@ export function mountBalloonV2(root: HTMLElement) {
     }
     hop *= Math.exp(-dt * 1.7)
     if (hop < 0.4) hop = 0
+    const leadTarget = lift ? m.lead : 0
+    bunchLead += (leadTarget - bunchLead) * (1 - Math.exp(-dt * (lift ? 3.4 : 1.8)))
     const follow = lift ? 0.55 : 1.15
     camera += (heldRise - camera) * (1 - Math.exp(-dt * follow))
     const fade = Math.min(1, Math.max(0, (heldRise - 30) / (m.maxRise * 0.72)))
@@ -560,18 +628,24 @@ export function mountBalloonV2(root: HTMLElement) {
     ground.style.transform = `translate3d(0, ${camera * 0.72}px, 0)`
     ground.style.opacity = String(1 - fade * 0.85)
 
-    const sway = Math.sin(now / 520) * (lift ? 3.2 : 2.1)
-    const bob = Math.sin(now / 360) * (lift ? 7 : 3.5)
+    swayNow = Math.sin(now / (lift ? 280 : 560)) * (lift ? 7 : 1.8)
+    flipNow = actor.dataset.flip === '1' ? -1 : 1
+    const bob = Math.sin(now / 360) * (lift ? 5 : 2.5)
     const aspect = ASPECT[currentPose()]
+    const anchor = PAW[currentPose()]
     const actorH = m.monkeyH
     const actorW = Math.round(actorH * aspect)
-    const top = m.restTop - heldRise - hop + bob
-    const flip = actor.dataset.flip === '1' ? -1 : 1
-    actor.style.left = `${m.actorLeft}px`
+    const pawDrop = anchor.y * actorH
+    // Keep the top of the bouquet on screen even during the hop.
+    const minTop = m.stack + bunchLead + 8 - pawDrop
+    const top = Math.max(minTop, m.restTop - heldRise - hop + bob)
+    // The raised paw stays at pawX for every pose, so the bouquet never slides onto his face.
+    actor.style.left = `${m.pawX - actorW * anchor.x}px`
     actor.style.top = `${top}px`
     actor.style.width = `${actorW}px`
     actor.style.height = `${actorH}px`
-    actor.style.transform = `rotate(${sway}deg) scaleX(${flip})`
+    actor.style.transformOrigin = `${anchor.x * 100}% ${anchor.y * 100}%`
+    actor.style.transform = `rotate(${swayNow}deg) scaleX(${flipNow})`
     placePaw()
 
     if (now > poseUntil && pose.dataset.pose !== 'float') {
@@ -591,7 +665,6 @@ export function mountBalloonV2(root: HTMLElement) {
     }
     ensureSky(m)
     for (const item of balloons) placeBalloon(item, m)
-    stepBunch(m, dt)
 
     if (reel && reelWide === m.wide) {
       const script = beats()
@@ -615,6 +688,7 @@ export function mountBalloonV2(root: HTMLElement) {
         }
       }
     }
+    stepBunch(m, dt)
 
     requestAnimationFrame(frame)
   }
@@ -624,88 +698,154 @@ export function mountBalloonV2(root: HTMLElement) {
     location.reload()
   })
   stage.addEventListener('pointerdown', () => unlock())
-  function stepBunch(m: Metrics, dt: number) {
-    if (held.length === 0) {
-      const host0 = stage.getBoundingClientRect()
-      const paw0 = pawEl.getBoundingClientRect()
-      const seed = makeHeld(MATCH, paw0.left - host0.left + paw0.width / 2, paw0.top - host0.top - m.balloon * 0.85)
-      seed.joined = true
-      seed.body.dataset.hit = 'bunch'
-      held.push(seed)
+  function intoCone(px: number, py: number, x: number, y: number, rad: number) {
+    let dx = x - px
+    let up = py - (y + rad)
+    if (up < 15) up = 15
+    const limit = Math.tan(CONE) * up
+    if (dx > limit) dx = limit
+    if (dx < -limit) dx = -limit
+    const knotY = py - up
+    return { x: px + dx, y: knotY - rad }
+  }
+
+  const masks = new Map<string, ImageData>()
+  function poseMask() {
+    if (!pose.complete || pose.naturalWidth === 0) return null
+    const key = pose.currentSrc || pose.src
+    const cached = masks.get(key)
+    if (cached) return cached
+    const canvas = document.createElement('canvas')
+    canvas.width = pose.naturalWidth
+    canvas.height = pose.naturalHeight
+    const ctx = canvas.getContext('2d', { willReadFrequently: true })
+    if (!ctx) return null
+    ctx.drawImage(pose, 0, 0)
+    const image = ctx.getImageData(0, 0, canvas.width, canvas.height)
+    masks.set(key, image)
+    return image
+  }
+
+  function localFromClient(clientX: number, clientY: number) {
+    const host = stage.getBoundingClientRect()
+    const anchor = PAW[currentPose()]
+    const sx = clientX - host.left
+    const sy = clientY - host.top
+    const ow = actor.offsetWidth
+    const oh = actor.offsetHeight
+    const originX = actor.offsetLeft + ow * anchor.x
+    const originY = actor.offsetTop + oh * anchor.y
+    const dx = sx - originX
+    const dy = sy - originY
+    const theta = (-swayNow * Math.PI) / 180
+    const cos = Math.cos(theta)
+    const sin = Math.sin(theta)
+    let lx = dx * cos - dy * sin
+    const ly = dx * sin + dy * cos
+    if (flipNow < 0) lx = -lx
+    return { x: lx + ow * anchor.x, y: ly + oh * anchor.y }
+  }
+
+  function balloonHitsBody(rect: DOMRect) {
+    const mask = poseMask()
+    if (!mask) return false
+    const samples = 10
+    for (let sy = 0; sy <= samples; sy++) {
+      for (let sx = 0; sx <= samples; sx++) {
+        const nx = sx / samples
+        const ny = sy / samples
+        if ((nx - 0.5) ** 2 + (ny - 0.5) ** 2 > 0.25) continue
+        const clientX = rect.left + rect.width * nx
+        const clientY = rect.top + rect.height * ny
+        const local = localFromClient(clientX, clientY)
+        const px = Math.floor((local.x / actor.offsetWidth) * mask.width)
+        const py = Math.floor((local.y / actor.offsetHeight) * mask.height)
+        if (px < 0 || py < 0 || px >= mask.width || py >= mask.height) continue
+        if (mask.data[(py * mask.width + px) * 4 + 3]! > 48) return true
+      }
     }
+    return false
+  }
+
+  function stepBunch(m: Metrics, dt: number) {
     const host = stage.getBoundingClientRect()
     const paw = pawEl.getBoundingClientRect()
     const px = paw.left + paw.width / 2 - host.left
     const py = paw.top + paw.height / 2 - host.top
-    const actorBox = actor.getBoundingClientRect()
-    const scale = m.balloon * 0.86
-    const shown = held.slice(0, CLOUD.length)
-    for (let i = 0; i < shown.length; i++) {
-      const bit = shown[i]
-      if (!bit) continue
-      const size = bunchSize(i, m.balloon)
-      const slot = CLOUD[i] ?? CLOUD[0]
-      const tx = px + (slot?.[0] ?? 0) * scale
-      let ty = py + (slot?.[1] ?? -1) * scale
-      const rad = size / 2
-      const actorTop = actorBox.top - host.top
-      const actorLeft = actorBox.left - host.left
-      const actorRight = actorBox.right - host.left
-      if (ty + rad > actorTop - 4 && tx + rad > actorLeft && tx - rad < actorRight) {
-        ty = actorTop - rad - 6
-      }
-      if (ty - rad < m.hud + 4) ty = m.hud + rad + 6
-      const laneLeft = m.lanes[0] ?? m.w
-      const clampedX = Math.min(tx, laneLeft - 8 - rad)
-      const ax = (clampedX - bit.x) * 22 - bit.vx * 8
-      const ay = (ty - bit.y) * 22 - bit.vy * 8
-      bit.vx += ax * dt
-      bit.vy += ay * dt
+    if (held.length === 0) {
+      const first = cluster(1, m.balloon)[0]
+      const seed = makeHeld(MATCH, px + (first?.x ?? 0), py + (first?.y ?? -40))
+      seed.joined = true
+      seed.age = 1
+      seed.body.dataset.hit = 'bunch'
+      held.push(seed)
+    }
+    const targets = cluster(held.length, m.balloon)
+    for (let i = 0; i < held.length; i++) {
+      const bit = held[i]
+      const slot = targets[i]
+      if (!bit || !slot) continue
+      bit.age += dt
+      const rad = slot.size / 2
+      let tx = px + slot.x
+      let ty = py + slot.y - bunchLead
+      const aimed = intoCone(px, py, tx, ty, rad)
+      tx = aimed.x
+      ty = aimed.y
+      const flying = bit.age < 0.5
+      const pull = flying ? 9 : 26
+      const damp = flying ? 5 : 9
+      bit.vx += ((tx - bit.x) * pull - bit.vx * damp) * dt
+      bit.vy += ((ty - bit.y) * pull - bit.vy * damp) * dt
       bit.x += bit.vx * dt
       bit.y += bit.vy * dt
-      const settled = Math.hypot(clampedX - bit.x, ty - bit.y) < 22
-      if (settled && !bit.joined) {
+      if (!flying) {
+        const heldUp = intoCone(px, py, bit.x, bit.y, rad)
+        bit.x = heldUp.x
+        bit.y = heldUp.y
         bit.joined = true
         bit.body.dataset.hit = 'bunch'
       }
     }
-    for (let i = 0; i < shown.length; i++) {
-      for (let j = i + 1; j < shown.length; j++) {
-        const a = shown[i]
-        const b = shown[j]
-        if (!a || !b) continue
-        const ra = bunchSize(i, m.balloon) / 2
-        const rb = bunchSize(j, m.balloon) / 2
-        const dx = b.x - a.x
-        const dy = b.y - a.y
-        const dist = Math.hypot(dx, dy) || 0.01
-        const need = ra + rb + 8
-        if (dist < need) {
-          const push = (need - dist) / 2
-          const ux = dx / dist
-          const uy = dy / dist
-          a.x -= ux * push
-          a.y -= uy * push
-          b.x += ux * push
-          b.y += uy * push
-        }
-      }
-    }
-    for (let i = 0; i < shown.length; i++) {
-      const bit = shown[i]
-      if (!bit) continue
-      const size = bunchSize(i, m.balloon)
-      const rad = size / 2
-      bit.el.style.width = `${size}px`
-      bit.el.style.height = `${size}px`
+    for (let i = 0; i < held.length; i++) {
+      const bit = held[i]
+      const slot = targets[i]
+      if (!bit || !slot) continue
+      const rad = slot.size / 2
+      bit.el.style.width = `${slot.size}px`
+      bit.el.style.height = `${slot.size}px`
       bit.el.style.transform = `translate3d(${bit.x - rad}px, ${bit.y - rad}px, 0)`
       const knotX = bit.x
       const knotY = bit.y + rad
-      const bend = 8 + Math.sin(performance.now() / 380 + i) * 5
-      bit.line.setAttribute('d', `M ${knotX} ${knotY} Q ${(knotX + px) / 2 + bend} ${(knotY + py) / 2} ${px} ${py}`)
+      const midX = px + (knotX - px) * 0.55
+      const midY = py + (knotY - py) * 0.55
+      bit.line.setAttribute('d', `M ${knotX} ${knotY} Q ${midX} ${midY} ${px} ${py}`)
       bit.end.style.left = `${px}px`
       bit.end.style.top = `${py}px`
     }
+  }
+
+  ;(window as unknown as { __bunchAudit: () => { badAngle: number; minGap: number; overlaps: number } }).__bunchAudit = () => {
+    const paw = pawEl.getBoundingClientRect()
+    const px = paw.left + paw.width / 2
+    const py = paw.top + paw.height / 2
+    let badAngle = 0
+    let minGap = 999
+    let overlaps = 0
+    for (const bit of held) {
+      if (!bit.joined) continue
+      const rect = bit.el.getBoundingClientRect()
+      const kx = rect.left + rect.width / 2
+      const ky = rect.bottom
+      const dx = kx - px
+      const up = py - ky
+      const angle = Math.abs(Math.atan2(dx, Math.max(0.001, up)) * (180 / Math.PI))
+      if (angle > badAngle) badAngle = angle
+      if (up < minGap) minGap = up
+      if (balloonHitsBody(rect)) overlaps += 1
+    }
+    if (!Number.isFinite(minGap)) minGap = 999
+    return { badAngle, minGap, overlaps }
   }
 
   paintLayers(measure(stage).wide)

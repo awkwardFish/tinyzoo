@@ -80,8 +80,8 @@ export function mountPlay(screen: HTMLElement, ctx: AppContext, animal: AnimalId
       <img class="buddy cheer cele-buddy" alt="" src="${CHARACTER_SRC[animal]}" />
       ${preview}
       <div class="cele-actions">
-        ${detail?.next ? `<button type="button" class="icon-btn next" aria-label="Next">${iconNext}</button>` : ''}
         <button type="button" class="icon-btn replay" aria-label="Play again">${iconReplay}</button>
+        ${detail?.next ? `<button type="button" class="icon-btn next" aria-label="Next">${iconNext}</button>` : ''}
         <button type="button" class="icon-btn home" aria-label="Back to the zoo">${iconHome}</button>
       </div>
     `

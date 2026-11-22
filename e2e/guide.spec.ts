@@ -45,6 +45,19 @@ async function finish(page: Page) {
   }
   await expect(page.locator('.celebrate')).toBeVisible({ timeout: 8_000 })
   await expect(page.locator('.next-preview .preview-balloon')).toHaveCount(3)
+  const buttons = await page.evaluate(() => {
+    const next = document.querySelector('.celebrate .next')!.getBoundingClientRect()
+    const replay = document.querySelector('.celebrate .replay')!.getBoundingClientRect()
+    const home = document.querySelector('.celebrate .home')!.getBoundingClientRect()
+    const nextColor = getComputedStyle(document.querySelector('.celebrate .next')!).backgroundImage
+    return {
+      nextBigger: next.width > replay.width && next.width > home.width,
+      centered: next.left > replay.left && next.right < home.right,
+      green: nextColor.includes('rgb'),
+    }
+  })
+  expect(buttons.nextBigger).toBe(true)
+  expect(buttons.centered).toBe(true)
   await expect(page.locator('.theme-line')).toHaveCount(0)
   await expect(page.locator('.hand.on')).toHaveCount(0)
   await page.waitForTimeout(1200)

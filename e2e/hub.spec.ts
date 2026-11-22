@@ -44,7 +44,21 @@ for (const size of SIZES) {
     expect(layout.animals).toHaveLength(8)
     const mode = await page.locator('.hub-screen').getAttribute('data-layout')
     expect(mode).toBe(size.width > size.height ? 'wide' : 'tall')
-    if (mode === 'wide') expect(layout.columns).toBe(4)
+    if (mode === 'wide') {
+      expect(layout.columns).toBe(4)
+      const pens = await page.evaluate(() => {
+        return [...document.querySelectorAll<HTMLElement>('.enclosure')].map((node) => {
+          const img = node.querySelector('img')!.getBoundingClientRect()
+          const pen = node.querySelector('.pen')!.getBoundingClientRect()
+          const footX = img.left + img.width / 2
+          const footY = img.bottom - 6
+          const nx = (footX - (pen.left + pen.width / 2)) / (pen.width / 2)
+          const ny = (footY - (pen.top + pen.height / 2)) / (pen.height / 2)
+          return { id: node.dataset.animal ?? '', inside: nx * nx + ny * ny <= 1.05 }
+        })
+      })
+      for (const pen of pens) expect(pen.inside, pen.id).toBe(true)
+    }
     for (const animal of layout.animals) {
       expect(animal.overlap, animal.id).toBe(false)
       expect(animal.dx).toBeLessThan(animal.w * 0.12)

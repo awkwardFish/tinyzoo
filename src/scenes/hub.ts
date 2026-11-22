@@ -6,8 +6,19 @@ import { GAMES } from '../games/registry.ts'
 import { createSun } from '../ui/hold.ts'
 import { iconBook, iconStar } from '../ui/icons.ts'
 
-/** Reading order. A wide screen lays these in four columns. */
+/** Reading order. A wide screen lays these in four columns, each on its own pen. */
 const LAYOUT: AnimalId[] = ['hippo', 'turtle', 'giraffe', 'panda', 'lion', 'monkey', 'elephant', 'penguin']
+
+const PEN: Record<AnimalId, string> = {
+  hippo: 'mud',
+  turtle: 'pond',
+  giraffe: 'tree',
+  panda: 'bamboo',
+  lion: 'rock',
+  monkey: 'leaf',
+  elephant: 'flowers',
+  penguin: 'ice',
+}
 
 /** Centers of the painted pens, used when the whole portrait artwork is on screen. */
 const SPOTS: Record<AnimalId, [number, number]> = {
@@ -46,6 +57,7 @@ export function mountHub(screen: HTMLElement, ctx: AppContext): () => void {
     button.dataset.animal = id
     button.setAttribute('aria-label', id)
     button.innerHTML = `
+      <span class="pen pen-${PEN[id]}" data-pen="${id}"></span>
       <span class="ground" aria-hidden="true"></span>
       <span class="buddy-slot">
         <img class="buddy" alt="" src="${CHARACTER_SRC[id]}" />

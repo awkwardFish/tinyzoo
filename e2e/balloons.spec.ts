@@ -277,7 +277,10 @@ async function pressNext(page: Page, from: number, rapid: boolean) {
   await expect(next).toBeVisible()
   const box = await next.boundingBox()
   const home = await page.locator('.celebrate .home').boundingBox()
-  if (!box || !home || Math.abs(box.width - home.width) > 4) throw new Error('Next is a different size from the other buttons')
+  const replay = await page.locator('.celebrate .replay').boundingBox()
+  if (!box || !home || !replay || box.width <= home.width || box.width <= replay.width) {
+    throw new Error('Next is not the biggest button')
+  }
   await page.waitForTimeout(2200)
   await expect(card).toBeVisible()
   await expect(page.locator('.monkey-game')).toHaveAttribute('data-level', String(from))

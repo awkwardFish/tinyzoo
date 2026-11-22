@@ -45,7 +45,7 @@ test('portrait level 1 to level 2', async ({ page }) => {
   await page.getByRole('button', { name: 'Play' }).click({ force: true })
   await page.locator('[data-animal="monkey"]').click({ force: true })
   await expect(page.locator('.hold')).toBeVisible()
-  await page.waitForTimeout(1600)
+  await page.waitForTimeout(2800)
   await page.screenshot({ path: '/opt/cursor/artifacts/play-390.png', animations: 'disabled' })
   for (let i = 0; i < 12; i++) {
     if ((await page.locator('.celebrate').count()) > 0) break
@@ -54,7 +54,7 @@ test('portrait level 1 to level 2', async ({ page }) => {
   }
   await expect(page.locator('.celebrate')).toBeVisible({ timeout: 8_000 })
   await page.screenshot({ path: '/opt/cursor/artifacts/break-390.png', animations: 'disabled' })
-  await page.waitForTimeout(1400)
+  await page.waitForTimeout(2600)
   await page.getByRole('button', { name: 'Next' }).click({ force: true })
   await expect(page.locator('.monkey-game')).toHaveAttribute('data-level', '2', { timeout: 5_000 })
   await page.waitForTimeout(1600)

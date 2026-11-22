@@ -367,6 +367,49 @@ function move(balloon: Balloon, dt: number): Balloon {
 }
 
 /**
+ * Three balloons already spread up the field, as if they lifted off just
+ * before the round began. Later balloons still rise in from below.
+ */
+export function seedFlight(state: RoundState): RoundState {
+  if (state.balloons.length > 0 || state.won || state.boss) return state
+  const spec = specFor(state.level)
+  const centers = laneCenters(3)
+  const heights = [0.24, 0.5, 0.76]
+  const lanes = [1, 0, 2]
+  const balloons: Balloon[] = []
+  let nextId = state.nextId
+  for (let i = 0; i < 3; i++) {
+    const wantMatch = state.target.mode === 'any' || i !== 1
+    const pair = pairFor(state.target, wantMatch, () => 0.3 + i * 0.22, nextId)
+    const lane = lanes[i] ?? 1
+    const home = centers[lane] ?? 0.5
+    balloons.push({
+      id: nextId,
+      color: pair.color,
+      shape: pair.shape,
+      treat: 'none',
+      boss: false,
+      taps: 0,
+      x: home,
+      y: heights[i] ?? 0.5,
+      vx: 0,
+      speed: spec.speed * (i === 2 ? 0.75 : 0.92),
+      sway: 0.035,
+      phase: i * 1.8,
+      scale: 0.96 + i * 0.03,
+      alive: true,
+      hold: 0,
+      lane,
+      home,
+      anchor: false,
+      guide: i === 2 && wantMatch,
+    })
+    nextId += 1
+  }
+  return { ...state, balloons, nextId, sinceMatch: 0, spawnIn: 1.5, laneCount: 3 }
+}
+
+/**
  * Keep a match in the lower half, rising up from below the screen.
  * The next one is requested once the current match climbs past mid-field,
  * so a child always has a balloon to tap and nothing is parked in mid-air.
@@ -385,7 +428,7 @@ export function ensureAnchor(state: RoundState): RoundState {
 export function ensureDecoy(state: RoundState): RoundState {
   if (state.won || state.retry || state.boss || state.target.mode === 'any') return state
   const hasDecoy = state.balloons.some(
-    (balloon) => balloon.alive && !balloon.boss && !matches(balloon, state.target) && balloon.y > 0.55 && balloon.y < 1.15,
+    (balloon) => balloon.alive && !balloon.boss && !matches(balloon, state.target) && balloon.y > 0.62 && balloon.y < 1.15,
   )
   const hasMatch = state.balloons.some(
     (balloon) => balloon.alive && !balloon.boss && matches(balloon, state.target) && balloon.y > 0.45 && balloon.y < 1.2,

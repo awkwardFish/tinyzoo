@@ -41,6 +41,20 @@ for (const size of SIZES) {
     await enter(page, size.width, size.height)
     await expect(page.locator('.jar.meter')).toBeVisible()
     await expect(page.locator('.hand.on')).toHaveCount(0)
+    await page.waitForTimeout(300)
+    const opened = await page.evaluate(() => {
+      const field = document.querySelector('.field')!.getBoundingClientRect()
+      const visible = [...document.querySelectorAll<HTMLElement>('.balloon')].filter((node) => {
+        const rect = node.getBoundingClientRect()
+        const cy = rect.top + rect.height / 2
+        return rect.width > 30 && cy > field.top + 4 && cy < field.bottom - 4
+      }).length
+      const jar = document.querySelector('.jar')!.getBoundingClientRect()
+      return { visible, jar: jar.height / window.innerHeight }
+    })
+    expect(opened.visible).toBeGreaterThanOrEqual(3)
+    expect(opened.jar).toBeLessThanOrEqual(0.32)
+    expect(opened.jar).toBeGreaterThan(0.18)
     const short = Math.min(size.width, size.height)
     const landscape = size.width > size.height
     let sawBelow = false

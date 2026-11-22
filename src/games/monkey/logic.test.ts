@@ -3,6 +3,7 @@ import {
   BOSS_TAPS,
   LEVELS,
   createRound,
+  seedFlight,
   hintId,
   matches,
   oopsLine,
@@ -347,6 +348,14 @@ describe('monkey levels', () => {
     expect(state.won).toBe(true)
     expect(starsFor({ ...state, strikes: 1 })).toBe(2)
     expect(starsFor({ ...state, strikes: 2 })).toBe(1)
+  })
+
+  it('opens a round with three balloons already in the air', () => {
+    const seeded = seedFlight(createRound(1, () => 0))
+    expect(seeded.balloons).toHaveLength(3)
+    const ys = seeded.balloons.map((item) => item.y).sort((a, b) => a - b)
+    expect(ys[0]).toBeLessThan(0.4)
+    expect(ys[2]).toBeGreaterThan(0.6)
   })
 
   it('lets a target float away without a strike', () => {

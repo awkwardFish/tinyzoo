@@ -6,6 +6,7 @@ import {
   LEVEL_COUNT,
   SHAPE_INK,
   createRound,
+  seedFlight,
   ensureAnchor,
   ensureDecoy,
   makeTarget,
@@ -467,7 +468,7 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     meter = document.createElement('div')
     meter.className = 'jar meter'
     meter.setAttribute('aria-hidden', 'true')
-    meter.innerHTML = '<span class="jar-lid"></span><div class="jar-glass"><div class="jar-stack"></div></div>'
+    meter.innerHTML = `<span class="jar-lid"></span><span class="jar-mark" aria-hidden="true"></span><div class="jar-glass"><span class="jar-shine"></span><div class="jar-stack"></div></div>`
     const mapButton = document.createElement('button')
     mapButton.type = 'button'
     mapButton.className = 'icon-btn open-map'
@@ -524,7 +525,7 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     } catch {
       forced = undefined
     }
-    state = createRound(next, Math.random, keep ?? forced)
+    state = seedFlight(createRound(next, Math.random, keep ?? forced))
     justUnlocked = null
     caught = []
     renderPlay()

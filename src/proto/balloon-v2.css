@@ -81,23 +81,76 @@
 .proto-v2 .actor {
   position: absolute;
   z-index: 5;
-  transform-origin: 68% 0%;
+  transform-origin: 50% 32%;
   filter: drop-shadow(0 14px 0 rgba(40, 50, 20, 0.16));
   will-change: transform, top;
+}
+
+.proto-v2 .pose-wrap {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 78%;
+}
+
+.proto-v2 .pose-wrap.react {
+  animation: pose-squash 1.15s cubic-bezier(0.2, 1.35, 0.35, 1);
 }
 
 .proto-v2 .pose {
   width: 100%;
   height: 100%;
-  object-fit: contain;
-  object-position: center center;
+  object-fit: fill;
   display: block;
-  transform-origin: 50% 75%;
   pointer-events: none;
 }
 
-.proto-v2 .pose.react {
-  animation: pose-squash 1.15s cubic-bezier(0.2, 1.35, 0.35, 1);
+.proto-v2 .paw {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
+  pointer-events: none;
+}
+
+.proto-v2 .leashes {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 6;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.proto-v2 .string-end {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
+  z-index: 6;
+  pointer-events: none;
+}
+
+.proto-v2 .held {
+  position: absolute;
+  z-index: 6;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+}
+
+.proto-v2 .held .body {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.proto-v2 .held .body svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+  filter: drop-shadow(0 6px 3px rgba(40, 24, 12, 0.16));
 }
 
 @keyframes pose-squash {
@@ -107,35 +160,6 @@
   100% { transform: scale(1, 1); }
 }
 
-.proto-v2 .bunch {
-  position: absolute;
-  pointer-events: none;
-}
-
-.proto-v2 .bunch.above {
-  left: 58%;
-  bottom: calc(100% + 22px);
-  width: 36px;
-  height: 0;
-}
-
-.proto-v2 .bunch.beside {
-  left: calc(100% + 48px);
-  top: 0;
-  width: 40px;
-  height: 0;
-}
-
-.proto-v2 .bb {
-  position: absolute;
-}
-
-.proto-v2 .bb .round-bit {
-  display: block;
-  position: relative;
-}
-
-.proto-v2 .bb .round-bit svg,
 .proto-v2 .sky-balloon .body svg {
   width: 100%;
   height: 100%;
@@ -144,13 +168,14 @@
   filter: drop-shadow(0 6px 3px rgba(40, 24, 12, 0.16));
 }
 
-.proto-v2 .bb .twine {
-  position: absolute;
-  left: 50%;
-  top: 100%;
-  width: 2px;
-  background: #8a6244;
-  transform-origin: top center;
+.proto-v2 .sky-balloon.hint .body {
+  animation: hint-wiggle 0.7s ease;
+}
+
+@keyframes hint-wiggle {
+  0%, 100% { transform: rotate(0deg) scale(1); }
+  30% { transform: rotate(-12deg) scale(1.08); }
+  65% { transform: rotate(10deg) scale(1.04); }
 }
 
 .proto-v2 .sky-balloon {

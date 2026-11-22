@@ -38,3 +38,36 @@ test('balloons never overlap each other, the monkey, the bunch, or the HUD', asy
   })
   expect(hits).toEqual([])
 })
+
+test('bunch strings stay on the current pose paw', async ({ page }) => {
+  test.setTimeout(40_000)
+  await page.goto('/?reel=1#proto/balloon-v2')
+  await page.waitForSelector('[data-paw]')
+  await page.waitForSelector('[data-string-end]')
+  const misses = await page.evaluate(async () => {
+    const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+    const found: string[] = []
+    for (let sample = 0; sample < 140; sample++) {
+      const paw = document.querySelector('[data-paw]')?.getBoundingClientRect()
+      const ends = Array.from(document.querySelectorAll<HTMLElement>('[data-string-end]'))
+      const pose = document.querySelector('[data-proto]')?.getAttribute('data-moment') ?? ''
+      if (!paw || ends.length === 0) {
+        found.push(`${sample}:missing`)
+      } else {
+        const px = paw.left + paw.width / 2
+        const py = paw.top + paw.height / 2
+        for (const end of ends) {
+          const rect = end.getBoundingClientRect()
+          const dx = rect.left + rect.width / 2 - px
+          const dy = rect.top + rect.height / 2 - py
+          const distance = Math.hypot(dx, dy)
+          if (distance > 6) found.push(`${sample}:${pose}:${distance.toFixed(1)}`)
+        }
+      }
+      if (found.length > 6) break
+      await sleep(100)
+    }
+    return found
+  })
+  expect(misses).toEqual([])
+})

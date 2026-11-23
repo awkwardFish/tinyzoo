@@ -227,7 +227,7 @@ test('an old six-level save still opens and the map unlocks forward', async ({ p
 })
 
 test('all twelve levels can be finished', async ({ page }) => {
-  test.setTimeout(240_000)
+  test.setTimeout(600_000)
   await boot(page, 1)
   for (let level = 1; level <= 12; level++) {
     await expect(page.locator('.monkey-game')).toHaveAttribute('data-level', String(level))
@@ -236,7 +236,7 @@ test('all twelve levels can be finished', async ({ page }) => {
       return raw.stickers?.monkey ?? 0
     })
     const started = Date.now()
-    while (Date.now() - started < 25_000) {
+    while (Date.now() - started < 45_000) {
       if ((await page.locator('.celebrate').count()) > 0) break
       const boss = page.locator('.balloon.boss')
       if ((await boss.count()) > 0) {

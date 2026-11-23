@@ -5,7 +5,8 @@ export function slotLayout(goal: number, width: number, height: number, finale: 
   const cap = width > height ? 58 : 54
   const targetW = finale ? Math.max(88, Math.min(104, Math.round(Math.max(width * 0.09, 88)))) : 0
   const targetGap = finale ? 8 : 0
-  const avail = Math.max(120, width - margin * 2 - targetW - targetGap)
+  const trunkReserve = finale ? 108 : 0
+  const avail = Math.max(120, width - margin * 2 - targetW - targetGap - trunkReserve)
   const fit = (per: number, gap: number) => Math.floor((avail - gap * (per - 1)) / per)
   let rows = 1
   let gap = 6
@@ -24,7 +25,9 @@ export function slotLayout(goal: number, width: number, height: number, finale: 
   slot = Math.max(40, Math.min(cap, slot))
   const rowW = per * slot + gap * (per - 1)
   const groupW = rowW + targetW + targetGap
-  const groupLeft = Math.max(margin, Math.round((width - groupW) / 2))
+  const groupLeft = finale
+    ? margin + trunkReserve
+    : Math.max(margin, Math.round((width - groupW) / 2))
   return {
     rows,
     gap,

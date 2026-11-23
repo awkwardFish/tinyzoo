@@ -1,6 +1,7 @@
 import monkeyRaise from '../../assets/characters/monkey-raise.webp'
 import floatArt from '../../assets/proto/proto-float.webp'
 import branchArt from '../../assets/proto/proto-branch.webp'
+import trunkArt from '../../assets/proto/proto-trunk.webp'
 import { SCENE_SRC } from '../../assets/scenes.ts'
 import { iconLock } from '../../ui/icons.ts'
 import type { GameApi, RunningGame } from '../types.ts'
@@ -266,10 +267,17 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     badge.classList.toggle('flying', flying)
     badge.classList.toggle('seated', !flying)
     if (mascot) mascot.src = flying ? floatArt : monkeyRaise
-    lowPerch.style.bottom = `${18 - shown * 80}vh`
-    lowPerch.hidden = shown > 1.05
-    highPerch.style.top = `${58 + (1 - Math.min(shown, 1)) * 10}vh`
-    highPerch.style.opacity = shown < 0.55 ? '0' : '1'
+    const t = Math.min(Math.max(shown, 0), 1)
+    // The ground view leaves in the first fifth of the climb, then the camera holds
+    // on the canopy so the rest of the rise reads as height.
+    const pan = 42 * Math.min(1, t / 0.2)
+    lowPerch.style.bottom = `${32 - t * 70}vh`
+    lowPerch.style.opacity = String(Math.max(0, 1 - Math.max(0, t - 0.05) / 0.2))
+    lowPerch.hidden = t > 0.32
+    highPerch.style.top = 'auto'
+    highPerch.style.bottom = `${26 + (1 - t) * 18}vh`
+    highPerch.style.opacity = t < 0.62 ? '0' : '1'
+    root.closest<HTMLElement>('.play-screen')?.style.setProperty('--climb-pos', `${100 - pan}%`)
     const host = root.getBoundingClientRect()
     const seat = !flying && shown > 0.55 ? highPerch : lowPerch
     const branch = seat.querySelector('.branch')?.getBoundingClientRect()
@@ -277,13 +285,26 @@ export function createMonkeyGame(api: GameApi): RunningGame {
       const seatY = branch.top + branch.height * 0.38
       const riderH = badge.offsetHeight || host.height * 0.28
       badge.style.top = `${seatY - host.top - riderH * 0.7}px`
-      badge.style.left = `${branch.left - host.left + branch.width * 0.2}px`
+      badge.style.left = `${branch.left - host.left + 18}px`
       paintBunch()
       return
     }
+    const lift = Math.min(1, t / 0.22)
     badge.style.left = '8vw'
-    badge.style.top = `${Math.max(250, host.height * (0.62 - shown * 0.16))}px`
+    // Stay under the slot row. The float pose is tall, so the fist cannot sit in the HUD band.
+    badge.style.top = `${Math.max(300, host.height * (0.58 - lift * 0.08))}px`
     paintBunch()
+  }
+
+  const hudBottom = () => {
+    const rows = meter?.querySelector('.slot-row')?.getBoundingClientRect()
+    const target = meter?.querySelector('.finale-target')?.getBoundingClientRect()
+    const back = document.querySelector('.home-back')?.getBoundingClientRect()
+    const pause = document.querySelector('.open-map')?.getBoundingClientRect()
+    let bottom = Math.max(back?.bottom ?? 0, pause?.bottom ?? 0)
+    if (rows && rows.height > 8) bottom = Math.max(bottom, rows.bottom)
+    if (target && target.width > 8 && target.height > 8) bottom = Math.max(bottom, target.bottom)
+    return bottom + 10
   }
 
   const playBand = () => {
@@ -307,9 +328,11 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     const height = field.clientHeight
     const example = badge?.querySelector<HTMLElement>('.example')
     const heldBox = badge?.querySelector<HTMLElement>('.held')
-    if (example && heldBox) {
-      const band = playBand()
-      let held = Math.round(band.size * 1.05)
+    if (example && heldBox && !specFor(state.level).climb) {
+      const host = field.getBoundingClientRect()
+      const holdBox = badge?.getBoundingClientRect()
+      const holdRight = holdBox ? holdBox.right - host.left : 140
+      let held = Math.round(liveHeldSize(host.width, host.height, holdRight) * 1.05)
       if (state.target.size === 'small') held = Math.round(held * 0.62)
       if (state.target.size === 'big' || state.target.mode === 'finale') held = Math.round(held * 1.22)
       heldBox.style.width = `${held}px`
@@ -357,12 +380,29 @@ export function createMonkeyGame(api: GameApi): RunningGame {
       const origin = band.left + Math.max(0, (free - row) / 2)
       const sway = api.reducedMotion() || balloon.boss ? 0 : Math.sin(balloon.phase) * 6
       const y = balloon.y * height
-      const x = balloon.boss ? band.width / 2 : origin + balloon.lane * step + graphic / 2 + sway
+      let x = balloon.boss ? band.width / 2 : origin + balloon.lane * step + graphic / 2 + sway
+      if (specFor(state.level).climb) {
+        const reserve = band.width * 0.78
+        const room = Math.max(70, band.width - 14 - reserve)
+        const fit = room / (1 + (lanes - 1) * 1.28)
+        graphic = Math.max(48, Math.min(graphic, fit))
+        const climbStep = graphic * 1.28
+        x = reserve + balloon.lane * climbStep + graphic / 2 + sway
+      }
       flight.push({ pos, x, y, r: graphic / 2 })
       pos.dataset.homeX = String(origin + balloon.lane * step + graphic / 2)
       if (button) {
         button.style.width = `${graphic}px`
         button.style.height = `${graphic}px`
+        const hud = hudBottom()
+        const balloonTop = field.getBoundingClientRect().top + y - graphic / 2
+        const fade = Math.max(36, graphic * 0.7)
+        let fadeOpacity = 1
+        if (balloonTop <= hud) fadeOpacity = 0
+        else if (balloonTop < hud + fade) fadeOpacity = (balloonTop - hud) / fade
+        button.style.opacity = String(fadeOpacity)
+        pos.style.visibility = fadeOpacity <= 0.02 ? 'hidden' : 'visible'
+        if (fadeOpacity <= 0.02) button.style.pointerEvents = 'none'
         const face = button.querySelector<HTMLElement>('.balloon-face')
         if (face) face.style.transform = `rotate(${Math.sin(balloon.phase * 1.15) * 8}deg)`
         const match = balloon.boss || matches(balloon, state.target)
@@ -377,7 +417,7 @@ export function createMonkeyGame(api: GameApi): RunningGame {
         const top = y - graphic / 2
         const bottom = y + graphic / 2
         const onScreen = bottom > 2 && top < height - 2
-        button.style.pointerEvents = onScreen ? 'auto' : 'none'
+        button.style.pointerEvents = onScreen && fadeOpacity > 0.35 ? 'auto' : 'none'
         if (onScreen) shown.push(balloon.id)
       }
     }
@@ -653,12 +693,14 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     root.dataset.mode = 'play'
     const climb = Boolean(specFor(state.level).climb)
     root.classList.toggle('climb', climb)
+    root.closest('.play-screen')?.classList.toggle('finale-climb', climb)
     lowPerch = document.createElement('div')
     highPerch = document.createElement('div')
     lowPerch.className = 'perch low-perch'
     highPerch.className = 'perch high-perch'
-    lowPerch.innerHTML = `<div class="trunk"></div><img class="branch" alt="" src="${branchArt}" />`
-    highPerch.innerHTML = `<div class="trunk"></div><img class="branch" alt="" src="${branchArt}" />`
+    const perchHtml = `<img class="trunk-art" alt="" src="${trunkArt}" /><img class="branch" alt="" src="${branchArt}" />`
+    lowPerch.innerHTML = perchHtml
+    highPerch.innerHTML = perchHtml
     lowPerch.hidden = !climb
     highPerch.hidden = !climb
     leaf = document.createElement('div')
@@ -819,6 +861,14 @@ const COLOR_HEX: Record<BalloonColor, string> = {
 
 function outlineSvg() {
   return `<svg viewBox="0 0 100 132" aria-hidden="true"><path d="M50 6C76 6 92 30 92 54C92 84 72 102 50 110C28 102 8 84 8 54C8 30 24 6 50 6Z" fill="#fffaf2" stroke="#6a4632" stroke-width="5"/><ellipse cx="36" cy="38" rx="10" ry="14" fill="#fff" opacity=".9" transform="rotate(-18 36 38)"/><path d="M43 110h14l-7 8z" fill="#6a4632"/><path d="M50 118v10" stroke="#6a4632" stroke-width="4" stroke-linecap="round"/></svg>`
+}
+
+/** Held-balloon size from the live jar layout in 6cd0e76, so the ring stays the same without the jar. */
+function liveHeldSize(width: number, height: number, holdRight: number): number {
+  const jarWidth = Math.min(width, height) * 0.35
+  const jarLeft = width - 12 - jarWidth
+  const free = Math.max(72, jarLeft - 8 - holdRight - 8)
+  return bodySize(width, height, free)
 }
 
 function bodySize(width: number, height: number, freeW: number): number {

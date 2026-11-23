@@ -144,7 +144,7 @@ test('finale bunch, trunk, and seat', async ({ page }) => {
   await page.waitForTimeout(400)
   const start = await page.evaluate(() => {
     const branch = document.querySelector('.low-perch .branch')?.getBoundingClientRect()
-    const trunk = document.querySelector('.low-perch .trunk')?.getBoundingClientRect()
+    const trunk = document.querySelector('.low-perch .trunk-art')?.getBoundingClientRect()
     const rider = document.querySelector('.hold')?.getBoundingClientRect()
     const angles = [...document.querySelectorAll('.bunch-string')].map((node) => Number(node.getAttribute('data-angle')))
     if (!branch || !trunk || !rider) return null

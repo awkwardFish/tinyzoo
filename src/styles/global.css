@@ -1706,10 +1706,33 @@ input[type="range"]::-webkit-slider-thumb {
 .hold .example svg { width: 100%; height: 132%; position: absolute; left: 0; top: -4%; }
 .hold.remind .held,
 .hold.redirect .held { animation: hold-show 0.7s ease; }
-.hold.hmm .mascot-pose { animation: hmm-shake 0.55s ease; }
+.hold.hmm .mascot-pose,
+.hold.oops .mascot-pose { animation: hmm-shake 0.55s ease; }
 .hold.happy .held { animation: lift-balloon 0.62s ease; }
 .hold.happy .mascot-pose { animation: happy-tilt 0.62s ease; }
 .hold.bye-pose .mascot-pose { animation: bye-wave 0.7s ease; }
+.hold.cheer .mascot-pose { animation: cheer-pose 0.7s ease; }
+.hold.giggle .mascot-pose { animation: giggle-pose 0.7s ease; }
+.hold.dance .mascot-pose { animation: dance-pose 0.8s ease; }
+.hold.bonk .mascot-pose { animation: bonk-pose 0.6s ease; }
+@keyframes cheer-pose {
+  0%, 100% { transform: translateY(0) rotate(0); }
+  40% { transform: translateY(-10px) rotate(-6deg); }
+}
+@keyframes giggle-pose {
+  0%, 100% { transform: rotate(0); }
+  30% { transform: rotate(-7deg); }
+  60% { transform: rotate(6deg); }
+}
+@keyframes dance-pose {
+  0%, 100% { transform: translateX(0) rotate(0); }
+  35% { transform: translateX(-6px) rotate(-8deg); }
+  70% { transform: translateX(6px) rotate(8deg); }
+}
+@keyframes bonk-pose {
+  0%, 100% { transform: rotate(0); }
+  40% { transform: rotate(10deg) translateY(2px); }
+}
 .monkey-game.bump { animation: play-bump 0.22s ease; }
 @keyframes hold-look {
   0%, 100% { transform: rotate(0deg); }
@@ -1909,6 +1932,137 @@ input[type="range"]::-webkit-slider-thumb {
   .preview-balloon { width: 64px; height: 64px; }
   .next-preview { min-height: 96px; padding-bottom: 28px; }
 }
+.slot-meter {
+  position: absolute;
+  z-index: 8;
+  top: 0;
+  left: 0;
+  right: 0;
+  pointer-events: none;
+}
+.slot-row {
+  position: absolute;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: flex-start;
+}
+.slot {
+  flex: 0 0 auto;
+  position: relative;
+  min-width: 40px;
+  box-sizing: border-box;
+}
+.slot svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.slot.boing { animation: slot-boing 0.42s cubic-bezier(0.2, 1.45, 0.36, 1); }
+.slot.wave { animation: slot-wave 0.6s ease both; }
+@keyframes slot-boing {
+  0% { transform: scale(0.7); }
+  55% { transform: scale(1.14); }
+  100% { transform: scale(1); }
+}
+@keyframes slot-wave {
+  0%, 100% { transform: translateY(0); }
+  40% { transform: translateY(-8px) scale(1.04); }
+}
+.finale-target {
+  position: absolute;
+  z-index: 8;
+  pointer-events: none;
+}
+.finale-target svg { width: 100%; height: 100%; display: block; overflow: visible; filter: drop-shadow(0 6px 0 rgba(40, 24, 12, 0.12)); }
+.slot-flyer {
+  position: absolute;
+  z-index: 9;
+  pointer-events: none;
+}
+.slot-flyer svg { width: 100%; height: 100%; display: block; }
+.monkey-game[data-scene='night'] .balloon-face {
+  filter: drop-shadow(0 0 6px #fff6c8) drop-shadow(0 0 14px #ffd24a);
+}
+.leaf-cover {
+  position: absolute;
+  z-index: 7;
+  pointer-events: none;
+  background: #3e9a45;
+  border-radius: 0 72% 10% 72%;
+  box-shadow: inset -8px -6px 0 rgba(20, 80, 30, 0.18);
+}
+.monkey-game.climb .hold {
+  left: 6vw;
+  bottom: auto;
+  width: clamp(132px, 26vh, 240px);
+  height: auto;
+}
+.monkey-game.climb .hold .perch,
+.monkey-game.climb .hold .held,
+.monkey-game.climb .hold .leash,
+.monkey-game.climb .hold .halo { display: none; }
+.monkey-game.climb .hold .mascot-pose {
+  position: relative;
+  left: 0;
+  bottom: auto;
+  width: 100%;
+}
+.monkey-game.climb .hold.seated .buddy { clip-path: inset(0 0 9% 0); }
+.bunch {
+  position: absolute;
+  width: 0;
+  height: 0;
+  z-index: 4;
+  pointer-events: none;
+  transform-origin: 0 0;
+  animation: bunch-sway 2.6s ease-in-out infinite;
+}
+.monkey-game.climb .hold.flying .bunch { left: 70%; top: 4%; }
+.monkey-game.climb .hold.seated .bunch { left: 78%; top: 18%; }
+@keyframes bunch-sway {
+  0%, 100% { transform: rotate(-4deg); }
+  50% { transform: rotate(4deg); }
+}
+.bunch-string {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+.bunch-balloon {
+  position: absolute;
+  width: 46px;
+  height: 56px;
+  transform: translate(-50%, -100%);
+}
+.bunch-balloon svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.perch {
+  position: absolute;
+  z-index: 4;
+  display: flex;
+  align-items: flex-end;
+  pointer-events: none;
+  left: 0;
+  width: min(92vw, 640px);
+}
+.perch[hidden] { display: none; }
+.perch .trunk {
+  width: 72px;
+  height: 190px;
+  flex: none;
+  margin-bottom: -18px;
+  border-radius: 26px 26px 12px 12px;
+  background: linear-gradient(#c4843a, #6a4324);
+  box-shadow: inset -10px 0 0 rgba(60, 30, 10, 0.2);
+}
+.perch .branch {
+  height: 92px;
+  width: auto;
+  max-width: none;
+  margin-left: -42px;
+  flex: none;
+  filter: drop-shadow(0 8px 0 rgba(40, 24, 12, 0.12));
+}
+.monkey-game.climb .hold { z-index: 6; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

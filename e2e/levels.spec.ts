@@ -8,18 +8,18 @@ const SIZES = [
 ] as const
 
 const RULES: Record<number, { rule: string; scene: string }> = {
-  1: { rule: 'any', scene: 'jungle' },
-  2: { rule: 'color', scene: 'jungle' },
-  3: { rule: 'shape', scene: 'jungle' },
-  4: { rule: 'both', scene: 'beach' },
-  5: { rule: 'size', scene: 'beach' },
-  6: { rule: 'gift', scene: 'beach' },
-  7: { rule: 'count', scene: 'night' },
-  8: { rule: 'gold', scene: 'night' },
+  1: { rule: 'color', scene: 'beach' },
+  2: { rule: 'color', scene: 'beach' },
+  3: { rule: 'color', scene: 'beach' },
+  4: { rule: 'shape', scene: 'jungle' },
+  5: { rule: 'shape', scene: 'jungle' },
+  6: { rule: 'shape', scene: 'jungle' },
+  7: { rule: 'color', scene: 'night' },
+  8: { rule: 'color', scene: 'night' },
   9: { rule: 'color', scene: 'night' },
-  10: { rule: 'size', scene: 'snow' },
-  11: { rule: 'both', scene: 'snow' },
-  12: { rule: 'finale', scene: 'candy' },
+  10: { rule: 'color', scene: 'snow' },
+  11: { rule: 'shape', scene: 'snow' },
+  12: { rule: 'color', scene: 'jungle' },
 }
 
 async function boot(page: Page, level: number, width = 390, height = 844) {
@@ -87,12 +87,8 @@ test('each level enforces its rule and the sky stays clear', async ({ page }) =>
     await expect(hold).toHaveAttribute('data-rule', RULES[level]!.rule)
     await expect(page.locator('.monkey-game')).toHaveAttribute('data-scene', RULES[level]!.scene)
     await expect(page.locator('.play-screen')).toHaveAttribute('data-scene', RULES[level]!.scene)
-    if (level === 7) await expect(hold).toHaveAttribute('data-pips', '3')
-    if (level === 6 || level === 12) await expect(hold).toHaveAttribute('data-gift', 'yes')
-    if (level === 8 || level === 12) await expect(hold).toHaveAttribute('data-gold', 'yes')
-    if (level === 5 || level === 10) await expect(hold).toHaveAttribute('data-size', /small|big/)
-    if (level === 10) await expect(hold).toHaveAttribute('data-size', 'small')
-    if (level === 9) await expect(page.locator('.sky-cloud')).toBeVisible()
+    if (level === 12) await expect(page.locator('.finale-target')).toBeVisible()
+    if (level === 5) await expect(page.locator('.leaf-cover')).toBeVisible()
 
     const spoken = await page.evaluate(() => {
       const rule = document.querySelector('.hold')?.getAttribute('data-rule') ?? ''
@@ -113,7 +109,7 @@ test('each level enforces its rule and the sky stays clear', async ({ page }) =>
     await boot(page, 1, size.width, size.height)
     await page.waitForTimeout(400)
     const tight = await page.evaluate(() => {
-      const boxes = ['.jar', '.hold', '.home-back', '.open-map'].map((sel) => ({
+      const boxes = ['.slot', '.hold', '.home-back', '.open-map'].map((sel) => ({
         sel,
         box: document.querySelector(sel)?.getBoundingClientRect() ?? null,
       }))
@@ -135,20 +131,14 @@ test('each level enforces its rule and the sky stays clear', async ({ page }) =>
           if (item.box && hit(box, item.box)) problems.push(`balloon x ${item.sel}`)
         }
       }
-      const jar = document.querySelector('.jar')!.getBoundingClientRect()
-      const short = Math.min(window.innerWidth, window.innerHeight)
-      const nodes = [...document.querySelectorAll<HTMLElement>('.level-node')]
+      const slots = [...document.querySelectorAll<HTMLElement>('.slot')].map((node) => parseFloat(getComputedStyle(node).width))
       return {
         problems,
-        jar: jar.width / short,
-        shape: jar.width / jar.height,
+        slot: Math.min(...slots),
       }
     })
     expect(tight.problems, size.name).toEqual([])
-    expect(tight.jar).toBeGreaterThan(0.33)
-    expect(tight.jar).toBeLessThan(0.4)
-    expect(tight.shape).toBeGreaterThan(0.95)
-    expect(tight.shape).toBeLessThan(1.2)
+    expect(tight.slot, size.name).toBeGreaterThanOrEqual(40)
 
     await page.locator('button[aria-label="Levels"]').tap({ force: true }).catch(async () => {
       await page.locator('button[aria-label="Levels"]').click({ force: true })

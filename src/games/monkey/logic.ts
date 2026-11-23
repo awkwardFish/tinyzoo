@@ -2,7 +2,7 @@ export const LEVEL_COUNT = 12
 export const MAX_STRIKES = 3
 export const BOSS_TAPS = 5
 
-export const COLORS = ['red', 'blue', 'yellow', 'green', 'orange', 'purple'] as const
+export const COLORS = ['red', 'blue', 'yellow', 'green', 'orange', 'purple', 'pink'] as const
 export type BalloonColor = (typeof COLORS)[number]
 
 /** Shape targets. Round balloons stay on color levels, where shape is not the rule. */
@@ -35,6 +35,12 @@ export interface Target {
   scene?: SceneId
   /** Extra spoken sentence, still with no words on screen. */
   whisper?: string
+  /** A near miss colour, used as the decoy on the beach look-alike level. */
+  near?: BalloonColor | null
+  /** Applied once the snow level reaches its swap pop. */
+  pendingColor?: BalloonColor | null
+  pendingShape?: BalloonShape | null
+  swapped?: boolean
 }
 
 /** Shared balloon color on shape-only levels, so color is not a clue. */
@@ -52,6 +58,14 @@ export interface LevelSpec {
   obstacle?: boolean
   /** Taps to finish the finale balloon. The goodbye level is one pop. */
   bossTaps?: number
+  /** Balloons on this level pass behind a leaf. */
+  leaf?: boolean
+  /** Balloons glow. */
+  glow?: boolean
+  /** The flying climb. */
+  climb?: boolean
+  /** Correct pops before the held balloon changes. */
+  swapAt?: number
 }
 
 /**
@@ -59,18 +73,18 @@ export interface LevelSpec {
  * cross any viewport. The doc's crossing times are 8, 6, 5, 7, and 4.5 seconds.
  */
 export const LEVELS: readonly LevelSpec[] = [
-  { level: 1, strikes: false, drift: false, boss: false, speed: 1 / 8, spawn: 2.1, cap: 3 },
-  { level: 2, strikes: true, drift: false, boss: false, speed: 1 / 8, spawn: 2, cap: 3 },
-  { level: 3, strikes: true, drift: false, boss: false, speed: 1 / 6, spawn: 1.45, cap: 4 },
-  { level: 4, strikes: true, drift: false, boss: false, speed: 1 / 6, spawn: 1.35, cap: 4 },
-  { level: 5, strikes: true, drift: false, boss: false, speed: 1 / 6, spawn: 1.35, cap: 4 },
-  { level: 6, strikes: true, drift: false, boss: false, speed: 1 / 5, spawn: 1.2, cap: 4 },
-  { level: 7, strikes: false, drift: false, boss: false, speed: 1 / 7, spawn: 1.8, cap: 3 },
-  { level: 8, strikes: true, drift: false, boss: false, speed: 1 / 5, spawn: 1.2, cap: 4 },
-  { level: 9, strikes: true, drift: false, boss: false, speed: 1 / 5, spawn: 1.2, cap: 4, obstacle: true },
-  { level: 10, strikes: true, drift: false, boss: false, speed: 1 / 4.5, spawn: 1.05, cap: 4 },
-  { level: 11, strikes: true, drift: false, boss: false, speed: 1 / 4.5, spawn: 0.95, cap: 5 },
-  { level: 12, strikes: true, drift: false, boss: true, bossTaps: 1, speed: 1 / 8, spawn: 1.6, cap: 3 },
+  { level: 1, strikes: false, drift: false, boss: false, speed: 1 / 14, spawn: 2.2, cap: 2 },
+  { level: 2, strikes: false, drift: false, boss: false, speed: 1 / 13, spawn: 2, cap: 2 },
+  { level: 3, strikes: false, drift: false, boss: false, speed: 1 / 12, spawn: 1.9, cap: 2 },
+  { level: 4, strikes: false, drift: false, boss: false, speed: 1 / 13, spawn: 2, cap: 2 },
+  { level: 5, strikes: false, drift: false, boss: false, speed: 1 / 12, spawn: 1.8, cap: 2, leaf: true },
+  { level: 6, strikes: false, drift: false, boss: false, speed: 1 / 11, spawn: 1.6, cap: 3, leaf: true },
+  { level: 7, strikes: false, drift: false, boss: false, speed: 1 / 13, spawn: 2, cap: 2, glow: true },
+  { level: 8, strikes: false, drift: false, boss: false, speed: 1 / 12, spawn: 1.8, cap: 2, glow: true },
+  { level: 9, strikes: false, drift: false, boss: false, speed: 1 / 11, spawn: 1.6, cap: 3, glow: true },
+  { level: 10, strikes: false, drift: false, boss: false, speed: 1 / 12, spawn: 1.8, cap: 2, swapAt: 5 },
+  { level: 11, strikes: false, drift: false, boss: false, speed: 1 / 11, spawn: 1.6, cap: 3, swapAt: 5 },
+  { level: 12, strikes: false, drift: false, boss: false, speed: 1 / 14, spawn: 2.1, cap: 2, climb: true },
 ]
 
 /** How long a missed balloon stops rising so the shake can be seen. */
@@ -157,8 +171,6 @@ export type PopResult =
   | { type: 'wrong'; strikes: number; retry: boolean; gentle: boolean }
   | { type: 'boss'; taps: number; done: boolean }
 
-const TREATS: Treat[] = ['confetti', 'bird', 'banana']
-
 export function specFor(level: number): LevelSpec {
   return LEVELS[level - 1] ?? LEVELS[0]!
 }
@@ -172,11 +184,11 @@ export function shapeWord(shape: BalloonShape, plural = false): string {
 }
 
 export function sceneFor(level: number): SceneId {
-  if (level <= 3) return 'jungle'
-  if (level <= 6) return 'beach'
+  if (level <= 3) return 'beach'
+  if (level <= 6) return 'jungle'
   if (level <= 9) return 'night'
   if (level <= 11) return 'snow'
-  return 'candy'
+  return 'jungle'
 }
 
 export function themeLine(target: Target): string {
@@ -234,9 +246,7 @@ function pick<T>(items: readonly T[], rng: () => number): T {
   return items[index]!
 }
 
-export function makeTarget(level: number, rng: () => number): Target {
-  const color = pick(COLORS, rng)
-  const shape = pick(SHAPES, rng)
+export function makeTarget(level: number, _rng: () => number): Target {
   const scene = sceneFor(level)
   const blank = {
     color: null,
@@ -247,24 +257,23 @@ export function makeTarget(level: number, rng: () => number): Target {
     gift: false,
     goldRule: 'off' as GoldRule,
     scene,
+    near: null,
+    pendingColor: null,
+    pendingShape: null,
+    swapped: false,
   }
-  if (level <= 1) return { ...blank, mode: 'any', goal: 5 }
-  if (level === 2) return { ...blank, mode: 'color', color, goal: 5 }
-  if (level === 3) return { ...blank, mode: 'shape', shape, uniform: SHAPE_INK, goal: 5 }
-  if (level === 4) return { ...blank, mode: 'both', color, shape, goal: 5 }
-  if (level === 5) {
-    const size = rng() < 0.5 ? 'small' : 'big'
-    return { ...blank, mode: 'size', size, color, uniform: color, goal: 4 }
-  }
-  if (level === 6) return { ...blank, mode: 'gift', gift: true, goal: 4 }
-  if (level === 7) return { ...blank, mode: 'count', count: true, goal: 3 }
-  if (level === 8) return { ...blank, mode: 'gold', color, goldRule: 'bonus', goal: 4 }
-  if (level === 9) {
-    return { ...blank, mode: 'color', color, goal: 4, whisper: 'The cloud just floats by!' }
-  }
-  if (level === 10) return { ...blank, mode: 'size', size: 'small', color, uniform: color, goal: 4 }
-  if (level === 11) return { ...blank, mode: 'both', color, shape, goal: 4 }
-  return { ...blank, mode: 'finale', color, shape: 'circle', size: 'big', gift: true, goldRule: 'required', goal: 3 }
+  if (level <= 1) return { ...blank, mode: 'color', color: 'red', goal: 6 }
+  if (level === 2) return { ...blank, mode: 'color', color: 'blue', goal: 8 }
+  if (level === 3) return { ...blank, mode: 'color', color: 'red', near: 'pink', goal: 8 }
+  if (level === 4) return { ...blank, mode: 'shape', shape: 'star', uniform: SHAPE_INK, goal: 8 }
+  if (level === 5) return { ...blank, mode: 'shape', shape: 'heart', uniform: SHAPE_INK, goal: 9 }
+  if (level === 6) return { ...blank, mode: 'shape', shape: 'moon', uniform: SHAPE_INK, goal: 9 }
+  if (level === 7) return { ...blank, mode: 'color', color: 'yellow', goal: 8 }
+  if (level === 8) return { ...blank, mode: 'color', color: 'green', goal: 9 }
+  if (level === 9) return { ...blank, mode: 'color', color: 'blue', goal: 10 }
+  if (level === 10) return { ...blank, mode: 'color', color: 'red', pendingColor: 'blue', goal: 10 }
+  if (level === 11) return { ...blank, mode: 'shape', shape: 'star', uniform: SHAPE_INK, pendingShape: 'heart', goal: 10 }
+  return { ...blank, mode: 'color', color: 'red', goal: 8 }
 }
 
 export function createRound(level: number, rng: () => number, keep?: Target): RoundState {
@@ -283,7 +292,7 @@ export function createRound(level: number, rng: () => number, keep?: Target): Ro
     boss: false,
     time: 0,
     sinceMatch: 0,
-    laneCount: 3,
+    laneCount: specFor(safe).cap,
     unseen: 0,
     farewells: 0,
   }
@@ -304,8 +313,9 @@ function pairFor(
     if (target.mode === 'finale') return { color: target.color ?? 'yellow', shape: 'circle' }
     return { color: target.color ?? 'red', shape: target.shape ?? 'heart' }
   }
+  if (target.near && salt % 2 === 0) return { color: target.near, shape: 'circle' }
   if (target.mode === 'color' || target.mode === 'gold' || target.mode === 'finale') {
-    const colors = COLORS.filter((item) => item !== target.color)
+    const colors = COLORS.filter((item) => item !== target.color && item !== target.near)
     return { color: colors[Math.abs(salt) % colors.length] ?? 'blue', shape: 'circle' }
   }
   if (target.mode === 'shape') {
@@ -324,7 +334,7 @@ function pairFor(
 function dress(
   target: Target,
   wantMatch: boolean,
-  rng: () => number,
+  _rng: () => number,
 ): { sizeTag: BalloonSize; gift: boolean; treat: Treat; scale: number } {
   if (target.mode === 'size') {
     const sizeTag: BalloonSize = wantMatch ? (target.size ?? 'small') : target.size === 'big' ? 'small' : 'big'
@@ -335,12 +345,7 @@ function dress(
     if (!wantMatch) return { sizeTag: 'normal', gift: false, treat: 'none', scale: 1 }
     return { sizeTag: 'big', gift: true, treat: 'gold', scale: 1.55 }
   }
-  const roll = rng()
-  let treat: Treat = 'none'
-  if (target.goldRule === 'bonus') treat = roll < 0.45 ? 'gold' : 'none'
-  else if (roll < 0.07) treat = 'gold'
-  else if (roll < 0.2) treat = pick(TREATS, rng)
-  return { sizeTag: 'normal', gift: false, treat, scale: 0.94 + rng() * 0.1 }
+  return { sizeTag: 'normal', gift: false, treat: 'none', scale: 1 }
 }
 
 function laneBlocked(balloons: readonly Balloon[], lane: number): boolean {
@@ -380,10 +385,10 @@ function makeBalloon(state: RoundState, id: number, rng: () => number, spec: Lev
     treat: worn.treat,
     boss: false,
     taps: 0,
-    x: center + (rng() - 0.5) * 0.012,
-    y: 1.12,
-    vx: spec.drift ? (rng() - 0.5) * 0.04 : 0,
-    speed: spec.speed * (guide ? 0.68 : 1) * (0.88 + rng() * 0.24),
+    x: center,
+    y: 1.16,
+    vx: 0,
+    speed: spec.speed,
     sway: 0.035,
     phase: rng() * Math.PI * 2,
     scale: worn.scale,
@@ -425,15 +430,14 @@ function makeBoss(state: RoundState): Balloon {
 
 function move(balloon: Balloon, dt: number): Balloon {
   const hold = Math.max(0, (balloon.hold || 0) - dt)
+  const home = balloon.home ?? balloon.x
   if (balloon.anchor) {
-    const phase = balloon.phase + dt
-    const home = balloon.home ?? 0.5
     return {
       ...balloon,
       hold: 0,
-      phase,
-      x: home + Math.sin(phase * 0.6) * 0.02,
-      y: balloon.y - 0.055 * dt,
+      phase: balloon.phase + dt,
+      x: home,
+      y: balloon.y - balloon.speed * dt,
     }
   }
   if (balloon.boss) {
@@ -446,14 +450,11 @@ function move(balloon: Balloon, dt: number): Balloon {
       y: 0.46 + Math.sin(phase * 1.3) * 0.03,
     }
   }
-  if (hold > 0) return { ...balloon, hold }
-  const center = balloon.home ?? balloon.x
-  let x = balloon.x + balloon.vx * dt
-  x = Math.min(center + 0.012, Math.max(center - 0.012, x))
+  if (hold > 0) return { ...balloon, hold, x: home }
   return {
     ...balloon,
     hold: 0,
-    x,
+    x: home,
     y: balloon.y - balloon.speed * dt,
     phase: balloon.phase + dt,
   }
@@ -466,16 +467,16 @@ function move(balloon: Balloon, dt: number): Balloon {
 export function seedFlight(state: RoundState): RoundState {
   if (state.balloons.length > 0 || state.won || state.boss) return state
   const spec = specFor(state.level)
-  const centers = laneCenters(3)
-  const heights = [0.34, 0.56, 0.78]
-  const lanes = [1, 0, 2]
+  const centers = laneCenters(spec.cap)
+  const heights = [0.46, 0.72, 0.9]
   const balloons: Balloon[] = []
   let nextId = state.nextId
-  for (let i = 0; i < 3; i++) {
-    const wantMatch = state.target.mode === 'any' || state.target.mode === 'count' || i !== 1
+  const count = Math.min(spec.cap, 3)
+  for (let i = 0; i < count; i++) {
+    const wantMatch = i === 0
     const pair = pairFor(state.target, wantMatch, () => 0.3 + i * 0.22, nextId)
     const worn = dress(state.target, wantMatch, () => 0.2 + i * 0.1)
-    const lane = lanes[i] ?? 1
+    const lane = i
     const home = centers[lane] ?? 0.5
     balloons.push({
       id: nextId,
@@ -489,7 +490,7 @@ export function seedFlight(state: RoundState): RoundState {
       x: home,
       y: heights[i] ?? 0.5,
       vx: 0,
-      speed: spec.speed * (i === 2 ? 0.75 : 0.92),
+      speed: spec.speed,
       sway: 0.035,
       phase: i * 1.8,
       scale: worn.scale,
@@ -502,7 +503,7 @@ export function seedFlight(state: RoundState): RoundState {
     })
     nextId += 1
   }
-  return { ...state, balloons, nextId, sinceMatch: 0, spawnIn: 1.5, laneCount: 3 }
+  return { ...state, balloons, nextId, sinceMatch: 0, spawnIn: 1.6, laneCount: spec.cap }
 }
 
 /**
@@ -633,7 +634,19 @@ export function popBalloon(state: RoundState, id: number): { state: RoundState; 
   const boss = goalMet && specFor(state.level).boss
   const done = goalMet && !boss
   const balloons = boss ? [] : state.balloons.filter((item) => item.id !== id)
-  const next = { ...state, balloons, popped, combo, won: done, boss }
+  let target = state.target
+  const swapAt = specFor(state.level).swapAt
+  if (swapAt && popped === swapAt && (target.pendingColor || target.pendingShape)) {
+    target = {
+      ...target,
+      color: target.pendingColor ?? target.color,
+      shape: target.pendingShape ?? target.shape,
+      pendingColor: null,
+      pendingShape: null,
+      swapped: true,
+    }
+  }
+  const next = { ...state, balloons, popped, combo, won: done, boss, target }
   return { state: next, result: { type: 'correct', treat: balloon.treat, combo, done } }
 }
 

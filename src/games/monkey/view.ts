@@ -1,6 +1,8 @@
 import monkeyRaise from '../../assets/characters/monkey-raise.webp'
+import floatArt from '../../assets/proto/proto-float.webp'
+import branchArt from '../../assets/proto/proto-branch.webp'
 import { SCENE_SRC } from '../../assets/scenes.ts'
-import { iconBird, iconLock } from '../../ui/icons.ts'
+import { iconLock } from '../../ui/icons.ts'
 import type { GameApi, RunningGame } from '../types.ts'
 import {
   COLORS,
@@ -11,11 +13,11 @@ import {
   ensureAnchor,
   ensureDecoy,
   makeTarget,
-  laneCountFor,
   matches,
   popBalloon,
   promptLine,
   sceneFor,
+  shapeWord,
   specFor,
   starsFor,
   tick,
@@ -27,114 +29,7 @@ import {
   type Target,
 } from './logic.ts'
 import type { MonkeyProgress } from './progress.ts'
-
-interface FlightSpot {
-  pos: HTMLElement
-  x: number
-  y: number
-  r: number
-}
-
-/** Keep rising balloons out of the monkey, the jar, and each other. Sway is already in x. */
-function spreadFlight(
-  items: FlightSpot[],
-  width: number,
-  blocks: { left: number; right: number; top: number; bottom: number }[],
-) {
-  const gap = 14
-  const clearOf = (item: FlightSpot, block: { left: number; right: number; top: number; bottom: number }) => {
-    if (item.y + item.r < block.top + 2 || item.y - item.r > block.bottom - 2) return item.x
-    if (item.x + item.r < block.left + 2 || item.x - item.r > block.right - 2) return item.x
-    const minX = item.r + 6
-    const maxX = width - item.r - 6
-    const rightSlot = block.right + item.r + 12
-    const leftSlot = block.left - item.r - 12
-    const rightOk = rightSlot <= maxX
-    const leftOk = leftSlot >= minX
-    if (rightOk && leftOk) return Math.abs(rightSlot - item.x) <= Math.abs(item.x - leftSlot) ? rightSlot : leftSlot
-    if (rightOk) return rightSlot
-    if (leftOk) return leftSlot
-    return Math.min(maxX, Math.max(minX, item.x))
-  }
-  for (let pass = 0; pass < 5; pass++) {
-    for (const item of items) {
-      item.x = Math.min(width - item.r - 6, Math.max(item.r + 6, item.x))
-      for (const block of blocks) item.x = clearOf(item, block)
-      item.x = Math.min(width - item.r - 6, Math.max(item.r + 6, item.x))
-    }
-    for (let i = 0; i < items.length; i++) {
-      for (let j = i + 1; j < items.length; j++) {
-        const a = items[i]
-        const b = items[j]
-        if (!a || !b) continue
-        const dx = b.x - a.x
-        const dy = b.y - a.y
-        const min = a.r + b.r + gap
-        const dist = Math.hypot(dx, dy) || 0.001
-        if (dist >= min) continue
-        const push = (min - dist) / 2
-        const ux = Math.abs(dx) < 0.5 ? (i % 2 === 0 ? -1 : 1) : dx / dist
-        a.x -= ux * push
-        b.x += ux * push
-      }
-    }
-  }
-  for (const item of items) {
-    item.x = Math.min(width - item.r - 6, Math.max(item.r + 6, item.x))
-    for (const block of blocks) item.x = clearOf(item, block)
-    item.x = Math.min(width - item.r - 6, Math.max(item.r + 6, item.x))
-  }
-}
-
-/** Last word on x: a balloon beside the monkey, ring, or jar steps into an open gap. */
-function parkClear(
-  items: FlightSpot[],
-  blocks: { left: number; right: number; top: number; bottom: number }[],
-  width: number,
-) {
-  for (const item of items) {
-    const forbidden: [number, number][] = []
-    for (const block of blocks) {
-      if (item.y + item.r < block.top || item.y - item.r > block.bottom) continue
-      forbidden.push([block.left - item.r - 2, block.right + item.r + 2])
-    }
-    if (forbidden.length === 0) continue
-    forbidden.sort((a, b) => a[0] - b[0])
-    const start = item.r + 6
-    const end = width - item.r - 6
-    const gaps: [number, number][] = []
-    let cursor = start
-    for (const [from, to] of forbidden) {
-      if (from > cursor) gaps.push([cursor, Math.min(from, end)])
-      cursor = Math.max(cursor, to)
-    }
-    if (cursor < end) gaps.push([cursor, end])
-    const open = gaps.filter(([from, to]) => to - from > 2)
-    if (open.length === 0) {
-      const leftEdge = Math.max(
-        ...blocks.filter((block) => item.y + item.r > block.top && item.y - item.r < block.bottom && block.right < width * 0.62).map((block) => block.right),
-        start,
-      )
-      const rightEdge = Math.min(
-        ...blocks.filter((block) => item.y + item.r > block.top && item.y - item.r < block.bottom && block.left > width * 0.38).map((block) => block.left),
-        end,
-      )
-      if (rightEdge > leftEdge) item.x = Math.min(end, Math.max(start, (leftEdge + rightEdge) / 2))
-      continue
-    }
-    let best = open[0]!
-    let bestDist = Infinity
-    for (const gap of open) {
-      const clamped = Math.min(gap[1], Math.max(gap[0], item.x))
-      const dist = Math.abs(clamped - item.x)
-      if (dist < bestDist) {
-        bestDist = dist
-        best = gap
-      }
-    }
-    item.x = Math.min(best[1], Math.max(best[0], item.x))
-  }
-}
+import { bunchAngles, slotLayout } from './slots.ts'
 
 function buzz(pattern: number | number[]) {
   const vibrate = navigator.vibrate?.bind(navigator)
@@ -178,14 +73,20 @@ export function createMonkeyGame(api: GameApi): RunningGame {
   let lastCorrect = 0
   let lastSpoken = 0
   let shownFilled = 0
+  let rise = 0
+  let riseV = 0
+  let riseTarget = 0
+  let bunchCount = 2
+  let pendingWin = false
+  let slotsReady = false
+  let finaleReady = false
+  let saidSwap = false
+  let cheerStep = 0
+  let lowPerch: HTMLElement | null = null
+  let highPerch: HTMLElement | null = null
+  let leaf: HTMLElement | null = null
   const recentTap = new Map<number, number>()
-
-  const trackFx = (node: HTMLElement, ms: number) => {
-    node.dataset.born = String(performance.now())
-    const done = () => node.remove()
-    node.addEventListener('animationend', done)
-    window.setTimeout(done, ms)
-  }
+  const cheers = ['happy', 'cheer', 'giggle', 'dance', 'bonk'] as const
 
   const sweepFx = () => {
     root?.querySelectorAll<HTMLElement>('.plus-one, .pop-check, .banana-fall, .toss-banana, .fly-bird').forEach((node) => {
@@ -193,43 +94,196 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     })
   }
 
-  const pose = (name: 'hmm' | 'happy' | 'bye-pose') => {
+  const pose = (name: 'hmm' | 'happy' | 'bye-pose' | 'cheer' | 'giggle' | 'dance' | 'bonk' | 'oops') => {
     if (!badge) return
-    badge.classList.remove('hmm', 'happy', 'bye-pose', 'redirect')
+    const names = ['hmm', 'happy', 'bye-pose', 'cheer', 'giggle', 'dance', 'bonk', 'oops', 'redirect']
+    badge.classList.remove(...names)
     void badge.offsetWidth
     badge.classList.add(name)
+    const oops = name === 'hmm' || name === 'oops'
     window.setTimeout(() => {
       badge?.classList.remove(name)
-      if (name === 'hmm') badge?.classList.add('redirect')
-    }, name === 'hmm' ? 520 : 700)
-    if (name === 'hmm') {
-      window.setTimeout(() => badge?.classList.remove('redirect'), 1200)
+      if (oops) badge?.classList.add('redirect')
+    }, oops ? 520 : 700)
+    if (oops) window.setTimeout(() => badge?.classList.remove('redirect'), 1200)
+  }
+
+  const layoutMeter = () => {
+    if (!meter || !root) return
+    const box = root.getBoundingClientRect()
+    const finale = Boolean(specFor(state.level).climb)
+    const plan = slotLayout(state.target.goal, box.width || window.innerWidth, box.height || window.innerHeight, finale)
+    meter.dataset.slot = String(plan.slot)
+    meter.dataset.rows = String(plan.rows)
+    const row = meter.querySelector<HTMLElement>('.slot-row')
+    const target = meter.querySelector<HTMLElement>('.finale-target')
+    if (row) {
+      row.style.top = `${plan.top}px`
+      row.style.left = `${plan.rowLeft}px`
+      row.style.width = `${plan.per * plan.slot + plan.gap * Math.max(0, plan.per - 1)}px`
+      row.style.gap = `${plan.gap}px`
     }
+    for (const slot of Array.from(meter.querySelectorAll<HTMLElement>('.slot'))) {
+      slot.style.width = `${plan.slot}px`
+      slot.style.height = `${Math.round(plan.slot * 1.22)}px`
+    }
+    if (target) {
+      target.hidden = !finale
+      target.style.top = `${plan.top}px`
+      target.style.left = `${plan.groupLeft}px`
+      target.style.width = `${plan.targetW}px`
+      target.style.height = `${Math.round(plan.targetW * 1.22)}px`
+    }
+  }
+
+  const paintBunch = () => {
+    const poseEl = badge?.querySelector('.mascot-pose')
+    if (!poseEl || !specFor(state.level).climb) return
+    let bunch = poseEl.querySelector<HTMLElement>('.bunch')
+    if (!bunch) {
+      bunch = document.createElement('div')
+      bunch.className = 'bunch'
+      poseEl.append(bunch)
+    }
+    const color = state.target.color ?? 'red'
+    const shape = state.target.mode === 'shape' ? state.target.shape ?? 'star' : 'circle'
+    const flying = Boolean(badge?.classList.contains('flying'))
+    const key = `${bunchCount}:${color}:${shape}:${flying ? 'up' : 'sit'}`
+    if (bunch.dataset.key === key) return
+    bunch.dataset.key = key
+    bunch.dataset.count = String(bunchCount)
+    const angles = bunchAngles(bunchCount)
+    bunch.replaceChildren()
+    angles.forEach((deg, index) => {
+      const rad = (deg * Math.PI) / 180
+      const len = (flying ? 68 : Math.max(54, 108 - bunchCount * 4)) + (index % 2) * 6
+      const x = Math.sin(rad) * len
+      const y = -Math.cos(rad) * len
+      const string = document.createElement('div')
+      string.className = 'bunch-string'
+      string.dataset.angle = String(deg)
+      string.style.cssText = `position:absolute;left:0;top:0;width:3px;height:${len}px;background:#7a4a28;border-radius:2px;transform-origin:50% 100%;transform:translate(-50%, -100%) rotate(${deg}deg)`
+      const balloon = document.createElement('div')
+      balloon.className = 'bunch-balloon'
+      balloon.dataset.angle = String(deg)
+      balloon.style.left = `${x}px`
+      balloon.style.top = `${y}px`
+      balloon.style.color = COLOR_HEX[color]
+      balloon.innerHTML = balloonSvg(shape, { clip: `bunch${roundToken}${index}` })
+      bunch?.append(string, balloon)
+    })
   }
 
   const paintChrome = () => {
     if (!meter || !badge) return
-    meter.dataset.filled = String(caught.length)
-    meter.dataset.goal = String(state.target.goal)
-    meter.style.setProperty('--goal', String(Math.max(1, state.target.goal)))
-    const stack = meter.querySelector<HTMLElement>('.jar-glass')
-    if (stack) pileCandies(stack, caught, state.target.goal, caught.length > shownFilled)
-    shownFilled = caught.length
+    const goal = state.target.goal
+    const finale = Boolean(specFor(state.level).climb)
+    if (meter.dataset.goal !== String(goal) || meter.querySelectorAll('.slot').length !== goal) {
+      meter.dataset.goal = String(goal)
+      const target = finale
+        ? `<div class="finale-target" style="color:${COLOR_HEX[state.target.color ?? 'red']}">${balloonSvg('circle', { clip: `finale${roundToken}` })}</div>`
+        : ''
+      const slots = Array.from({ length: goal }, () => `<div class="slot">${outlineSvg()}</div>`).join('')
+      meter.innerHTML = `${target}<div class="slot-row">${slots}</div>`
+      shownFilled = 0
+    }
+    meter.dataset.filled = String(shownFilled)
+    if (state.target.swapped && !saidSwap) {
+      saidSwap = true
+      const word = state.target.mode === 'shape' ? shapeWord(state.target.shape ?? 'star') : (state.target.color ?? 'blue')
+      api.say(`Now ${word}!`)
+      pose('cheer')
+    }
     badge.hidden = false
     paintHold(badge, state.target)
+    layoutMeter()
+    if (finale) paintBunch()
+  }
+
+  const maybeFinish = () => {
+    if (!pendingWin || celebrating) return
+    if (specFor(state.level).climb && !finaleReady) return
+    if (!slotsReady) return
+    win()
+  }
+
+  const flyToSlot = (color: BalloonColor, shape: BalloonShape, cx: number, cy: number) => {
+    if (!meter || !root) return
+    const index = shownFilled + root.querySelectorAll('.slot-flyer').length
+    const slot = meter.querySelectorAll<HTMLElement>('.slot')[index]
+    if (!slot) return
+    const flyer = document.createElement('div')
+    flyer.className = 'slot-flyer'
+    flyer.style.color = COLOR_HEX[color]
+    const startW = 52
+    flyer.style.width = `${startW}px`
+    flyer.style.height = `${Math.round(startW * 1.2)}px`
+    flyer.innerHTML = balloonSvg(shape, { clip: `fly${roundToken}${index}` })
+    const host = root.getBoundingClientRect()
+    flyer.style.left = `${cx - host.left - startW / 2}px`
+    flyer.style.top = `${cy - host.top - 10}px`
+    root.append(flyer)
+    const from = flyer.getBoundingClientRect()
+    const box = slot.getBoundingClientRect()
+    const dx = box.left + box.width / 2 - (from.left + from.width / 2)
+    const dy = box.top + box.height / 2 - (from.top + from.height / 2)
+    const scale = Math.max(0.45, box.width / startW)
+    flyer.animate(
+      [
+        { transform: 'translate(0px, 0px) scale(1)' },
+        { transform: `translate(${dx * 0.55}px, ${dy * 0.45 - 28}px) scale(${0.7 + scale * 0.3})`, offset: 0.55 },
+        { transform: `translate(${dx}px, ${dy}px) scale(${scale})` },
+      ],
+      { duration: 720, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'forwards' },
+    ).onfinish = () => {
+      flyer.remove()
+      slot.classList.add('filled', 'boing')
+      slot.style.color = COLOR_HEX[color]
+      slot.innerHTML = balloonSvg(shape, { clip: `slot${roundToken}${index}` })
+      shownFilled = Math.max(shownFilled, index + 1)
+      if (meter) meter.dataset.filled = String(shownFilled)
+      api.play('pop', 1.35)
+      if (shownFilled >= state.target.goal) {
+        Array.from(meter!.querySelectorAll<HTMLElement>('.slot')).forEach((node, i) => {
+          node.style.animationDelay = `${i * 70}ms`
+          node.classList.add('wave')
+        })
+        api.particles.confetti(api.reducedMotion(), false)
+        api.play('win')
+        slotsReady = true
+        window.setTimeout(() => maybeFinish(), 2400)
+      }
+    }
   }
 
   const bye = () => pose('bye-pose')
 
-  const launchBird = (x: number, y: number) => {
-    if (!field) return
-    const bird = document.createElement('span')
-    bird.className = 'fly-bird'
-    bird.innerHTML = iconBird
-    bird.style.left = `${x - field.getBoundingClientRect().left}px`
-    bird.style.top = `${y - field.getBoundingClientRect().top}px`
-    field.append(bird)
-    window.setTimeout(() => bird.remove(), 1200)
+  const placeClimb = () => {
+    if (!badge || !lowPerch || !highPerch || !root) return
+    const goal = Math.max(1, state.target.goal)
+    const shown = rise / goal
+    const flying = riseTarget > 0.12 && !(pendingWin && Math.abs(rise - goal) < 0.12)
+    badge.classList.toggle('flying', flying)
+    badge.classList.toggle('seated', !flying)
+    if (mascot) mascot.src = flying ? floatArt : monkeyRaise
+    lowPerch.style.bottom = `${18 - shown * 80}vh`
+    lowPerch.hidden = shown > 1.05
+    highPerch.style.top = `${58 + (1 - Math.min(shown, 1)) * 10}vh`
+    highPerch.style.opacity = shown < 0.55 ? '0' : '1'
+    const host = root.getBoundingClientRect()
+    const seat = !flying && shown > 0.55 ? highPerch : lowPerch
+    const branch = seat.querySelector('.branch')?.getBoundingClientRect()
+    if (!flying && branch && branch.height > 8) {
+      const seatY = branch.top + branch.height * 0.38
+      const riderH = badge.offsetHeight || host.height * 0.28
+      badge.style.top = `${seatY - host.top - riderH * 0.7}px`
+      badge.style.left = `${branch.left - host.left + branch.width * 0.2}px`
+      paintBunch()
+      return
+    }
+    badge.style.left = '8vw'
+    badge.style.top = `${Math.max(250, host.height * (0.62 - shown * 0.16))}px`
+    paintBunch()
   }
 
   const playBand = () => {
@@ -237,9 +291,13 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     const width = host?.width ?? 0
     const height = host?.height ?? 0
     const hold = root?.querySelector('.hold')?.getBoundingClientRect()
-    const jar = root?.querySelector('.jar')?.getBoundingClientRect()
-    const left = hold && host ? hold.right - host.left + 8 : 8
-    const right = jar && host ? jar.left - host.left - 8 : Math.max(80, width - 8)
+    const climb = Boolean(specFor(state.level).climb)
+    const left = climb
+      ? Math.max(width * 0.54, 160)
+      : hold && host
+        ? Math.max(96, hold.left - host.left + hold.width * 0.62)
+        : 96
+    const right = Math.max(left + 80, width - 10)
     const free = Math.max(72, right - left)
     return { left, right, free, size: bodySize(width, height, free), width, height }
   }
@@ -290,22 +348,18 @@ export function createMonkeyGame(api: GameApi): RunningGame {
       }
       const button = pos.querySelector('button')
       const band = playBand()
-      let graphic = balloon.boss ? Math.min(band.size * 2.2, height * 0.42) : band.size * balloon.scale
-      const haloBox = root?.querySelector('.halo')?.getBoundingClientRect()
-      const jarBox = root?.querySelector('.jar')?.getBoundingClientRect()
-      const holdBox = root?.querySelector('.hold')?.getBoundingClientRect()
-      if (haloBox && jarBox && holdBox && !balloon.boss) {
-        const gap = jarBox.left - Math.max(haloBox.right, holdBox.right)
-        if (gap > 48) graphic = Math.min(graphic, Math.max(56, gap - 18))
-      }
-      const sway = api.reducedMotion() || balloon.boss ? 0 : Math.sin(balloon.phase * 1.15) * Math.min(12, graphic * 0.16)
+      const lanes = Math.max(1, state.laneCount || specFor(state.level).cap)
+      const free = Math.max(72, band.right - band.left)
+      let graphic = balloon.boss ? Math.min(band.size * 2.2, height * 0.42) : Math.min(band.size, free / (1 + (lanes - 1) * 1.45))
+      graphic = Math.max(64, graphic)
+      const step = graphic * 1.45
+      const row = graphic + (lanes - 1) * step
+      const origin = band.left + Math.max(0, (free - row) / 2)
+      const sway = api.reducedMotion() || balloon.boss ? 0 : Math.sin(balloon.phase) * 6
       const y = balloon.y * height
-      const reach = graphic / 2
-      const minX = reach + 8
-      const maxX = Math.max(minX + 4, band.width - reach - 8)
-      const x = balloon.boss ? band.width / 2 : minX + balloon.x * (maxX - minX) + sway
-      flight.push({ pos, x, y, r: reach })
-      pos.dataset.homeX = String(x)
+      const x = balloon.boss ? band.width / 2 : origin + balloon.lane * step + graphic / 2 + sway
+      flight.push({ pos, x, y, r: graphic / 2 })
+      pos.dataset.homeX = String(origin + balloon.lane * step + graphic / 2)
       if (button) {
         button.style.width = `${graphic}px`
         button.style.height = `${graphic}px`
@@ -313,6 +367,7 @@ export function createMonkeyGame(api: GameApi): RunningGame {
         if (face) face.style.transform = `rotate(${Math.sin(balloon.phase * 1.15) * 8}deg)`
         const match = balloon.boss || matches(balloon, state.target)
         button.dataset.match = match ? 'yes' : 'no'
+        button.dataset.lane = String(balloon.lane)
         button.dataset.y = balloon.y.toFixed(3)
         button.dataset.hint = 'no'
         button.classList.toggle('guide', Boolean(balloon.guide) && match)
@@ -326,25 +381,6 @@ export function createMonkeyGame(api: GameApi): RunningGame {
         if (onScreen) shown.push(balloon.id)
       }
     }
-    const host = field.getBoundingClientRect()
-    const zone = (selector: string, pad: number) => {
-      const rect = root?.querySelector(selector)?.getBoundingClientRect()
-      if (!rect || rect.width < 8 || rect.height < 8) return null
-      return {
-        left: rect.left - host.left - pad,
-        right: rect.right - host.left + pad,
-        top: rect.top - host.top - pad,
-        bottom: rect.bottom - host.top + pad,
-      }
-    }
-    const reserved = [zone('.halo', 4), zone('.hold', 4), zone('.perch', 4), zone('.jar', 6)].filter(
-      (rect): rect is { left: number; right: number; top: number; bottom: number } => Boolean(rect),
-    )
-    const blocks = [zone('.sky-cloud', 8), ...reserved].filter(
-      (rect): rect is { left: number; right: number; top: number; bottom: number } => Boolean(rect),
-    )
-    spreadFlight(flight, field.clientWidth, blocks)
-    parkClear(flight, reserved, field.clientWidth)
     for (const item of flight) {
       item.pos.style.transform = `translate3d(${item.x}px, ${item.y}px, 0) translate(-50%, -50%)`
     }
@@ -420,29 +456,6 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     api.particles.burst(x, y, '#ffd24a', 6 + combo, true)
   }
 
-  const flyCandy = (color: BalloonColor, cx: number, cy: number) => {
-    if (!root || !field) return
-    const box = root.getBoundingClientRect()
-    const fall = document.createElement('span')
-    fall.className = 'string-fall'
-    fall.innerHTML = `<svg viewBox="0 0 40 70" aria-hidden="true"><path d="M20 4 C 20 24, 34 30, 12 48 C 4 58, 28 64, 20 68" fill="none" stroke="#6a4632" stroke-width="3" stroke-linecap="round"/></svg>`
-    fall.style.left = `${cx - box.left - 12}px`
-    fall.style.top = `${cy - box.top}px`
-    const candy = document.createElement('span')
-    candy.className = 'candy-fly'
-    candy.style.background = COLOR_HEX[color]
-    candy.style.left = `${cx - box.left - 16}px`
-    candy.style.top = `${cy - box.top - 16}px`
-    const jar = meter?.getBoundingClientRect()
-    if (jar) {
-      candy.style.setProperty('--dx', `${jar.left + jar.width / 2 - cx}px`)
-      candy.style.setProperty('--dy', `${jar.bottom - 28 - cy}px`)
-    }
-    root.append(fall, candy)
-    trackFx(fall, 900)
-    trackFx(candy, 760)
-  }
-
   const onPop = (id: number, button: HTMLButtonElement) => {
     if (dead || celebrating || advancing || !ready || mode !== 'play') return
     const now = performance.now()
@@ -458,7 +471,7 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     if (result.type === 'wrong') {
       api.play('boop')
       buzz(12)
-      pose('hmm')
+      pose('oops')
       button.classList.remove('wobble')
       void button.offsetWidth
       button.classList.add('wobble')
@@ -489,8 +502,8 @@ export function createMonkeyGame(api: GameApi): RunningGame {
       root?.classList.add('bump')
       window.setTimeout(() => root?.classList.remove('bump'), 240)
       lastCorrect = performance.now()
-      pose('happy')
-      if (streak >= 3) api.particles.confetti(api.reducedMotion(), false)
+      pose(cheers[cheerStep % cheers.length] ?? 'happy')
+      cheerStep += 1
       if (field) {
         const ghost = button.cloneNode(true) as HTMLElement
         ghost.classList.add('squashing')
@@ -503,17 +516,18 @@ export function createMonkeyGame(api: GameApi): RunningGame {
         window.setTimeout(() => ghost.remove(), 180)
       }
       const color = (button.dataset.color as BalloonColor) || 'yellow'
+      const shape = (button.dataset.shape as BalloonShape) || 'circle'
       caught.push(color)
-      flyCandy(color, cx, cy)
-      api.particles.burst(cx, cy, button.style.color || '#ffd24a', streak >= 3 ? 36 : 26, false)
-      if (result.treat === 'gold') {
-        api.play('gold')
-        if (state.level !== 12) api.awardSticker()
-        api.particles.burst(cx, cy, '#ffd24a', 18, true)
-      } else if (result.treat === 'confetti') api.particles.confetti(api.reducedMotion())
-      else if (result.treat === 'bird') launchBird(cx, cy)
+      api.particles.burst(cx, cy, COLOR_HEX[color], streak >= 3 ? 28 : 18, false)
       sparkle(result.combo, cx, cy)
-      if (result.done) win()
+      pendingWin = result.done
+      if (!specFor(state.level).climb) finaleReady = true
+      else {
+        bunchCount = 2 + state.popped
+        riseTarget = state.popped >= state.target.goal ? state.target.goal + 0.5 : state.popped
+        paintBunch()
+      }
+      flyToSlot(color, shape, cx, cy)
     }
     if (result.type === 'wrong') badge?.classList.add('remind')
     if (result.type === 'boss') {
@@ -523,7 +537,6 @@ export function createMonkeyGame(api: GameApi): RunningGame {
       pose('happy')
       lastCorrect = performance.now()
       caught.push((button.dataset.color as BalloonColor) || state.target.color || 'yellow')
-      flyCandy((button.dataset.color as BalloonColor) || 'yellow', cx, cy)
       api.particles.burst(cx, cy, button.style.color || '#ffd24a', 16, false)
       button.classList.remove('boss-hit')
       void button.offsetWidth
@@ -619,9 +632,8 @@ export function createMonkeyGame(api: GameApi): RunningGame {
       window.setTimeout(() => badge?.classList.remove('remind'), 600)
     })
     meter = document.createElement('div')
-    meter.className = 'jar meter'
+    meter.className = 'slot-meter meter'
     meter.setAttribute('aria-hidden', 'true')
-    meter.innerHTML = `<svg class="jar-art" viewBox="0 0 200 186" aria-hidden="true"><defs><linearGradient id="jarWood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe7a8"/><stop offset=".55" stop-color="#e0a04a"/><stop offset="1" stop-color="#c4843a"/></linearGradient><linearGradient id="jarGlass" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".18" stop-color="#d7eef8" stop-opacity=".55"/><stop offset=".72" stop-color="#c5e4f4" stop-opacity=".42"/><stop offset="1" stop-color="#fff" stop-opacity=".85"/></linearGradient></defs><rect x="30" y="54" width="140" height="120" rx="44" fill="url(#jarGlass)" stroke="#fff" stroke-width="5"/><rect x="30" y="54" width="140" height="120" rx="44" fill="none" stroke="#7eb4cc" stroke-width="2"/><rect x="68" y="48" width="64" height="18" rx="4" fill="#f4fbfe"/><rect x="62" y="30" width="76" height="28" rx="8" fill="url(#jarWood)"/><rect x="84" y="14" width="32" height="20" rx="8" fill="#d0893a"/><rect x="56" y="114" width="88" height="3" rx="1.5" fill="#fff" opacity=".7"/><circle class="jar-starter" cx="78" cy="150" r="11" fill="#ff5a6a"/><circle class="jar-starter" cx="102" cy="144" r="13" fill="#ffd23a"/><circle class="jar-starter" cx="126" cy="150" r="11" fill="#3dce5a"/></svg><div class="jar-glass"></div><svg class="jar-glint" viewBox="0 0 200 186" aria-hidden="true"><rect x="44" y="74" width="12" height="58" rx="6" fill="#fff" opacity=".55"/></svg>`
     const mapButton = document.createElement('button')
     mapButton.type = 'button'
     mapButton.className = 'icon-btn open-map'
@@ -639,8 +651,22 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     root.dataset.scene = state.target.scene ?? sceneFor(state.level)
     root.dataset.round = String(roundToken)
     root.dataset.mode = 'play'
+    const climb = Boolean(specFor(state.level).climb)
+    root.classList.toggle('climb', climb)
+    lowPerch = document.createElement('div')
+    highPerch = document.createElement('div')
+    lowPerch.className = 'perch low-perch'
+    highPerch.className = 'perch high-perch'
+    lowPerch.innerHTML = `<div class="trunk"></div><img class="branch" alt="" src="${branchArt}" />`
+    highPerch.innerHTML = `<div class="trunk"></div><img class="branch" alt="" src="${branchArt}" />`
+    lowPerch.hidden = !climb
+    highPerch.hidden = !climb
+    leaf = document.createElement('div')
+    leaf.className = 'leaf-cover'
+    leaf.hidden = !specFor(state.level).leaf
+    field.append(leaf)
     applyScene(state.target.scene ?? sceneFor(state.level))
-    root.append(field, badge, meter, mapButton)
+    root.append(field, lowPerch, highPerch, badge, meter, mapButton)
     paintChrome()
   }
 
@@ -669,6 +695,14 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     advancing = false
     ready = false
     shownFilled = 0
+    rise = 0
+    riseV = 0
+    riseTarget = 0
+    bunchCount = 2
+    pendingWin = false
+    slotsReady = false
+    finaleReady = !specFor(next).climb
+    saidSwap = false
     recentTap.clear()
     lastCorrect = performance.now()
     level = next
@@ -694,10 +728,7 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     const speed = api.reducedMotion() ? 0.65 : 1
     const beforeBoss = state.boss
     const beforeFarewell = state.farewells ?? 0
-    const band = field ? playBand() : null
-    const lanes = band
-      ? Math.max(3, Math.min(laneCountFor(band.width), Math.floor((band.width - 24) / (band.size * 1.15)) || 3))
-      : 3
+    const lanes = specFor(state.level).cap
     state = ensureDecoy(ensureAnchor(tick(state, dt * speed, Math.random, lanes)))
     if (generation !== loop || mode !== 'play') return
     if ((state.farewells ?? 0) > beforeFarewell) {
@@ -708,7 +739,33 @@ export function createMonkeyGame(api: GameApi): RunningGame {
       }
     }
     if (state.boss && !beforeBoss) paintChrome()
+    if (specFor(state.level).climb) {
+      const goal = state.target.goal
+      if (riseTarget > goal && rise > goal + 0.16) riseTarget = goal
+      const err = riseTarget - rise
+      const omega = 5.2
+      riseV += (omega * omega * err - 2 * omega * riseV) * dt
+      rise += riseV * dt
+      placeClimb()
+      if (pendingWin && Math.abs(rise - goal) < 0.1 && Math.abs(riseV) < 0.3) {
+        finaleReady = true
+        maybeFinish()
+      }
+    }
+    if (specFor(state.level).leaf && leaf && field) {
+      const match = field.querySelector<HTMLElement>('.balloon[data-match="yes"][data-lane="0"]')
+      if (match) {
+        const box = match.getBoundingClientRect()
+        const host = field.getBoundingClientRect()
+        leaf.hidden = false
+        leaf.style.width = `${Math.round(box.width * 0.92)}px`
+        leaf.style.height = `${Math.round(box.height * 0.5)}px`
+        leaf.style.left = `${box.left - host.left + box.width * 0.18}px`
+        leaf.style.top = `${box.top - host.top - box.height * 0.04}px`
+      }
+    }
     sweepFx()
+    layoutMeter()
     sync()
     if (generation !== loop) return
     raf = requestAnimationFrame(frame)
@@ -757,45 +814,11 @@ const COLOR_HEX: Record<BalloonColor, string> = {
   green: '#3dce5a',
   orange: '#ff8a2a',
   purple: '#b06bff',
+  pink: '#ff8ab8',
 }
 
-/** Caught sweets sit in rows inside the glass and stop near 80% full. */
-function pileCandies(glass: HTMLElement, colors: BalloonColor[], goal: number, fresh: boolean) {
-  glass.replaceChildren()
-  const box = glass.getBoundingClientRect()
-  if (box.width < 8 || box.height < 8 || colors.length === 0) return
-  const count = colors.length
-  const fraction = Math.min(1, count / Math.max(1, goal))
-  const targetH = box.height * 0.8 * fraction
-  let cols = Math.min(count, Math.max(1, Math.round(Math.sqrt(count))))
-  let rows = Math.ceil(count / cols)
-  let size = Math.min((box.width * 0.92) / cols, targetH / rows)
-  if (size < 7 && cols < count) {
-    cols = Math.min(count, cols + 2)
-    rows = Math.ceil(count / cols)
-    size = Math.min((box.width * 0.92) / cols, (box.height * 0.8) / rows)
-  }
-  size = Math.max(6, size)
-  const gap = Math.min(2, size * 0.08)
-  let index = 0
-  for (let row = 0; row < rows; row++) {
-    const n = Math.min(cols, count - index)
-    const rowW = n * size + (n - 1) * gap
-    const x0 = (box.width - rowW) / 2
-    const y = box.height - (row + 1) * size - row * gap
-    for (let column = 0; column < n; column++) {
-      const candy = document.createElement('i')
-      const color = colors[index] ?? 'yellow'
-      candy.className = `candy${fresh && index === count - 1 ? ' fill' : ''}`
-      candy.style.backgroundColor = COLOR_HEX[color]
-      candy.style.width = `${size}px`
-      candy.style.height = `${size}px`
-      candy.style.left = `${x0 + column * (size + gap)}px`
-      candy.style.top = `${Math.max(0, y)}px`
-      glass.append(candy)
-      index += 1
-    }
-  }
+function outlineSvg() {
+  return `<svg viewBox="0 0 100 132" aria-hidden="true"><path d="M50 6C76 6 92 30 92 54C92 84 72 102 50 110C28 102 8 84 8 54C8 30 24 6 50 6Z" fill="#fffaf2" stroke="#6a4632" stroke-width="5"/><ellipse cx="36" cy="38" rx="10" ry="14" fill="#fff" opacity=".9" transform="rotate(-18 36 38)"/><path d="M43 110h14l-7 8z" fill="#6a4632"/><path d="M50 118v10" stroke="#6a4632" stroke-width="4" stroke-linecap="round"/></svg>`
 }
 
 function bodySize(width: number, height: number, freeW: number): number {

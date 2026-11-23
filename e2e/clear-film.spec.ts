@@ -93,8 +93,8 @@ test('clear jungle, beach, night, snow, and the finale', async ({ page }) => {
         expect(await tapKind(page, 'yes')).toBe(true)
         await page.waitForTimeout(280)
       }
-      await expect(page.locator('.jar .candy')).toHaveCount(4)
-      await page.locator('.jar').screenshot({ path: '/opt/cursor/artifacts/jar-full-390.png', animations: 'disabled' })
+      await expect(page.locator('.slot.filled')).toHaveCount(4)
+      await page.locator('.slot-meter').screenshot({ path: '/opt/cursor/artifacts/slots-full-390.png', animations: 'disabled' })
       await page.screenshot({ path: '/opt/cursor/artifacts/play-jar-full-390.png', animations: 'disabled' })
     }
     await clearLevel(page, stop.wrong)

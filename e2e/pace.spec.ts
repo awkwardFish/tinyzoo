@@ -30,11 +30,11 @@ test('balloons arrive one at a time', async ({ page }) => {
   const counts: number[] = []
   for (let i = 0; i < 8; i++) {
     await page.waitForTimeout(1000)
-    counts.push(await page.locator('.balloon').count())
+    counts.push(await page.locator('.balloon:visible').count())
   }
-  expect(counts[0]).toBeGreaterThanOrEqual(3)
-  expect(counts[0]).toBeLessThanOrEqual(4)
-  expect(Math.max(...counts)).toBeLessThanOrEqual(5)
-  expect(counts.every((count) => count >= 2)).toBe(true)
+  expect(counts[0]).toBeGreaterThanOrEqual(1)
+  expect(counts[0]).toBeLessThanOrEqual(2)
+  expect(Math.max(...counts)).toBeLessThanOrEqual(2)
+  expect(counts.every((count) => count >= 1 && count <= 2)).toBe(true)
   await page.screenshot({ path: '/opt/cursor/artifacts/level2-pace.png' })
 })

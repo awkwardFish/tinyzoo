@@ -74,11 +74,17 @@ test('shows idle, a miss, a pop, and Next', async ({ page }) => {
   await expect(page.locator('.meter')).toHaveAttribute('data-filled', '0')
   await page.waitForTimeout(200)
 
-  const match = await onScreen(page, '.balloon[data-match="yes"]:not(.boss)')
-  if (!match) throw new Error('no first target')
-  await tapAt(page, match, 'touch')
-  await page.waitForTimeout(160)
-  await expect(page.locator('.jar .candy')).toHaveCount(1)
+  const popping = Date.now()
+  while ((await page.locator('.slot.filled').count()) === 0 && Date.now() - popping < 12_000) {
+    const match = page.locator('.balloon[data-match="yes"]:visible').first()
+    if ((await match.count()) === 0) {
+      await page.waitForTimeout(120)
+      continue
+    }
+    await match.click({ force: true })
+    await page.waitForTimeout(500)
+  }
+  await expect(page.locator('.slot.filled')).toHaveCount(1)
   await expect(page.locator('.meter')).toHaveAttribute('data-filled', '1')
   await page.screenshot({ path: '/opt/cursor/artifacts/correct-pop.png' })
 

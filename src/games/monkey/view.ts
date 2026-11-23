@@ -271,13 +271,15 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     // The ground view leaves in the first fifth of the climb, then the camera holds
     // on the canopy so the rest of the rise reads as height.
     const pan = 42 * Math.min(1, t / 0.2)
-    lowPerch.style.bottom = `${32 - t * 70}vh`
-    lowPerch.style.opacity = String(Math.max(0, 1 - Math.max(0, t - 0.05) / 0.2))
-    lowPerch.hidden = t > 0.32
+    lowPerch.style.bottom = `${32 - t * 80}vh`
+    lowPerch.style.opacity = '1'
+    lowPerch.hidden = flying || t > 0.16
     highPerch.style.top = 'auto'
     highPerch.style.bottom = `${26 + (1 - t) * 18}vh`
     highPerch.style.opacity = t < 0.62 ? '0' : '1'
-    root.closest<HTMLElement>('.play-screen')?.style.setProperty('--climb-pos', `${100 - pan}%`)
+    const screen = root.closest<HTMLElement>('.play-screen')
+    screen?.style.setProperty('--climb-pos', `${100 - pan}%`)
+    screen?.style.setProperty('--cover', `${33 - (pan / 42) * 9}vh`)
     const host = root.getBoundingClientRect()
     const seat = !flying && shown > 0.55 ? highPerch : lowPerch
     const branch = seat.querySelector('.branch')?.getBoundingClientRect()
@@ -698,9 +700,16 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     highPerch = document.createElement('div')
     lowPerch.className = 'perch low-perch'
     highPerch.className = 'perch high-perch'
-    const perchHtml = `<img class="trunk-art" alt="" src="${trunkArt}" /><img class="branch" alt="" src="${branchArt}" />`
+    const perchHtml = `<img class="branch" alt="" src="${branchArt}" />`
     lowPerch.innerHTML = perchHtml
     highPerch.innerHTML = perchHtml
+    const climbTrunk = document.createElement('img')
+    climbTrunk.className = 'climb-trunk'
+    climbTrunk.alt = ''
+    climbTrunk.src = trunkArt
+    const foliage = document.createElement('div')
+    foliage.className = 'foliage-cover'
+    foliage.setAttribute('aria-hidden', 'true')
     lowPerch.hidden = !climb
     highPerch.hidden = !climb
     leaf = document.createElement('div')
@@ -708,7 +717,7 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     leaf.hidden = !specFor(state.level).leaf
     field.append(leaf)
     applyScene(state.target.scene ?? sceneFor(state.level))
-    root.append(field, lowPerch, highPerch, badge, meter, mapButton)
+    root.append(field, climbTrunk, foliage, lowPerch, highPerch, badge, meter, mapButton)
     paintChrome()
   }
 

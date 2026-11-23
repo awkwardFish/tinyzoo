@@ -61,7 +61,7 @@ test('capture elephant, play, map, and hub', async ({ page }) => {
     await page.screenshot({ path: `/opt/cursor/artifacts/play-${size.name}.png`, animations: 'disabled' })
     const hold = page.locator('.hold')
     await hold.screenshot({ path: `/opt/cursor/artifacts/hold-${size.name}.png`, animations: 'disabled' })
-    await page.locator('.jar').screenshot({ path: `/opt/cursor/artifacts/jar-${size.name}.png`, animations: 'disabled' })
+    await page.locator('.slot-meter').screenshot({ path: `/opt/cursor/artifacts/slots-${size.name}.png`, animations: 'disabled' })
     const clip = await page.evaluate(() => {
       const pose = document.querySelector('.mascot-pose')?.getBoundingClientRect()
       const held = document.querySelector('.held')?.getBoundingClientRect()
@@ -82,15 +82,15 @@ test('capture elephant, play, map, and hub', async ({ page }) => {
     await page.screenshot({ path: `/opt/cursor/artifacts/map-${size.name}.png`, animations: 'disabled' })
     if (size.name === '390' || size.name === '844x390') {
       const scenes = [
-        { level: 1, name: 'jungle' },
-        { level: 4, name: 'beach' },
+        { level: 1, name: 'beach' },
+        { level: 4, name: 'jungle' },
         { level: 7, name: 'night' },
         { level: 10, name: 'snow' },
-        { level: 12, name: 'candy' },
+        { level: 12, name: 'jungle' },
       ]
       for (const scene of scenes) {
         await tap(page, `.level-node[data-level="${scene.level}"]`, size.width)
-        await expect(page.locator('.monkey-game')).toHaveAttribute('data-scene', scene.name === 'candy' ? 'candy' : scene.name)
+        await expect(page.locator('.monkey-game')).toHaveAttribute('data-scene', scene.name)
         await expect(page.locator('.hold')).toBeVisible()
         await page.waitForTimeout(350)
         await page.screenshot({ path: `/opt/cursor/artifacts/scene-${scene.name}-${size.name}.png`, animations: 'disabled' })
@@ -100,9 +100,7 @@ test('capture elephant, play, map, and hub', async ({ page }) => {
         await tap(page, 'button[aria-label="Levels"]', size.width)
         await tap(page, '.level-node[data-level="1"]', size.width)
         await expect(page.locator('.hold')).toBeVisible()
-        for (let attempt = 0; attempt < 12; attempt++) {
-          const filled = Number((await page.locator('.meter').getAttribute('data-filled')) ?? '0')
-          if (filled >= 4) break
+        for (let filled = 1; filled <= 4; filled++) {
           const spot = await page.evaluate(() => {
             for (const node of document.querySelectorAll<HTMLElement>('.balloon[data-match="yes"]')) {
               const box = node.getBoundingClientRect()
@@ -116,13 +114,13 @@ test('capture elephant, play, map, and hub', async ({ page }) => {
           })
           if (!spot) {
             await page.waitForTimeout(200)
+            filled -= 1
             continue
           }
           await page.mouse.click(spot.x, spot.y)
-          await page.waitForTimeout(350)
+          await expect(page.locator('.slot.filled')).toHaveCount(filled, { timeout: 4_000 })
         }
-        await expect(page.locator('.jar .candy')).toHaveCount(4)
-        await page.locator('.jar').screenshot({ path: '/opt/cursor/artifacts/jar-full-390.png', animations: 'disabled' })
+        await page.locator('.slot-meter').screenshot({ path: '/opt/cursor/artifacts/slots-full-390.png', animations: 'disabled' })
         await page.screenshot({ path: '/opt/cursor/artifacts/play-jar-full-390.png', animations: 'disabled' })
       }
     }

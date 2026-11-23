@@ -32,26 +32,19 @@ async function boot(page: Page, level: number, width: number, height: number) {
 
 async function popOne(page: Page) {
   const started = Date.now()
-  while (Date.now() - started < 8_000) {
-    const point = await page.evaluate(() => {
-      for (const node of document.querySelectorAll<HTMLElement>('.balloon[data-match="yes"]')) {
-        const box = node.getBoundingClientRect()
-        const x = box.left + box.width / 2
-        const y = box.top + box.height / 2
-        if (y < 80 || y > window.innerHeight - 70) continue
-        if (document.elementFromPoint(x, y)?.closest('.balloon') !== node) continue
-        return { x, y }
-      }
-      return null
-    })
-    if (!point) {
+  while (Date.now() - started < 12_000) {
+    if ((await page.locator('.celebrate').count()) > 0) return
+    const button = page.locator('.balloon[data-match="yes"]:visible').first()
+    if ((await button.count()) === 0) {
       await page.waitForTimeout(120)
       continue
     }
+    if ((await page.locator('.celebrate').count()) > 0) return
     const before = Number((await page.locator('.meter').getAttribute('data-filled')) ?? '0')
-    await page.mouse.click(point.x, point.y)
+    await button.click({ force: true })
+    if ((await page.locator('.celebrate').count()) > 0) return
     const rose = await page
-      .waitForFunction((was) => Number(document.querySelector('.meter')?.getAttribute('data-filled') ?? '0') > was, before, { timeout: 2_000 })
+      .waitForFunction((was) => Number(document.querySelector('.meter')?.getAttribute('data-filled') ?? '0') > was, before, { timeout: 4_000 })
       .then(() => true)
       .catch(() => false)
     if (rose) return
@@ -59,67 +52,51 @@ async function popOne(page: Page) {
   throw new Error('no catch')
 }
 
-async function candyFit(page: Page) {
+async function slotFit(page: Page) {
   return page.evaluate(() => {
-    const glass = document.querySelector('.jar-glass')!.getBoundingClientRect()
-    const lid = document.querySelector('.jar')!.getBoundingClientRect()
-    const candies = [...document.querySelectorAll<HTMLElement>('.jar-glass .candy')].map((node) => node.getBoundingClientRect())
-    const inside = candies.every(
-      (box) =>
-        box.width > 4 &&
-        box.left >= glass.left - 1 &&
-        box.right <= glass.right + 1 &&
-        box.top >= glass.top - 1 &&
-        box.bottom <= glass.bottom + 1 &&
-        box.top >= lid.top,
-    )
-    const top = candies.reduce((min, box) => Math.min(min, box.top), glass.bottom)
-    const fill = candies.length ? (glass.bottom - top) / glass.height : 0
-    return { inside, fill, count: candies.length, glassH: glass.height }
+    const slots = [...document.querySelectorAll<HTMLElement>('.slot.filled')]
+    const inside = slots.every((slot) => {
+      const box = slot.getBoundingClientRect()
+      const svg = slot.querySelector('svg')?.getBoundingClientRect()
+      return (
+        box.width >= 40 &&
+        svg &&
+        svg.width > 8 &&
+        svg.left >= box.left - 6 &&
+        svg.right <= box.right + 6 &&
+        svg.top >= box.top - 6 &&
+        svg.bottom <= box.bottom + 16
+      )
+    })
+    return { inside, count: slots.length }
   })
 }
 
-test('caught candies stay inside the glass', async ({ page }) => {
+test('popped balloons stay inside their slots', async ({ page }) => {
   test.setTimeout(120_000)
   for (const size of SIZES) {
-    await boot(page, 9, size.width, size.height)
-    await expect(page.locator('.monkey-game')).toHaveAttribute('data-level', '9')
-    const goal = Number((await page.locator('.meter').getAttribute('data-goal')) ?? '4')
-    expect(goal).toBe(4)
-    const marks = [
-      { filled: 1, name: '25' },
-      { filled: 2, name: '50' },
-      { filled: 4, name: 'full' },
-    ]
-    for (const mark of marks) {
-      while (Number((await page.locator('.meter').getAttribute('data-filled')) ?? '0') < mark.filled) {
+    await boot(page, 1, size.width, size.height)
+    await expect(page.locator('.monkey-game')).toHaveAttribute('data-level', '1')
+    const goal = Number((await page.locator('.meter').getAttribute('data-goal')) ?? '0')
+    expect(goal).toBe(6)
+    for (const filled of [1, 2, 4]) {
+      while (Number((await page.locator('.meter').getAttribute('data-filled')) ?? '0') < filled) {
         await popOne(page)
       }
-      await page.locator('.jar').screenshot({
-        path: `/opt/cursor/artifacts/jar-${mark.name}-${size.name}.png`,
+      await page.locator('.slot-meter').screenshot({
+        path: `/opt/cursor/artifacts/slots-${filled}-${size.name}.png`,
         animations: 'disabled',
       })
-      const fit = await candyFit(page)
-      expect(fit.inside, `${size.name} ${mark.name}`).toBe(true)
-      expect(fit.count).toBe(mark.filled)
-      if (mark.name === 'full') {
-        expect(fit.fill).toBeGreaterThan(0.62)
-        expect(fit.fill).toBeLessThan(0.92)
-      }
+      const fit = await slotFit(page)
+      expect(fit.inside, `${size.name} ${filled}`).toBe(true)
+      expect(fit.count).toBe(filled)
     }
   }
 
   await boot(page, 1, 390, 844)
-  while (Number((await page.locator('.meter').getAttribute('data-filled')) ?? '0') < 5) {
-    if ((await page.locator('.celebrate').count()) > 0) break
+  while ((await page.locator('.celebrate').count()) === 0) {
     await popOne(page)
   }
-  await page.waitForTimeout(450)
-  const full = await candyFit(page)
-  expect(full.count).toBe(5)
-  expect(full.inside).toBe(true)
-  expect(full.fill).toBeGreaterThan(0.62)
-  expect(full.fill).toBeLessThan(0.92)
   await expect(page.locator('.celebrate')).toBeVisible()
 
   await page.evaluate(() => {

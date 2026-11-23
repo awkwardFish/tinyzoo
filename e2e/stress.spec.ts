@@ -54,8 +54,9 @@ test('wrong tap redirects and the monkey never unmounts', async ({ page }) => {
 
   const hit = page.locator('.balloon[data-match="yes"]:not(.boss)').first()
   await hit.click({ force: true })
-  await expect(page.locator('.jar.meter')).toHaveAttribute('data-filled', '1', { timeout: 3_000 })
-  await expect(page.locator('.hold')).toHaveClass(/happy/)
+  await expect(page.locator('.hold')).toHaveClass(/happy|cheer|giggle|dance|bonk/, { timeout: 1_000 })
+  await expect(page.locator('.meter')).toHaveAttribute('data-filled', '1', { timeout: 4_000 })
+  await expect(page.locator('.slot.filled')).toHaveCount(1)
   await expect(page.locator('.hold img[data-stay="monkey"]')).toHaveCount(1)
 })
 

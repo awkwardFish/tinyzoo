@@ -36,7 +36,7 @@ async function popOne(page: Page) {
   }
 }
 
-test('level 1 fills the jar, then the map', async ({ page }) => {
+test('level 1 fills the slots, then the map', async ({ page }) => {
   test.setTimeout(90_000)
   await page.addInitScript(() => {
     localStorage.setItem(

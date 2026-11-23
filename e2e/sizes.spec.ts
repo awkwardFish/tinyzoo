@@ -39,7 +39,7 @@ for (const size of SIZES) {
   test(`balloons travel the screen at ${size.width}x${size.height}`, async ({ page }) => {
     test.setTimeout(45_000)
     await enter(page, size.width, size.height)
-    await expect(page.locator('.jar.meter')).toBeVisible()
+    await expect(page.locator('.slot-meter')).toBeVisible()
     await expect(page.locator('.hand.on')).toHaveCount(0)
     await page.waitForTimeout(300)
     const opened = await page.evaluate(() => {
@@ -49,15 +49,12 @@ for (const size of SIZES) {
         const cy = rect.top + rect.height / 2
         return rect.width > 30 && cy > field.top + 4 && cy < field.bottom - 4
       }).length
-      const jar = document.querySelector('.jar')!.getBoundingClientRect()
-      const shortSide = Math.min(window.innerWidth, window.innerHeight)
-      return { visible, jar: jar.height / shortSide, shape: jar.width / jar.height }
+      const slot = document.querySelector('.slot')
+      const width = slot ? parseFloat(getComputedStyle(slot).width) : 0
+      return { visible, slot: width }
     })
-    expect(opened.visible).toBeGreaterThanOrEqual(3)
-    expect(opened.jar).toBeLessThanOrEqual(0.4)
-    expect(opened.jar).toBeGreaterThan(0.28)
-    expect(opened.shape).toBeGreaterThan(0.95)
-    expect(opened.shape).toBeLessThan(1.2)
+    expect(opened.visible).toBeGreaterThanOrEqual(2)
+    expect(opened.slot).toBeGreaterThanOrEqual(40)
     const short = Math.min(size.width, size.height)
     const landscape = size.width > size.height
     let sawBelow = false
@@ -67,11 +64,9 @@ for (const size of SIZES) {
     const started = Date.now()
     while (Date.now() - started < 18_000 && !(sawBelow && sawAbove)) {
       const sample = await page.evaluate(() => {
-        const hold = document.querySelector('.hold')?.getBoundingClientRect()
-        const halo = document.querySelector('.halo')?.getBoundingClientRect()
-        const jar = document.querySelector('.jar')?.getBoundingClientRect()
-        const perch = document.querySelector('.perch')?.getBoundingClientRect()
-        const blocks = [hold, halo, jar, perch].filter((box): box is DOMRect => Boolean(box && box.width > 8))
+        const buddy = document.querySelector('.hold .buddy')?.getBoundingClientRect()
+        const meter = document.querySelector('.slot-meter')?.getBoundingClientRect()
+        const blocks = [buddy, meter].filter((box): box is DOMRect => Boolean(box && box.width > 8))
         const hit = (a: DOMRect, b: DOMRect) =>
           Math.min(a.right, b.right) - Math.max(a.left, b.left) > 2 &&
           Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 2
@@ -86,7 +81,9 @@ for (const size of SIZES) {
           const box = node.getBoundingClientRect()
           if (y > 1.02) below = true
           if (y < -0.02) above = true
-          const onScreen = box.bottom > 8 && box.top < window.innerHeight - 8 && box.right > 8 && box.left < window.innerWidth - 8
+          const style = getComputedStyle(node)
+          const shown = style.visibility !== 'hidden' && Number(style.opacity) > 0.4
+          const onScreen = shown && box.bottom > 8 && box.top < window.innerHeight - 8 && box.right > 8 && box.left < window.innerWidth - 8
           if (onScreen) {
             body = Math.max(body, box.width)
             if (blocks.some((block) => hit(box, block))) overlap = true
@@ -114,33 +111,19 @@ for (const size of SIZES) {
     expect(crowded).toBe(false)
     expect(await page.locator('.hand.on').count()).toBe(0)
 
-    let filled = false
-    let shot = size.name === '390' || size.name === '1920' || size.name === '844x390'
-    for (let attempt = 0; attempt < 8 && !filled; attempt++) {
-      const spot = await page.evaluate(() => {
-        for (const node of document.querySelectorAll<HTMLElement>('.balloon[data-match="yes"]:not(.boss)')) {
-          const box = node.getBoundingClientRect()
-          const y = box.top + box.height / 2
-          if (y > 64 && y < window.innerHeight - 64 && box.width > 40) {
-            return { x: box.left + box.width / 2, y }
-          }
-        }
-        return null
-      })
-      if (!spot) {
-        await page.waitForTimeout(200)
+    if (size.name === '390' || size.name === '1920' || size.name === '844x390') {
+      await page.screenshot({ path: `/opt/cursor/artifacts/play-${size.name}.png`, animations: 'disabled' })
+    }
+    const popping = Date.now()
+    while ((await page.locator('.slot.filled').count()) === 0 && Date.now() - popping < 12_000) {
+      const yes = page.locator('.balloon[data-match="yes"]:visible').first()
+      if ((await yes.count()) === 0) {
+        await page.waitForTimeout(120)
         continue
       }
-      if (shot) {
-        await page.screenshot({ path: `/opt/cursor/artifacts/play-${size.name}.png`, animations: 'disabled' })
-        shot = false
-      }
-      if (size.width < 900) await page.touchscreen.tap(spot.x, spot.y)
-      else await page.mouse.click(spot.x, spot.y)
-      await page.waitForTimeout(250)
-      filled = (await page.locator('.meter').getAttribute('data-filled')) === '1'
+      await yes.click({ force: true })
+      await page.waitForTimeout(500)
     }
-    expect(filled).toBe(true)
-    await expect(page.locator('.jar .candy')).toHaveCount(1)
+    await expect(page.locator('.slot.filled')).toHaveCount(1)
   })
 }

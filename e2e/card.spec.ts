@@ -20,7 +20,8 @@ test('the any-color target is a whole balloon, not a clipped card', async ({ pag
   await page.locator('[data-animal="monkey"]').tap({ force: true })
   const hold = page.locator('.hold')
   await expect(hold).toBeVisible()
-  await expect(hold).toHaveAttribute('data-rule', 'any')
+  await expect(hold).toHaveAttribute('data-rule', 'color')
+  await expect(hold).toHaveAttribute('data-color', 'red')
   const ink = await page.evaluate(() => {
     const card = document.querySelector('.hold .example') as HTMLElement
     const svg = card.querySelector('svg') as SVGSVGElement

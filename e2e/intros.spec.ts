@@ -10,7 +10,8 @@ async function onScreen(page: Page, selector: string): Promise<Locator | null> {
     const box = await item.boundingBox()
     if (!box) continue
     const cy = box.y + box.height / 2
-    if (cy > 120 && cy < 780) return item
+    const limit = (page.viewportSize()?.height ?? 844) - 40
+    if (cy > 90 && cy < limit) return item
   }
   return null
 }
@@ -18,16 +19,15 @@ async function onScreen(page: Page, selector: string): Promise<Locator | null> {
 async function tapMatch(page: Page) {
   const started = Date.now()
   while (Date.now() - started < 12_000) {
-    const match = await onScreen(page, '.balloon[data-match="yes"]:not(.boss)')
-    if (match) {
-      const box = await match.boundingBox()
-      if (box) {
-        await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2)
-        return
-      }
+    if ((await page.locator('.celebrate').count()) > 0) return
+    const match = page.locator('.balloon[data-match="yes"]:visible').first()
+    if ((await match.count()) > 0) {
+      await match.click({ force: true })
+      return
     }
     await page.waitForTimeout(120)
   }
+  if ((await page.locator('.celebrate').count()) > 0) return
   throw new Error('no balloon to pop')
 }
 
@@ -51,18 +51,21 @@ test('level 1 and 2 intros, then a miss', async ({ page }) => {
   await page.locator('[data-animal="monkey"]').tap({ force: true })
   const hold = page.locator('.hold')
   await expect(hold).toBeVisible()
-  await expect(hold).toHaveAttribute('data-rule', 'any')
-  const fills = await page.locator('.hold .example rect').evaluateAll((nodes) => nodes.map((node) => node.getAttribute('fill')))
-  expect(new Set(fills).size).toBeGreaterThanOrEqual(3)
+  await expect(hold).toHaveAttribute('data-rule', 'color')
+  await expect(hold).toHaveAttribute('data-color', 'red')
+  const svgBox = await page.locator('.hold .example svg').boundingBox()
+  const cardBox = await page.locator('.hold .example').boundingBox()
+  if (!svgBox || !cardBox) throw new Error('missing held balloon')
+  expect(svgBox.height).toBeGreaterThan(cardBox.height * 0.8)
   await page.waitForTimeout(400)
   await page.screenshot({ path: '/opt/cursor/artifacts/level1-intro.png', animations: 'disabled' })
 
-  for (let i = 0; i < 5; i++) {
-    if ((await page.locator('.celebrate').count()) > 0) break
+  const finish = Date.now()
+  while ((await page.locator('.celebrate').count()) === 0 && Date.now() - finish < 40_000) {
     await tapMatch(page)
-    await page.waitForTimeout(280)
+    await page.waitForTimeout(400)
   }
-  await expect(page.locator('.celebrate')).toBeVisible({ timeout: 12_000 })
+  await expect(page.locator('.celebrate')).toBeVisible()
   const next = page.getByRole('button', { name: 'Next' })
   const box = await next.boundingBox()
   if (!box) throw new Error('no Next')

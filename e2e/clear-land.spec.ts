@@ -8,7 +8,7 @@ test.use({
   deviceScaleFactor: 1,
 })
 
-test('landscape cloud, a wrong tap, and a match', async ({ page }) => {
+test('landscape wrong tap, then a match', async ({ page }) => {
   test.setTimeout(60_000)
   await page.addInitScript(() => {
     localStorage.setItem(
@@ -26,15 +26,22 @@ test('landscape cloud, a wrong tap, and a match', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: 'Play' }).click({ force: true })
   await page.locator('[data-animal="monkey"]').click({ force: true })
-  await expect(page.locator('.sky-cloud')).toBeVisible()
-  await page.waitForTimeout(900)
+  await expect(page.locator('.sky-cloud')).toHaveCount(0)
+  await expect(page.locator('.monkey-game')).toHaveAttribute('data-level', '9')
   const miss = page.locator('.balloon[data-match="no"]').first()
   await expect(miss).toBeVisible({ timeout: 8_000 })
-  const bad = await miss.boundingBox()
-  if (bad) await page.mouse.click(bad.x + bad.width / 2, bad.y + bad.height / 2)
-  await page.waitForTimeout(700)
-  const good = page.locator('.balloon[data-match="yes"]').first()
-  const box = await good.boundingBox()
-  if (box) await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
-  await page.waitForTimeout(1200)
+  await miss.click({ force: true })
+  await expect(page.locator('.hold')).toHaveClass(/oops|redirect/)
+  await expect(page.locator('.meter')).toHaveAttribute('data-filled', '0')
+  const started = Date.now()
+  while ((await page.locator('.slot.filled').count()) === 0 && Date.now() - started < 12_000) {
+    const good = page.locator('.balloon[data-match="yes"]:visible').first()
+    if ((await good.count()) === 0) {
+      await page.waitForTimeout(150)
+      continue
+    }
+    await good.click({ force: true })
+    await page.waitForTimeout(800)
+  }
+  await expect(page.locator('.slot.filled')).toHaveCount(1)
 })

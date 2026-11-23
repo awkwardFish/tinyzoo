@@ -497,6 +497,18 @@ button:focus-visible, .sun:focus-visible {
   background-size: auto 150%;
   background-position: center var(--climb-pos, 100%);
 }
+.foliage-cover {
+  display: none;
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background: var(--scene) center var(--climb-pos, 100%) / auto 150% no-repeat;
+  filter: saturate(0.72) brightness(1.12);
+  -webkit-mask-image: linear-gradient(to bottom, transparent calc(100% - var(--cover, 33vh) - 6vh), #000 calc(100% - var(--cover, 33vh)));
+  mask-image: linear-gradient(to bottom, transparent calc(100% - var(--cover, 33vh) - 6vh), #000 calc(100% - var(--cover, 33vh)));
+}
+.monkey-game.climb .foliage-cover { display: block; }
 @media (min-aspect-ratio: 1/1) {
   .play-monkey { background-color: #7ec4ef; }
   .play-monkey::before {
@@ -505,6 +517,15 @@ button:focus-visible, .sun:focus-visible {
     background: var(--scene-land) center center / cover no-repeat;
     -webkit-mask-image: none;
     mask-image: none;
+  }
+  .play-monkey.finale-climb::before,
+  .monkey-game.climb .foliage-cover {
+    background: var(--scene-land) center var(--climb-pos, 100%) / auto 150% no-repeat;
+    filter: saturate(0.72) brightness(1.12);
+  }
+  .monkey-game.climb .foliage-cover {
+    -webkit-mask-image: linear-gradient(to bottom, transparent calc(100% - var(--cover, 33vh) - 6vh), #000 calc(100% - var(--cover, 33vh)));
+    mask-image: linear-gradient(to bottom, transparent calc(100% - var(--cover, 33vh) - 6vh), #000 calc(100% - var(--cover, 33vh)));
   }
 }
 .play-monkey .stage,
@@ -1623,6 +1644,7 @@ input[type="range"]::-webkit-slider-thumb {
   position: absolute;
   left: 2%;
   right: 8%;
+  width: auto;
   bottom: 0;
   height: 16%;
   border-radius: 50%;
@@ -2040,23 +2062,26 @@ input[type="range"]::-webkit-slider-thumb {
 .bunch-balloon svg { width: 100%; height: 100%; display: block; overflow: visible; }
 .perch {
   position: absolute;
-  z-index: 4;
+  z-index: 5;
   left: 0;
   width: min(88vw, 560px);
   height: 42vh;
+  overflow: visible;
   pointer-events: none;
 }
 .perch[hidden] { display: none; }
 .low-perch, .high-perch { display: block; }
-.trunk-art {
+.climb-trunk {
+  display: none;
   position: absolute;
   left: -92px;
-  bottom: 0;
-  height: 86vh;
+  bottom: -46vh;
+  height: 150vh;
   width: auto;
-  z-index: 1;
+  z-index: 2;
   pointer-events: none;
 }
+.monkey-game.climb .climb-trunk { display: block; }
 .perch .branch {
   position: absolute;
   left: 58px;

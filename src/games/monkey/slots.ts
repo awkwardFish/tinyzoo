@@ -26,7 +26,7 @@ export function slotLayout(goal: number, width: number, height: number, finale: 
   const rowW = per * slot + gap * (per - 1)
   const groupW = rowW + targetW + targetGap
   const groupLeft = finale
-    ? margin + trunkReserve
+    ? Math.max(margin, width - targetW - 10)
     : Math.max(margin, Math.round((width - groupW) / 2))
   return {
     rows,

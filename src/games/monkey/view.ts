@@ -1,4 +1,5 @@
 import monkeyRaise from '../../assets/characters/monkey-raise.webp'
+import sitBranch from '../../assets/characters/monkey-sit-branch.webp'
 import floatArt from '../../assets/proto/proto-float.webp'
 import branchArt from '../../assets/proto/proto-branch.webp'
 import trunkArt from '../../assets/proto/proto-trunk.webp'
@@ -79,6 +80,13 @@ export function createMonkeyGame(api: GameApi): RunningGame {
   let riseTarget = 0
   let climbHome: number | null = null
   let dwellTimer = 0
+  let climbPhase: 'sit' | 'liftoff' | 'climb' | 'clear' | 'settle' | 'landed' = 'sit'
+  let phaseAt = 0
+  let hangBlend = 0
+  let riderY = 0
+  let settleFrom = 0
+  let contactAt = 0
+  let frozenT: number | null = null
   let bunchCount = 2
   let pendingWin = false
   let slotsReady = false
@@ -159,9 +167,10 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     angles.forEach((deg, index) => {
       const rad = (deg * Math.PI) / 180
       const room = root?.clientHeight ?? 800
+      const short = room < 520
       const len = (flying
-        ? Math.min(68, Math.max(48, room * 0.1))
-        : Math.max(40, Math.min(108 - bunchCount * 4, room * 0.16))) + (index % 2) * 6
+        ? Math.min(short ? 34 : 58, Math.max(short ? 22 : 40, room * (short ? 0.055 : 0.08)))
+        : Math.min(short ? 28 : 64, Math.max(short ? 18 : 36, room * (short ? 0.045 : 0.09)))) + (index % 2) * (short ? 2 : 4)
       const x = Math.sin(rad) * len
       const y = -Math.cos(rad) * len
       const string = document.createElement('div')
@@ -264,57 +273,161 @@ export function createMonkeyGame(api: GameApi): RunningGame {
 
   const bye = () => pose('bye-pose')
 
+  const smooth = (u: number) => {
+    const x = Math.min(1, Math.max(0, u))
+    return x * x * (3 - 2 * x)
+  }
+
   const placeClimb = () => {
     if (!badge || !lowPerch || !highPerch || !root) return
-    const goal = Math.max(1, state.target.goal)
-    const shown = rise / goal
-    const t = Math.min(Math.max(shown, 0), 1)
-    const arrive = t <= 0.78 ? 0 : Math.min(1, (t - 0.78) / 0.22)
-    const eased = arrive * arrive * (3 - 2 * arrive)
-    const flying = riseTarget > 0.12 && eased < 0.72
-    badge.classList.toggle('flying', flying)
-    badge.classList.toggle('seated', !flying)
-    if (mascot) mascot.src = flying ? floatArt : monkeyRaise
+    const now = performance.now()
+    const t = Math.min(Math.max(rise / Math.max(1, state.target.goal), 0), 1)
+    if ((climbPhase === 'settle' || climbPhase === 'landed') && frozenT == null) frozenT = t
+    const scroll = frozenT ?? t
     const screen = root.closest<HTMLElement>('.play-screen')
-    // One continuous scroll for the whole climb. The spring on `rise` eases each pop.
-    screen?.style.setProperty('--climb-pos', `${100 - t * 62}%`)
+    screen?.style.setProperty('--climb-pos', `${100 - scroll * 62}%`)
     const trunk = root.querySelector<HTMLElement>('.climb-trunk')
-    if (trunk) trunk.style.transform = `translateY(${t * 14}vh)`
-    const sit = 30
-    lowPerch.style.bottom = `${sit - t * 95}vh`
-    lowPerch.style.opacity = '1'
-    lowPerch.hidden = t > 0.78
+    if (trunk) trunk.style.transform = `translateY(${scroll * 14}vh)`
+    const sitLine = 30
+    lowPerch.style.bottom = `${sitLine - scroll * 95}vh`
+    lowPerch.style.opacity = scroll < 0.62 ? '1' : String(Math.max(0, 1 - (scroll - 0.62) / 0.2))
+    lowPerch.hidden = scroll > 0.88
+    const approach = smooth(Math.max(0, (scroll - 0.6) / 0.4))
     highPerch.style.top = 'auto'
-    highPerch.style.bottom = `${sit + (1 - t) * 150}vh`
+    highPerch.style.bottom = `${sitLine + (1 - approach) * 165}vh`
     highPerch.style.opacity = '1'
     highPerch.hidden = false
     const host = root.getBoundingClientRect()
     const seatTop = (perch: HTMLElement) => {
       const branch = perch.querySelector('.branch')?.getBoundingClientRect()
-      if (!branch || branch.height < 8) return null
+      if (!branch || branch.height < 8 || perch.hidden) return null
       const riderH = badge?.offsetHeight || host.height * 0.28
-      const surface = branch.top + branch.height * 0.62
-      return { top: surface - host.top - riderH + 16, left: branch.left - host.left + 18 }
+      const surface = branch.top + branch.height * 0.58
+      return {
+        top: surface - host.top - riderH + 8,
+        left: branch.left - host.left + 18,
+        woodTop: branch.top - host.top,
+      }
     }
     const low = seatTop(lowPerch)
     const high = seatTop(highPerch)
-    if (low && climbHome == null) climbHome = low.top
-    const home = climbHome ?? low?.top ?? 0
-    const lifted = home - t * host.height * 0.08
-    const clear = Math.sin(Math.min(t, 0.28) / 0.28 * Math.PI / 2) * (1 - eased)
-    if (high && climbHome != null) {
-      const seatLeft = low?.left ?? high.left
-      badge.style.top = `${lifted + (high.top - lifted) * eased}px`
-      badge.style.left = `${seatLeft + (high.left - seatLeft) * eased - 42 * clear}px`
-    } else if (low) {
-      badge.style.top = `${low.top}px`
-      badge.style.left = `${low.left}px`
+    if (low && climbHome == null) {
+      climbHome = low.top
+      riderY = low.top
     }
+    const home = climbHome ?? low?.top ?? riderY
+    const riderH = badge.offsetHeight || host.height * 0.28
+    const branchTop = high?.woodTop ?? null
+    if (climbPhase === 'sit' && riseTarget > 0.08) {
+      climbPhase = 'liftoff'
+      phaseAt = now
+      settleFrom = riderY
+    }
+    if (climbPhase === 'liftoff' && now - phaseAt > 680) {
+      climbPhase = 'climb'
+      phaseAt = now
+    }
+    let x = low?.left ?? high?.left ?? 0
+    if (climbPhase === 'sit') {
+      riderY = low?.top ?? home
+      x = low?.left ?? x
+      hangBlend = 0
+    } else if (climbPhase === 'liftoff') {
+      const u = Math.min(1, (now - phaseAt) / 680)
+      const risen = 1 - (1 - u) * (1 - u)
+      riderY = settleFrom - risen * host.height * 0.14
+      hangBlend = smooth(u)
+      x = low?.left ?? x
+    } else if (climbPhase === 'climb') {
+      const glide = Math.min(home - host.height * 0.06, host.height * 0.46)
+      riderY += (glide - riderY) * 0.08
+      hangBlend = 1
+      if (branchTop != null && branchTop > -260 && branchTop < riderY - 40 && t > 0.5) {
+        climbPhase = 'clear'
+        phaseAt = now
+      }
+    }
+    if (climbPhase === 'clear') {
+      hangBlend = 1
+      if (branchTop != null) {
+        const above = branchTop - riderH - 28
+        riderY = riderY > above ? Math.max(above, riderY - 70) : riderY + (above - riderY) * 0.2
+      }
+      const feet = riderY + riderH
+      const passed = branchTop != null && feet < branchTop - 8
+      const landLine = Math.min(250, host.height * 0.42)
+      if (passed && branchTop != null && branchTop > landLine && (t > 0.72 || (pendingWin && now - phaseAt > 200))) {
+        climbPhase = 'settle'
+        phaseAt = now
+        settleFrom = riderY
+      }
+    }
+    if (climbPhase === 'settle') {
+      const u = Math.min(1, (now - phaseAt) / 700)
+      const seat = high?.top ?? home
+      riderY = settleFrom + (seat - settleFrom) * smooth(u)
+      hangBlend = 1 - smooth(Math.min(1, u / 0.5))
+      x = high?.left ?? x
+      if (u >= 1) {
+        climbPhase = 'landed'
+        phaseAt = now
+        contactAt = now
+        riderY = high?.top ?? riderY
+        hangBlend = 0
+      }
+    }
+    if (climbPhase === 'landed') {
+      riderY = high?.top ?? riderY
+      x = high?.left ?? x
+      hangBlend = 0
+      if (pendingWin && !finaleReady) {
+        finaleReady = true
+        window.clearTimeout(dwellTimer)
+        dwellTimer = window.setTimeout(() => maybeFinish(), 1600)
+      }
+    }
+    if (pendingWin && t > 0.98 && climbPhase !== 'settle' && climbPhase !== 'landed' && climbPhase !== 'clear') {
+      climbPhase = 'clear'
+      phaseAt = now
+    }
+    const flying = climbPhase === 'liftoff' || climbPhase === 'climb' || climbPhase === 'clear' || (climbPhase === 'settle' && hangBlend > 0.35)
+    badge.classList.toggle('flying', flying)
+    badge.classList.toggle('seated', !flying)
+    badge.classList.toggle('grounded', hangBlend < 0.2)
+    badge.dataset.phase = climbPhase
+    const poseEl = badge.querySelector<HTMLElement>('.mascot-pose')
+    const sitImg = badge.querySelector<HTMLElement>('.buddy.sit')
+    const hangImg = badge.querySelector<HTMLElement>('.buddy.hang')
+    if (sitImg) sitImg.style.opacity = String(1 - hangBlend)
+    if (hangImg) hangImg.style.opacity = String(hangBlend)
+    let scaleY = 1
+    if (climbPhase === 'landed') {
+      const age = now - contactAt
+      if (age < 360) {
+        const p = age / 360
+        scaleY = p < 0.34 ? 1 - 0.1 * (p / 0.34) : p < 0.68 ? 0.9 + 0.16 * ((p - 0.34) / 0.34) : 1.06 - 0.06 * ((p - 0.68) / 0.32)
+      }
+    }
+    if (poseEl) poseEl.style.transform = scaleY === 1 ? '' : `scale(1, ${scaleY.toFixed(3)})`
+    badge.style.top = `${riderY}px`
+    badge.style.left = `${x}px`
     paintBunch()
-    if (pendingWin && !finaleReady && t > 0.98) {
-      finaleReady = true
-      window.clearTimeout(dwellTimer)
-      dwellTimer = window.setTimeout(() => maybeFinish(), 1700)
+    const bunch = poseEl?.querySelector<HTMLElement>('.bunch')
+    if (bunch) {
+      const short = host.height < 520
+      const handX = (short ? 86 : 78) - hangBlend * (short ? 8 : 6)
+      const handY = (short ? 4 : 16) * (1 - hangBlend) + hangBlend * (short ? -2 : 3)
+      bunch.style.left = `${handX}%`
+      bunch.style.top = `${handY}%`
+      const wood = branchTop
+      if (hangBlend > 0.5 && wood != null && riderY + 8 > wood && wood > riderY - 150) {
+        const room = Math.max(0, wood - riderY - 4)
+        const scale = Math.max(0.22, Math.min(1, room / (short ? 70 : 108)))
+        bunch.style.transform = `scale(${scale.toFixed(3)})`
+        bunch.style.transformOrigin = '40% 100%'
+      } else {
+        bunch.style.transform = ''
+      }
     }
   }
 
@@ -695,8 +808,11 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     hold.type = 'button'
     badge = hold
     badge.className = 'hold target-badge'
-    badge.innerHTML = `<span class="perch" aria-hidden="true"></span><span class="mascot-pose"><svg class="leash" viewBox="0 0 34 120" preserveAspectRatio="none" aria-hidden="true"><path d="M15 1 C 28 36, 6 78, 17 119" stroke="#7a4a28" stroke-width="5" fill="none" stroke-linecap="round"/></svg><img class="buddy" alt="" src="${poseReady?.src || monkeyRaise}" /><span class="held"><span class="halo" aria-hidden="true"></span><span class="example"></span><span class="gift-tag" hidden></span><span class="pips" hidden><i></i><i></i><i></i></span></span></span>`
-    mascot = badge.querySelector('img')
+    const climbing = Boolean(specFor(state.level).climb)
+    const sittingSrc = climbing ? sitBranch : poseReady?.src || monkeyRaise
+    const hangImg = climbing ? `<img class="buddy hang" alt="" src="${floatArt}" style="opacity:0" />` : ''
+    badge.innerHTML = `<span class="perch" aria-hidden="true"></span><span class="mascot-pose"><svg class="leash" viewBox="0 0 34 120" preserveAspectRatio="none" aria-hidden="true"><path d="M15 1 C 28 36, 6 78, 17 119" stroke="#7a4a28" stroke-width="5" fill="none" stroke-linecap="round"/></svg><img class="buddy sit" alt="" src="${sittingSrc}" />${hangImg}<span class="held"><span class="halo" aria-hidden="true"></span><span class="example"></span><span class="gift-tag" hidden></span><span class="pips" hidden><i></i><i></i><i></i></span></span></span>`
+    mascot = badge.querySelector('img.sit')
     if (mascot) mascot.dataset.stay = 'monkey'
     badge.addEventListener('click', () => {
       api.play('ui')
@@ -774,6 +890,10 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     riseV = 0
     riseTarget = 0
     climbHome = null
+    climbPhase = 'sit'
+    hangBlend = 0
+    riderY = 0
+    frozenT = null
     bunchCount = 2
     pendingWin = false
     window.clearTimeout(dwellTimer)
@@ -824,11 +944,6 @@ export function createMonkeyGame(api: GameApi): RunningGame {
       riseV += (omega * omega * err - 2 * omega * riseV) * dt
       rise += riseV * dt
       placeClimb()
-      if (pendingWin && !finaleReady && Math.abs(rise - goal) < 0.12 && Math.abs(riseV) < 0.4) {
-        finaleReady = true
-        window.clearTimeout(dwellTimer)
-        dwellTimer = window.setTimeout(() => maybeFinish(), 1700)
-      }
     }
     sweepFx()
     layoutMeter()

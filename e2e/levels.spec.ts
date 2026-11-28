@@ -88,7 +88,7 @@ test('each level enforces its rule and the sky stays clear', async ({ page }) =>
     await expect(page.locator('.monkey-game')).toHaveAttribute('data-scene', RULES[level]!.scene)
     await expect(page.locator('.play-screen')).toHaveAttribute('data-scene', RULES[level]!.scene)
     if (level === 12) await expect(page.locator('.finale-target')).toBeVisible()
-    if (level === 5) await expect(page.locator('.leaf-cover')).toBeVisible()
+    await expect(page.locator('.leaf-cover')).toHaveCount(0)
 
     const spoken = await page.evaluate(() => {
       const rule = document.querySelector('.hold')?.getAttribute('data-rule') ?? ''

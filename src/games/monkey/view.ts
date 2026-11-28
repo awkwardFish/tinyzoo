@@ -77,6 +77,8 @@ export function createMonkeyGame(api: GameApi): RunningGame {
   let rise = 0
   let riseV = 0
   let riseTarget = 0
+  let climbHome: number | null = null
+  let dwellTimer = 0
   let bunchCount = 2
   let pendingWin = false
   let slotsReady = false
@@ -85,7 +87,6 @@ export function createMonkeyGame(api: GameApi): RunningGame {
   let cheerStep = 0
   let lowPerch: HTMLElement | null = null
   let highPerch: HTMLElement | null = null
-  let leaf: HTMLElement | null = null
   const recentTap = new Map<number, number>()
   const cheers = ['happy', 'cheer', 'giggle', 'dance', 'bonk'] as const
 
@@ -157,7 +158,10 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     bunch.replaceChildren()
     angles.forEach((deg, index) => {
       const rad = (deg * Math.PI) / 180
-      const len = (flying ? 68 : Math.max(54, 108 - bunchCount * 4)) + (index % 2) * 6
+      const room = root?.clientHeight ?? 800
+      const len = (flying
+        ? Math.min(68, Math.max(48, room * 0.1))
+        : Math.max(40, Math.min(108 - bunchCount * 4, room * 0.16))) + (index % 2) * 6
       const x = Math.sin(rad) * len
       const y = -Math.cos(rad) * len
       const string = document.createElement('div')
@@ -179,16 +183,17 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     if (!meter || !badge) return
     const goal = state.target.goal
     const finale = Boolean(specFor(state.level).climb)
-    if (meter.dataset.goal !== String(goal) || meter.querySelectorAll('.slot').length !== goal) {
+    const slotCount = finale ? 0 : goal
+    if (meter.dataset.goal !== String(goal) || meter.querySelectorAll('.slot').length !== slotCount) {
       meter.dataset.goal = String(goal)
       const target = finale
         ? `<div class="finale-target" style="color:${COLOR_HEX[state.target.color ?? 'red']}">${balloonSvg('circle', { clip: `finale${roundToken}` })}</div>`
         : ''
-      const slots = Array.from({ length: goal }, () => `<div class="slot">${outlineSvg()}</div>`).join('')
-      meter.innerHTML = `${target}<div class="slot-row">${slots}</div>`
+      const slots = finale ? '' : `<div class="slot-row">${Array.from({ length: goal }, () => `<div class="slot">${outlineSvg()}</div>`).join('')}</div>`
+      meter.innerHTML = `${target}${slots}`
       shownFilled = 0
     }
-    meter.dataset.filled = String(shownFilled)
+    meter.dataset.filled = String(finale ? state.popped : shownFilled)
     if (state.target.swapped && !saidSwap) {
       saidSwap = true
       const word = state.target.mode === 'shape' ? shapeWord(state.target.shape ?? 'star') : (state.target.color ?? 'blue')
@@ -263,39 +268,54 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     if (!badge || !lowPerch || !highPerch || !root) return
     const goal = Math.max(1, state.target.goal)
     const shown = rise / goal
-    const flying = riseTarget > 0.12 && !(pendingWin && Math.abs(rise - goal) < 0.12)
+    const t = Math.min(Math.max(shown, 0), 1)
+    const arrive = t <= 0.78 ? 0 : Math.min(1, (t - 0.78) / 0.22)
+    const eased = arrive * arrive * (3 - 2 * arrive)
+    const flying = riseTarget > 0.12 && eased < 0.72
     badge.classList.toggle('flying', flying)
     badge.classList.toggle('seated', !flying)
     if (mascot) mascot.src = flying ? floatArt : monkeyRaise
-    const t = Math.min(Math.max(shown, 0), 1)
-    // The ground view leaves in the first fifth of the climb, then the camera holds
-    // on the canopy so the rest of the rise reads as height.
-    const pan = 42 * Math.min(1, t / 0.2)
-    lowPerch.style.bottom = `${32 - t * 80}vh`
-    lowPerch.style.opacity = '1'
-    lowPerch.hidden = flying || t > 0.16
-    highPerch.style.top = 'auto'
-    highPerch.style.bottom = `${26 + (1 - t) * 18}vh`
-    highPerch.style.opacity = t < 0.62 ? '0' : '1'
     const screen = root.closest<HTMLElement>('.play-screen')
-    screen?.style.setProperty('--climb-pos', `${100 - pan}%`)
-    screen?.style.setProperty('--cover', `${33 - (pan / 42) * 9}vh`)
+    // One continuous scroll for the whole climb. The spring on `rise` eases each pop.
+    screen?.style.setProperty('--climb-pos', `${100 - t * 62}%`)
+    const trunk = root.querySelector<HTMLElement>('.climb-trunk')
+    if (trunk) trunk.style.transform = `translateY(${t * 14}vh)`
+    const sit = 30
+    lowPerch.style.bottom = `${sit - t * 95}vh`
+    lowPerch.style.opacity = '1'
+    lowPerch.hidden = t > 0.78
+    highPerch.style.top = 'auto'
+    highPerch.style.bottom = `${sit + (1 - t) * 150}vh`
+    highPerch.style.opacity = '1'
+    highPerch.hidden = false
     const host = root.getBoundingClientRect()
-    const seat = !flying && shown > 0.55 ? highPerch : lowPerch
-    const branch = seat.querySelector('.branch')?.getBoundingClientRect()
-    if (!flying && branch && branch.height > 8) {
-      const seatY = branch.top + branch.height * 0.38
-      const riderH = badge.offsetHeight || host.height * 0.28
-      badge.style.top = `${seatY - host.top - riderH * 0.7}px`
-      badge.style.left = `${branch.left - host.left + 18}px`
-      paintBunch()
-      return
+    const seatTop = (perch: HTMLElement) => {
+      const branch = perch.querySelector('.branch')?.getBoundingClientRect()
+      if (!branch || branch.height < 8) return null
+      const riderH = badge?.offsetHeight || host.height * 0.28
+      const surface = branch.top + branch.height * 0.62
+      return { top: surface - host.top - riderH + 16, left: branch.left - host.left + 18 }
     }
-    const lift = Math.min(1, t / 0.22)
-    badge.style.left = '8vw'
-    // Stay under the slot row. The float pose is tall, so the fist cannot sit in the HUD band.
-    badge.style.top = `${Math.max(300, host.height * (0.58 - lift * 0.08))}px`
+    const low = seatTop(lowPerch)
+    const high = seatTop(highPerch)
+    if (low && climbHome == null) climbHome = low.top
+    const home = climbHome ?? low?.top ?? 0
+    const lifted = home - t * host.height * 0.08
+    const clear = Math.sin(Math.min(t, 0.28) / 0.28 * Math.PI / 2) * (1 - eased)
+    if (high && climbHome != null) {
+      const seatLeft = low?.left ?? high.left
+      badge.style.top = `${lifted + (high.top - lifted) * eased}px`
+      badge.style.left = `${seatLeft + (high.left - seatLeft) * eased - 42 * clear}px`
+    } else if (low) {
+      badge.style.top = `${low.top}px`
+      badge.style.left = `${low.left}px`
+    }
     paintBunch()
+    if (pendingWin && !finaleReady && t > 0.98) {
+      finaleReady = true
+      window.clearTimeout(dwellTimer)
+      dwellTimer = window.setTimeout(() => maybeFinish(), 1700)
+    }
   }
 
   const hudBottom = () => {
@@ -568,8 +588,19 @@ export function createMonkeyGame(api: GameApi): RunningGame {
         bunchCount = 2 + state.popped
         riseTarget = state.popped >= state.target.goal ? state.target.goal + 0.5 : state.popped
         paintBunch()
+        if (meter) meter.dataset.filled = String(state.popped)
+        if (result.done) {
+          slotsReady = true
+          api.particles.confetti(api.reducedMotion(), false)
+          api.play('win')
+          window.clearTimeout(dwellTimer)
+          dwellTimer = window.setTimeout(() => {
+            finaleReady = true
+            maybeFinish()
+          }, 7000)
+        }
       }
-      flyToSlot(color, shape, cx, cy)
+      if (!specFor(state.level).climb) flyToSlot(color, shape, cx, cy)
     }
     if (result.type === 'wrong') badge?.classList.add('remind')
     if (result.type === 'boss') {
@@ -664,7 +695,7 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     hold.type = 'button'
     badge = hold
     badge.className = 'hold target-badge'
-    badge.innerHTML = `<span class="perch" aria-hidden="true"></span><span class="mascot-pose"><span class="leash" aria-hidden="true"></span><img class="buddy" alt="" src="${poseReady?.src || monkeyRaise}" /><span class="held"><span class="halo" aria-hidden="true"></span><span class="example"></span><span class="gift-tag" hidden></span><span class="pips" hidden><i></i><i></i><i></i></span></span></span>`
+    badge.innerHTML = `<span class="perch" aria-hidden="true"></span><span class="mascot-pose"><svg class="leash" viewBox="0 0 34 120" preserveAspectRatio="none" aria-hidden="true"><path d="M15 1 C 28 36, 6 78, 17 119" stroke="#7a4a28" stroke-width="5" fill="none" stroke-linecap="round"/></svg><img class="buddy" alt="" src="${poseReady?.src || monkeyRaise}" /><span class="held"><span class="halo" aria-hidden="true"></span><span class="example"></span><span class="gift-tag" hidden></span><span class="pips" hidden><i></i><i></i><i></i></span></span></span>`
     mascot = badge.querySelector('img')
     if (mascot) mascot.dataset.stay = 'monkey'
     badge.addEventListener('click', () => {
@@ -707,17 +738,10 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     climbTrunk.className = 'climb-trunk'
     climbTrunk.alt = ''
     climbTrunk.src = trunkArt
-    const foliage = document.createElement('div')
-    foliage.className = 'foliage-cover'
-    foliage.setAttribute('aria-hidden', 'true')
     lowPerch.hidden = !climb
     highPerch.hidden = !climb
-    leaf = document.createElement('div')
-    leaf.className = 'leaf-cover'
-    leaf.hidden = !specFor(state.level).leaf
-    field.append(leaf)
     applyScene(state.target.scene ?? sceneFor(state.level))
-    root.append(field, climbTrunk, foliage, lowPerch, highPerch, badge, meter, mapButton)
+    root.append(field, climbTrunk, lowPerch, highPerch, badge, meter, mapButton)
     paintChrome()
   }
 
@@ -749,8 +773,10 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     rise = 0
     riseV = 0
     riseTarget = 0
+    climbHome = null
     bunchCount = 2
     pendingWin = false
+    window.clearTimeout(dwellTimer)
     slotsReady = false
     finaleReady = !specFor(next).climb
     saidSwap = false
@@ -798,21 +824,10 @@ export function createMonkeyGame(api: GameApi): RunningGame {
       riseV += (omega * omega * err - 2 * omega * riseV) * dt
       rise += riseV * dt
       placeClimb()
-      if (pendingWin && Math.abs(rise - goal) < 0.1 && Math.abs(riseV) < 0.3) {
+      if (pendingWin && !finaleReady && Math.abs(rise - goal) < 0.12 && Math.abs(riseV) < 0.4) {
         finaleReady = true
-        maybeFinish()
-      }
-    }
-    if (specFor(state.level).leaf && leaf && field) {
-      const match = field.querySelector<HTMLElement>('.balloon[data-match="yes"][data-lane="0"]')
-      if (match) {
-        const box = match.getBoundingClientRect()
-        const host = field.getBoundingClientRect()
-        leaf.hidden = false
-        leaf.style.width = `${Math.round(box.width * 0.92)}px`
-        leaf.style.height = `${Math.round(box.height * 0.5)}px`
-        leaf.style.left = `${box.left - host.left + box.width * 0.18}px`
-        leaf.style.top = `${box.top - host.top - box.height * 0.04}px`
+        window.clearTimeout(dwellTimer)
+        dwellTimer = window.setTimeout(() => maybeFinish(), 1700)
       }
     }
     sweepFx()

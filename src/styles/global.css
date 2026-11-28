@@ -497,18 +497,6 @@ button:focus-visible, .sun:focus-visible {
   background-size: auto 150%;
   background-position: center var(--climb-pos, 100%);
 }
-.foliage-cover {
-  display: none;
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  pointer-events: none;
-  background: var(--scene) center var(--climb-pos, 100%) / auto 150% no-repeat;
-  filter: saturate(0.72) brightness(1.12);
-  -webkit-mask-image: linear-gradient(to bottom, transparent calc(100% - var(--cover, 33vh) - 6vh), #000 calc(100% - var(--cover, 33vh)));
-  mask-image: linear-gradient(to bottom, transparent calc(100% - var(--cover, 33vh) - 6vh), #000 calc(100% - var(--cover, 33vh)));
-}
-.monkey-game.climb .foliage-cover { display: block; }
 @media (min-aspect-ratio: 1/1) {
   .play-monkey { background-color: #7ec4ef; }
   .play-monkey::before {
@@ -518,14 +506,9 @@ button:focus-visible, .sun:focus-visible {
     -webkit-mask-image: none;
     mask-image: none;
   }
-  .play-monkey.finale-climb::before,
-  .monkey-game.climb .foliage-cover {
+  .play-monkey.finale-climb::before {
     background: var(--scene-land) center var(--climb-pos, 100%) / auto 150% no-repeat;
     filter: saturate(0.72) brightness(1.12);
-  }
-  .monkey-game.climb .foliage-cover {
-    -webkit-mask-image: linear-gradient(to bottom, transparent calc(100% - var(--cover, 33vh) - 6vh), #000 calc(100% - var(--cover, 33vh)));
-    mask-image: linear-gradient(to bottom, transparent calc(100% - var(--cover, 33vh) - 6vh), #000 calc(100% - var(--cover, 33vh)));
   }
 }
 .play-monkey .stage,
@@ -1660,9 +1643,10 @@ input[type="range"]::-webkit-slider-thumb {
   width: clamp(100px, 26vmin, 260px);
   aspect-ratio: 762 / 818;
   height: auto;
-  transform-origin: 50% 70%;
+  transform-origin: 50% 80%;
   pointer-events: none;
   z-index: 1;
+  animation: hold-look 3.4s ease-in-out infinite;
 }
 .hold .buddy {
   position: absolute;
@@ -1674,20 +1658,20 @@ input[type="range"]::-webkit-slider-thumb {
   pointer-events: none;
   transform-origin: 50% 80%;
   z-index: 2;
-  animation: hold-look 3.4s ease-in-out infinite;
+  animation: none;
 }
 .hold .leash {
   position: absolute;
   left: 83%;
   top: -8%;
-  width: 5px;
-  height: 26%;
-  margin-left: -2px;
-  border-radius: 4px;
-  background: #7a4a28;
+  width: 30px;
+  height: 48%;
+  transform: translate(-50%, 0);
+  overflow: visible;
   z-index: 1;
   pointer-events: none;
 }
+.hold .leash path { stroke: #7a4a28; }
 .hold .held {
   position: absolute;
   left: 83%;
@@ -1698,7 +1682,6 @@ input[type="range"]::-webkit-slider-thumb {
   transform-origin: 50% 100%;
   pointer-events: none;
   z-index: 3;
-  animation: hold-bob 2.6s ease-in-out infinite;
 }
 .hold .halo {
   position: absolute;
@@ -1728,13 +1711,11 @@ input[type="range"]::-webkit-slider-thumb {
   overflow: visible;
   filter: drop-shadow(0 6px 0 rgba(80, 40, 10, 0.12));
 }
-.hold .example { overflow: hidden; border-radius: 50%; }
+.hold .example { overflow: visible; border-radius: 0; }
+.hold .example .twine { display: none; }
 .hold .example svg { width: 100%; height: 132%; position: absolute; left: 0; top: -4%; }
-.hold.remind .held,
-.hold.redirect .held { animation: hold-show 0.7s ease; }
 .hold.hmm .mascot-pose,
 .hold.oops .mascot-pose { animation: hmm-shake 0.55s ease; }
-.hold.happy .held { animation: lift-balloon 0.62s ease; }
 .hold.happy .mascot-pose { animation: happy-tilt 0.62s ease; }
 .hold.bye-pose .mascot-pose { animation: bye-wave 0.7s ease; }
 .hold.cheer .mascot-pose { animation: cheer-pose 0.7s ease; }
@@ -1764,9 +1745,9 @@ input[type="range"]::-webkit-slider-thumb {
   0%, 100% { transform: rotate(0deg); }
   50% { transform: rotate(2deg); }
 }
-@keyframes hold-bob {
-  0%, 100% { transform: translate(-50%, -100%); }
-  50% { transform: translate(-50%, calc(-100% - 7px)); }
+@keyframes hold-sway {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(1.6deg); }
 }
 @keyframes hold-show {
   0%, 100% { transform: translate(-50%, -100%) rotate(-4deg); }
@@ -1954,7 +1935,7 @@ input[type="range"]::-webkit-slider-thumb {
   .hold .mascot-pose { width: clamp(112px, 30vh, 240px); }
   .jar { bottom: 8%; width: 35vmin; height: auto; }
   .hold .held { top: -8%; }
-  .hold .leash { top: -14%; height: 30%; }
+  .hold .leash { top: -14%; height: 54%; }
   .preview-balloon { width: 64px; height: 64px; }
   .next-preview { min-height: 96px; padding-bottom: 28px; }
 }
@@ -2030,7 +2011,10 @@ input[type="range"]::-webkit-slider-thumb {
   bottom: auto;
   width: 100%;
 }
-.monkey-game.climb .hold.seated .buddy { clip-path: inset(0 0 9% 0); }
+.climb-trunk {
+  -webkit-mask-image: linear-gradient(#000 0 78%, transparent 97%);
+  mask-image: linear-gradient(#000 0 78%, transparent 97%);
+}
 .bunch {
   position: absolute;
   width: 0;

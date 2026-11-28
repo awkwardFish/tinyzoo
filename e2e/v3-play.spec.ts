@@ -78,7 +78,10 @@ test('every level finishes, slots stay big, and the finale sits on a trunk', asy
     for (let level = 1; level <= 12; level++) {
       await boot(page, level, size.width, size.height)
       await expect(page.locator('.jar')).toHaveCount(0)
-      await expect(page.locator('.slot')).toHaveCount(await page.locator('.meter').getAttribute('data-goal').then(Number))
+      const goal = Number(await page.locator('.meter').getAttribute('data-goal'))
+      const finale = level === 12
+      await expect(page.locator('.slot')).toHaveCount(finale ? 0 : goal)
+      if (finale) await expect(page.locator('.finale-target')).toBeVisible()
       const slot = await page.evaluate(() => {
         const widths = [...document.querySelectorAll<HTMLElement>('.slot')].map((node) => parseFloat(getComputedStyle(node).width))
         const back = document.querySelector('.home-back')!.getBoundingClientRect()

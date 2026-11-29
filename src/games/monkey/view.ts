@@ -86,7 +86,9 @@ export function createMonkeyGame(api: GameApi): RunningGame {
   let riderY = 0
   let settleFrom = 0
   let contactAt = 0
-  let frozenT: number | null = null
+  let seatMark: number | null = null
+  let homeX: number | null = null
+  let branchShift = 0
   let bunchCount = 2
   let pendingWin = false
   let slotsReady = false
@@ -157,8 +159,7 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     }
     const color = state.target.color ?? 'red'
     const shape = state.target.mode === 'shape' ? state.target.shape ?? 'star' : 'circle'
-    const flying = Boolean(badge?.classList.contains('flying'))
-    const key = `${bunchCount}:${color}:${shape}:${flying ? 'up' : 'sit'}`
+    const key = `${bunchCount}:${color}:${shape}`
     if (bunch.dataset.key === key) return
     bunch.dataset.key = key
     bunch.dataset.count = String(bunchCount)
@@ -168,9 +169,7 @@ export function createMonkeyGame(api: GameApi): RunningGame {
       const rad = (deg * Math.PI) / 180
       const room = root?.clientHeight ?? 800
       const short = room < 520
-      const len = (flying
-        ? Math.min(short ? 34 : 58, Math.max(short ? 22 : 40, room * (short ? 0.055 : 0.08)))
-        : Math.min(short ? 28 : 64, Math.max(short ? 18 : 36, room * (short ? 0.045 : 0.09)))) + (index % 2) * (short ? 2 : 4)
+      const len = Math.min(short ? 32 : 50, Math.max(short ? 22 : 36, room * (short ? 0.05 : 0.065))) + (index % 2) * 2
       const x = Math.sin(rad) * len
       const y = -Math.cos(rad) * len
       const string = document.createElement('div')
@@ -282,19 +281,18 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     if (!badge || !lowPerch || !highPerch || !root) return
     const now = performance.now()
     const t = Math.min(Math.max(rise / Math.max(1, state.target.goal), 0), 1)
-    if ((climbPhase === 'settle' || climbPhase === 'landed') && frozenT == null) frozenT = t
-    const scroll = frozenT ?? t
     const screen = root.closest<HTMLElement>('.play-screen')
-    screen?.style.setProperty('--climb-pos', `${100 - scroll * 62}%`)
+    screen?.style.setProperty('--climb-pos', `${100 - t * 62}%`)
     const trunk = root.querySelector<HTMLElement>('.climb-trunk')
-    if (trunk) trunk.style.transform = `translateY(${scroll * 14}vh)`
-    const sitLine = 30
-    lowPerch.style.bottom = `${sitLine - scroll * 95}vh`
-    lowPerch.style.opacity = scroll < 0.62 ? '1' : String(Math.max(0, 1 - (scroll - 0.62) / 0.2))
-    lowPerch.hidden = scroll > 0.88
-    const approach = smooth(Math.max(0, (scroll - 0.6) / 0.4))
+    if (trunk) trunk.style.transform = `translateY(${t * 14}vh)`
+    const hostNow = root.getBoundingClientRect()
+    const perchBottom = Math.max(20, hostNow.height * 0.38 - 98)
+    lowPerch.style.bottom = `${perchBottom - t * hostNow.height * 0.9}px`
+    lowPerch.style.opacity = t < 0.62 ? '1' : String(Math.max(0, 1 - (t - 0.62) / 0.2))
+    lowPerch.hidden = t > 0.88
+    const approach = smooth(Math.max(0, (t - 0.5) / 0.5))
     highPerch.style.top = 'auto'
-    highPerch.style.bottom = `${sitLine + (1 - approach) * 165}vh`
+    highPerch.style.bottom = `${perchBottom + (1 - approach) * hostNow.height * 0.92}px`
     highPerch.style.opacity = '1'
     highPerch.hidden = false
     const host = root.getBoundingClientRect()
@@ -304,7 +302,7 @@ export function createMonkeyGame(api: GameApi): RunningGame {
       const riderH = badge?.offsetHeight || host.height * 0.28
       const surface = branch.top + branch.height * 0.58
       return {
-        top: surface - host.top - riderH + 8,
+        top: surface - host.top - riderH + 16,
         left: branch.left - host.left + 18,
         woodTop: branch.top - host.top,
       }
@@ -314,10 +312,19 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     if (low && climbHome == null) {
       climbHome = low.top
       riderY = low.top
+      homeX = low.left
+      seatMark = low.woodTop
     }
     const home = climbHome ?? low?.top ?? riderY
     const riderH = badge.offsetHeight || host.height * 0.28
     const branchTop = high?.woodTop ?? null
+    const short = host.height < 520
+    const back = document.querySelector('.home-back')?.getBoundingClientRect()
+    const bunchUp = short ? 56 : 96
+    const ceiling = 4 + bunchUp
+    const hangY = Math.max(ceiling, Math.min(host.height * 0.42 - riderH * 0.35, host.height - riderH - 12))
+    const floorY = host.height - riderH - (short ? 28 : 16)
+    const clampY = (y: number) => Math.max(ceiling, Math.min(floorY, y))
     if (climbPhase === 'sit' && riseTarget > 0.08) {
       climbPhase = 'liftoff'
       phaseAt = now
@@ -327,7 +334,7 @@ export function createMonkeyGame(api: GameApi): RunningGame {
       climbPhase = 'climb'
       phaseAt = now
     }
-    let x = low?.left ?? high?.left ?? 0
+    let x = homeX ?? low?.left ?? high?.left ?? 0
     if (climbPhase === 'sit') {
       riderY = low?.top ?? home
       x = low?.left ?? x
@@ -335,50 +342,55 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     } else if (climbPhase === 'liftoff') {
       const u = Math.min(1, (now - phaseAt) / 680)
       const risen = 1 - (1 - u) * (1 - u)
-      riderY = settleFrom - risen * host.height * 0.14
+      riderY = settleFrom + (hangY - settleFrom) * risen
       hangBlend = smooth(u)
-      x = low?.left ?? x
+      x = homeX ?? x
     } else if (climbPhase === 'climb') {
-      const glide = Math.min(home - host.height * 0.06, host.height * 0.46)
-      riderY += (glide - riderY) * 0.08
+      riderY += (hangY - riderY) * 0.08
       hangBlend = 1
-      if (branchTop != null && branchTop > -260 && branchTop < riderY - 40 && t > 0.5) {
+      const feet = riderY + riderH
+      if (branchTop != null && branchTop > feet - 90 && branchTop < feet + 36 && t > 0.62) {
         climbPhase = 'clear'
         phaseAt = now
+        settleFrom = riderY
       }
     }
     if (climbPhase === 'clear') {
       hangBlend = 1
-      if (branchTop != null) {
-        const above = branchTop - riderH - 28
-        riderY = riderY > above ? Math.max(above, riderY - 70) : riderY + (above - riderY) * 0.2
-      }
+      const hop = Math.max(ceiling, settleFrom - Math.min(short ? 28 : 42, host.height * 0.05))
+      riderY += (hop - riderY) * 0.16
       const feet = riderY + riderH
-      const passed = branchTop != null && feet < branchTop - 8
-      const landLine = Math.min(250, host.height * 0.42)
-      if (passed && branchTop != null && branchTop > landLine && (t > 0.72 || (pendingWin && now - phaseAt > 200))) {
+      const nearSeat = seatMark == null || (branchTop != null && branchTop > seatMark - 48)
+      if (branchTop != null && feet < branchTop - 4 && nearSeat && (t > 0.8 || pendingWin)) {
         climbPhase = 'settle'
         phaseAt = now
         settleFrom = riderY
       }
     }
     if (climbPhase === 'settle') {
-      const u = Math.min(1, (now - phaseAt) / 700)
       const seat = high?.top ?? home
-      riderY = settleFrom + (seat - settleFrom) * smooth(u)
-      hangBlend = 1 - smooth(Math.min(1, u / 0.5))
-      x = high?.left ?? x
-      if (u >= 1) {
-        climbPhase = 'landed'
+      const hover = branchTop != null ? Math.min(settleFrom, branchTop - riderH - 14) : settleFrom
+      if (branchShift > 12) {
+        riderY += (hover - riderY) * 0.2
+        hangBlend = 1
         phaseAt = now
-        contactAt = now
-        riderY = high?.top ?? riderY
-        hangBlend = 0
+      } else {
+        const u = Math.min(1, (now - phaseAt) / 180)
+        riderY = hover + (seat - hover) * smooth(u)
+        hangBlend = u < 0.05 ? 1 : 0
+        x = homeX ?? x
+        if (u >= 1) {
+          climbPhase = 'landed'
+          phaseAt = now
+          contactAt = now
+          riderY = seat
+          hangBlend = 0
+        }
       }
     }
     if (climbPhase === 'landed') {
       riderY = high?.top ?? riderY
-      x = high?.left ?? x
+      x = homeX ?? x
       hangBlend = 0
       if (pendingWin && !finaleReady) {
         finaleReady = true
@@ -389,8 +401,21 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     if (pendingWin && t > 0.98 && climbPhase !== 'settle' && climbPhase !== 'landed' && climbPhase !== 'clear') {
       climbPhase = 'clear'
       phaseAt = now
+      settleFrom = riderY
     }
-    const flying = climbPhase === 'liftoff' || climbPhase === 'climb' || climbPhase === 'clear' || (climbPhase === 'settle' && hangBlend > 0.35)
+    const feetNow = riderY + riderH
+    const beside = branchTop != null && branchTop < feetNow - 10 && (climbPhase === 'climb' || climbPhase === 'clear' || climbPhase === 'liftoff')
+    const riderW = badge.offsetWidth || (short ? 140 : 200)
+    const wantShift = beside ? Math.max(0, (homeX ?? x) + riderW + 18 - 58) : 0
+    branchShift += (wantShift - branchShift) * (beside ? 0.18 : 0.22)
+    if (!beside && branchShift < 0.5) branchShift = 0
+    highPerch.style.left = `${branchShift.toFixed(1)}px`
+    riderY = clampY(riderY)
+    const minLeft = 8
+    const maxLeft = Math.max(minLeft, host.width - riderW - 8)
+    if (short && back) x = Math.max(x, back.right - host.left + 14)
+    x = Math.max(minLeft, Math.min(maxLeft, x))
+    const flying = climbPhase === 'liftoff' || climbPhase === 'climb' || climbPhase === 'clear' || (climbPhase === 'settle' && hangBlend > 0.45)
     badge.classList.toggle('flying', flying)
     badge.classList.toggle('seated', !flying)
     badge.classList.toggle('grounded', hangBlend < 0.2)
@@ -401,12 +426,10 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     if (sitImg) sitImg.style.opacity = String(1 - hangBlend)
     if (hangImg) hangImg.style.opacity = String(hangBlend)
     let scaleY = 1
-    if (climbPhase === 'landed') {
-      const age = now - contactAt
-      if (age < 360) {
-        const p = age / 360
-        scaleY = p < 0.34 ? 1 - 0.1 * (p / 0.34) : p < 0.68 ? 0.9 + 0.16 * ((p - 0.34) / 0.34) : 1.06 - 0.06 * ((p - 0.68) / 0.32)
-      }
+    const squashAge = climbPhase === 'settle' && branchShift <= 12 ? now - phaseAt : climbPhase === 'landed' ? now - contactAt + 160 : -1
+    if (squashAge >= 0 && squashAge < 320) {
+      const p = squashAge / 320
+      scaleY = p < 0.35 ? 1 - 0.08 * (p / 0.35) : p < 0.7 ? 0.92 + 0.12 * ((p - 0.35) / 0.35) : 1.04 - 0.04 * ((p - 0.7) / 0.3)
     }
     if (poseEl) poseEl.style.transform = scaleY === 1 ? '' : `scale(1, ${scaleY.toFixed(3)})`
     badge.style.top = `${riderY}px`
@@ -414,20 +437,11 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     paintBunch()
     const bunch = poseEl?.querySelector<HTMLElement>('.bunch')
     if (bunch) {
-      const short = host.height < 520
-      const handX = (short ? 86 : 78) - hangBlend * (short ? 8 : 6)
-      const handY = (short ? 4 : 16) * (1 - hangBlend) + hangBlend * (short ? -2 : 3)
+      const handX = (short ? 82 : 76) - hangBlend * (short ? 6 : 4)
+      const handY = (short ? 8 : 18) * (1 - hangBlend) + hangBlend * (short ? 0 : 2)
       bunch.style.left = `${handX}%`
       bunch.style.top = `${handY}%`
-      const wood = branchTop
-      if (hangBlend > 0.5 && wood != null && riderY + 8 > wood && wood > riderY - 150) {
-        const room = Math.max(0, wood - riderY - 4)
-        const scale = Math.max(0.22, Math.min(1, room / (short ? 70 : 108)))
-        bunch.style.transform = `scale(${scale.toFixed(3)})`
-        bunch.style.transformOrigin = '40% 100%'
-      } else {
-        bunch.style.transform = ''
-      }
+      bunch.style.transform = ''
     }
   }
 
@@ -893,7 +907,9 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     climbPhase = 'sit'
     hangBlend = 0
     riderY = 0
-    frozenT = null
+    seatMark = null
+    homeX = null
+    branchShift = 0
     bunchCount = 2
     pendingWin = false
     window.clearTimeout(dwellTimer)

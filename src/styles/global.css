@@ -2007,6 +2007,7 @@ input[type="range"]::-webkit-slider-thumb {
 .monkey-game.climb .hold .leash,
 .monkey-game.climb .hold .halo { display: none; }
 .monkey-game.climb .buddy.hang { display: block; }
+.monkey-game.climb .hold .buddy { filter: none; }
 .monkey-game.climb .hold .mascot-pose {
   position: relative;
   left: 0;
@@ -2014,6 +2015,19 @@ input[type="range"]::-webkit-slider-thumb {
   width: 100%;
   animation: none;
   transform-origin: 50% 100%;
+}
+.monkey-game.climb .hold.grounded .mascot-pose::after {
+  content: "";
+  position: absolute;
+  left: 18%;
+  width: 64%;
+  bottom: 0;
+  height: 12px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 70%, rgba(32, 16, 6, 0.8), rgba(32, 16, 6, 0) 72%);
+  mix-blend-mode: multiply;
+  pointer-events: none;
+  z-index: 3;
 }
 .climb-trunk {
   -webkit-mask-image: linear-gradient(#000 0 78%, transparent 97%);

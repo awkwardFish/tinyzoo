@@ -1,14 +1,12 @@
 # tinyZoo agent guide
 
-## Hard rule: art and animation belong to Grok Bot
+## Hard rule: images are Grok Bot’s, animation is shared
 
-ALL art and animation is produced by Grok Bot. That includes sprites, backgrounds, character parts, Rive `.riv` files, motion design, and mockups.
+**Images** are produced by Grok Bot only: sprites, backgrounds, character body parts, and mockups. The coding agent must never generate, redraw, edit, or substitute an image asset. That includes erasing a seat pad, painting a shadow, trimming a sprite, or regenerating a WebP.
 
-The coding agent must not generate, redraw, edit, or substitute art assets. The coding agent must not fake an animation fix by hand-editing an image (erasing a seat pad, painting a shadow, trimming a sprite, regenerating a WebP).
+**Animation** is shared. For each character, Grok Bot creates the parts, the initial Rive rig, and the first moving sample. Erez approves that sample. After that, the coding agent may tweak timing and motion, add or adjust animations and state machines from those existing parts (the Rive CLI is the expected tool), and adjust placement and timing in code. A new animation still needs Erez’s approval of a moving sample before it is integrated.
 
-If a task needs new or changed art or animation, stop. Write a clear request in [docs/art-requests.md](docs/art-requests.md): what asset, size, states or poses, where it is used, and why. Tell Erez to pass that request to Grok Bot. Wait for the file.
-
-A coding agent may only integrate assets Grok Bot has already delivered, wire them up, and adjust position and timing in code.
+A new or changed **drawing or part** is not a code task. Stop. Append [docs/art-requests.md](docs/art-requests.md) (asset, size, states or poses, where it is used, why). Tell Erez to pass it to Grok Bot. Wait for the file.
 
 Handoff for coding agents (Claude Code) and for Grok Bot (art, animation, prompts). Erez reviews playable builds. He does not want a feature dump, a tutorial, or a regression.
 
@@ -25,7 +23,7 @@ The code on the branch you were given is the source of truth. Older docs describ
 | [docs/balloon-v2-design.md](docs/balloon-v2-design.md) | Proposal. It says the shipping game is unchanged. Do not build it unless Erez asks. |
 | [docs/balloon-v3-design.md](docs/balloon-v3-design.md) | The sheet that led to the current monkey: sitting monkey, slot row, colour burst, climb only on the last level. The file still says it is a proposal and points at [mockup/balloon-v3.html](mockup/balloon-v3.html). |
 | [docs/jungle-twist-options.md](docs/jungle-twist-options.md) | Three replacements for the rejected leaf-on-the-balloon idea, with pictures in [docs/jungle-twists/](docs/jungle-twists/). Patterns is the written recommendation. Erez has not picked one. |
-| [docs/art-requests.md](docs/art-requests.md) | The queue a coding agent writes when it needs art or animation from Grok Bot. |
+| [docs/art-requests.md](docs/art-requests.md) | The queue a coding agent writes when it needs a new or changed drawing or part from Grok Bot. |
 | [mockup/balloon-v2.html](mockup/balloon-v2.html), [mockup/balloon-v3.html](mockup/balloon-v3.html), [mockup/design-sheet.html](mockup/design-sheet.html) | Moving pictures used to approve an idea before it became game code. |
 
 That is the full markdown set.
@@ -206,7 +204,7 @@ Then run `npm test` and the Playwright project that covers the change. A green s
 
 Finish and polish elephant and monkey before starting another game.
 
-- Next art/code job: a layered cut-out monkey in Rive. Separate body parts, the Rive runtime in the page. Not in `package.json` today. Grok Bot makes the art and the `.riv`. The coding agent loads it and wires state. Do not start until the parts list and a moving file exist.
+- Next art/code job: a layered cut-out monkey in Rive. Separate body parts, the Rive runtime in the page. Not in `package.json` today. Grok Bot makes the parts, the first rig, and the first moving sample. After Erez approves that sample, the coding agent may change timing and state machines from those parts. Do not start until the parts and that sample exist.
 - Elephant, not approved: about 10 levels, 2–6 pairs, themes, a baby-and-parent twist, shadow matching. The live game is still three rounds of 2, 3, and 4.
 - Turtle, undecided: pattern shells and matching a shape to an area. [README.md](README.md) still says “tap stars along a path.” Do not build either until he picks.
 - Lion: a 3–4 piece jigsaw (same idea as the README).
@@ -230,7 +228,7 @@ A prompt or an art drop is input, not a merge. Before you code:
 
 - The branch is named, and it is not `main`.
 - The prompt says what must stay pixel-identical (usually levels 1–11, the hub, elephant).
-- Art files are the actual WebP or `.riv` Grok Bot delivered, not a description of them. Put them in the folders above. If the file is missing or wrong, add a row to [docs/art-requests.md](docs/art-requests.md) and stop. Do not redraw it.
+- Image files are the WebP or mockup Grok Bot delivered. If a drawing or part is missing or wrong, add a row to [docs/art-requests.md](docs/art-requests.md) and stop. Do not redraw it. Animation built from parts he already delivered can be edited in Rive, then shown to Erez as a moving sample before it ships.
 - You can refuse a step that breaks a rule in this guide. Say which rule.
 - You still do the QA section yourself. A Bot’s frame review is a list of claims to check, not a sign-off.
 - When you finish, report the SHA, what you verified on video, and an honest list of what is still wrong. Do not hide a one-frame pose snap behind “smooth.”

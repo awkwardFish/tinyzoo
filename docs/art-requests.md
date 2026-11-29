@@ -1,6 +1,6 @@
 # Art requests
 
-Coding agents append a request here when a task needs new or changed art or animation. Grok Bot produces the file. The coding agent does not draw it, edit an image, or invent a stand-in.
+Coding agents append a request here when a task needs a new or changed drawing or part (sprite, background, body part, mockup). Grok Bot produces the file. The coding agent does not draw it, edit an image, or invent a stand-in. Timing and Rive motion built from parts already delivered do not go here.
 
 Erez passes the new request to Grok Bot. Leave delivered rows in place so the next agent can see what was asked.
 

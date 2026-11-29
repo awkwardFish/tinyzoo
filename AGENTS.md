@@ -1,5 +1,15 @@
 # tinyZoo agent guide
 
+## Hard rule: art and animation belong to Grok Bot
+
+ALL art and animation is produced by Grok Bot. That includes sprites, backgrounds, character parts, Rive `.riv` files, motion design, and mockups.
+
+The coding agent must not generate, redraw, edit, or substitute art assets. The coding agent must not fake an animation fix by hand-editing an image (erasing a seat pad, painting a shadow, trimming a sprite, regenerating a WebP).
+
+If a task needs new or changed art or animation, stop. Write a clear request in [docs/art-requests.md](docs/art-requests.md): what asset, size, states or poses, where it is used, and why. Tell Erez to pass that request to Grok Bot. Wait for the file.
+
+A coding agent may only integrate assets Grok Bot has already delivered, wire them up, and adjust position and timing in code.
+
 Handoff for coding agents (Claude Code) and for Grok Bot (art, animation, prompts). Erez reviews playable builds. He does not want a feature dump, a tutorial, or a regression.
 
 The code on the branch you were given is the source of truth. Older docs describe earlier designs. Link them. Do not paste them in again, and do not treat them as the live rules when they disagree with `src/`.
@@ -15,9 +25,10 @@ The code on the branch you were given is the source of truth. Older docs describ
 | [docs/balloon-v2-design.md](docs/balloon-v2-design.md) | Proposal. It says the shipping game is unchanged. Do not build it unless Erez asks. |
 | [docs/balloon-v3-design.md](docs/balloon-v3-design.md) | The sheet that led to the current monkey: sitting monkey, slot row, colour burst, climb only on the last level. The file still says it is a proposal and points at [mockup/balloon-v3.html](mockup/balloon-v3.html). |
 | [docs/jungle-twist-options.md](docs/jungle-twist-options.md) | Three replacements for the rejected leaf-on-the-balloon idea, with pictures in [docs/jungle-twists/](docs/jungle-twists/). Patterns is the written recommendation. Erez has not picked one. |
+| [docs/art-requests.md](docs/art-requests.md) | The queue a coding agent writes when it needs art or animation from Grok Bot. |
 | [mockup/balloon-v2.html](mockup/balloon-v2.html), [mockup/balloon-v3.html](mockup/balloon-v3.html), [mockup/design-sheet.html](mockup/design-sheet.html) | Moving pictures used to approve an idea before it became game code. |
 
-There is no other markdown in the repo.
+That is the full markdown set.
 
 ## Product
 
@@ -168,9 +179,11 @@ A new mini-game, when he has approved the mockup: `src/games/<animal>/logic.ts` 
 
 ### Art
 
-Masters go in `art/masters/` first. `python3 scripts/cutout.py` strips the cream plate and writes `src/assets/characters/*.webp`. Backgrounds are already-cut WebP files imported from `src/assets/scenes.ts`. Monkey poses used by the game include `monkey.webp`, `monkey-raise.webp` (sitting levels, still has the seat disc), and `monkey-sit-branch.webp` (finale branch only). Finale hang, trunk, and branch sheets live in `src/assets/proto/` (`proto-float.webp`, `proto-trunk.webp`, `proto-branch.webp`, plus the unused pose sheets).
+Grok Bot produces these files. The coding agent imports a delivered file and does not run the cutout to invent a new one.
 
-Add a sprite by importing the WebP. Vite hashes it. Do not hotlink. Do not regenerate `monkey-sit-branch.webp` from itself; it was cut from `monkey-raise.webp`. Editing the already-cut file eats the toes.
+Masters live in `art/masters/`. `scripts/cutout.py` is the art pipeline that strips a cream plate and writes `src/assets/characters/*.webp`. Backgrounds are WebP files imported from `src/assets/scenes.ts`. Monkey poses used by the game include `monkey.webp`, `monkey-raise.webp` (sitting levels, still has the seat disc), and `monkey-sit-branch.webp` (finale branch only). Finale hang, trunk, and branch sheets live in `src/assets/proto/` (`proto-float.webp`, `proto-trunk.webp`, `proto-branch.webp`, plus the unused pose sheets).
+
+Wire a delivered sprite by importing the WebP. Vite hashes it. Do not hotlink. `monkey-sit-branch.webp` was cut from `monkey-raise.webp`. Do not edit either file. If the seat, the toes, or the shadow are wrong, that is an art request.
 
 ### Audio and language
 
@@ -206,7 +219,7 @@ Finish and polish elephant and monkey before starting another game.
 - A tall sprite plus the bunch cannot rise above a branch at the top of a phone and stay on screen. Move the world. Keep him in one band. Bring the branch in beside him and slide it under his feet. Do not fly him off the top to “make room.”
 - Freezing the scroll when the settle starts leaves the landing branch high and the sky empty. Scroll until that branch is at the start perch.
 - The bunch disappears if you scale it away, rebuild the node when the pose class flips, or let the fist leave the screen. One node, always attached to the hand that is actually on screen.
-- The seat disc is in `monkey-raise.webp`. Branch scenes need the padless sheet. A wide pale ellipse, even a “shadow,” reads as a cushion. A short dark multiply shadow is the most that belongs under the feet. Pale soles and the light top edge of the bark can still read as a line; do not call that fixed if the frame still shows it.
+- The seat disc is in `monkey-raise.webp`. Branch scenes use the padless sheet Grok Bot delivered. A wide pale ellipse reads as a cushion. Pale soles and the light top edge of the bark can still read as a line. If the pixels are wrong, ask for a new sheet. Do not paint the fix yourself.
 - The fist string is drawn with the pose, behind the hand. A separate straight div detaches and crosses the wood.
 - Image bounding boxes are not the wood and not the body. Check pixels.
 - `npx tsc` is the wrong binary. Zip from inside `dist/` or `index.html` is nested and the deploy is blank.
@@ -217,7 +230,7 @@ A prompt or an art drop is input, not a merge. Before you code:
 
 - The branch is named, and it is not `main`.
 - The prompt says what must stay pixel-identical (usually levels 1–11, the hub, elephant).
-- Art files are the actual WebP or `.riv`, not a description of them. Put them in the folders above. Do not redraw a cut file from the cut file.
+- Art files are the actual WebP or `.riv` Grok Bot delivered, not a description of them. Put them in the folders above. If the file is missing or wrong, add a row to [docs/art-requests.md](docs/art-requests.md) and stop. Do not redraw it.
 - You can refuse a step that breaks a rule in this guide. Say which rule.
 - You still do the QA section yourself. A Bot’s frame review is a list of claims to check, not a sign-off.
 - When you finish, report the SHA, what you verified on video, and an honest list of what is still wrong. Do not hide a one-frame pose snap behind “smooth.”

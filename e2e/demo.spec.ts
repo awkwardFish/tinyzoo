@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { ARTIFACTS } from './artifacts.ts'
 
 async function onScreen(page: Page, selector: string): Promise<Locator | null> {
   const started = Date.now()
@@ -52,7 +53,7 @@ test('shows idle, a miss, a pop, and Next', async ({ page }) => {
   await expect(page.locator('.monkey-game')).toHaveAttribute('data-level', '3')
   await expect(page.locator('.hold')).toBeVisible()
   await page.waitForTimeout(1_200)
-  await page.screenshot({ path: '/opt/cursor/artifacts/idle-level.png' })
+  await page.screenshot({ path: `${ARTIFACTS}/idle-level.png` })
 
   let missed = false
   for (let attempt = 0; attempt < 5 && !missed; attempt++) {
@@ -70,7 +71,7 @@ test('shows idle, a miss, a pop, and Next', async ({ page }) => {
   }
   if (!missed) throw new Error('mouse click did not land on a decoy')
   await page.waitForTimeout(180)
-  await page.screenshot({ path: '/opt/cursor/artifacts/wrong-tap.png' })
+  await page.screenshot({ path: `${ARTIFACTS}/wrong-tap.png` })
   await expect(page.locator('.meter')).toHaveAttribute('data-filled', '0')
   await page.waitForTimeout(200)
 
@@ -86,7 +87,7 @@ test('shows idle, a miss, a pop, and Next', async ({ page }) => {
   }
   await expect(page.locator('.slot.filled')).toHaveCount(1)
   await expect(page.locator('.meter')).toHaveAttribute('data-filled', '1')
-  await page.screenshot({ path: '/opt/cursor/artifacts/correct-pop.png' })
+  await page.screenshot({ path: `${ARTIFACTS}/correct-pop.png` })
 
   for (let n = 0; n < 12; n++) {
     if ((await page.locator('.celebrate').count()) > 0) break
@@ -102,6 +103,6 @@ test('shows idle, a miss, a pop, and Next', async ({ page }) => {
   await page.locator('.level-node[data-level="4"]').tap({ force: true })
   await expect(page.locator('.monkey-game')).toHaveAttribute('data-level', '4', { timeout: 5_000 })
   await expect(page.locator('.hold')).toBeVisible()
-  await page.screenshot({ path: '/opt/cursor/artifacts/next-level.png' })
+  await page.screenshot({ path: `${ARTIFACTS}/next-level.png` })
   await page.waitForTimeout(800)
 })

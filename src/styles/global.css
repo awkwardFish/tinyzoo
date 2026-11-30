@@ -2118,3 +2118,103 @@ input[type="range"]::-webkit-slider-thumb {
     animation-duration: 0.7s !important;
   }
 }
+
+/* Rive rigs (art/v1/rive) ---------------------------------------------- */
+/* The rig element is the body box; the canvas overflows it to show the whole artboard. */
+.rig { position: relative; display: block; overflow: visible; pointer-events: none; }
+.rig-canvas { position: absolute; display: block; max-width: none; pointer-events: none; }
+
+/* Layered scenes (art/v1/scenes) ----------------------------------------- */
+.layered-scene {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: #bfe6f5;
+}
+.ls-layer { position: absolute; display: block; max-width: none; margin: 0; user-select: none; -webkit-user-drag: none; }
+.ls-sky { inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.ls-sky[hidden] { display: none; }
+.ls-far, .ls-mid, .ls-fg, .ls-slot { will-change: transform; }
+.ls-slot { position: absolute; inset: 0; }
+.play-monkey.layered::before { display: none; }
+.play-monkey.layered,
+.play-elephant.layered { background: #bfe6f5; }
+.monkey-game .level-map { position: relative; z-index: 2; }
+
+/* Monkey on the log --------------------------------------------------------- */
+.monkey-game { --rig-w: clamp(96px, 28vmin, 220px); }
+@media (orientation: landscape) {
+  .monkey-game { --rig-w: clamp(84px, 24vh, 220px); }
+}
+.monkey-game[data-mode='play'] .field { z-index: 3; }
+.monkey-game .hold,
+.monkey-game.climb .hold {
+  left: 0;
+  top: 0;
+  bottom: auto;
+  width: var(--rig-w);
+  height: auto;
+  z-index: 6;
+}
+.monkey-game .hold .mascot-pose,
+.monkey-game.climb .hold .mascot-pose {
+  position: relative;
+  left: 0;
+  bottom: auto;
+  width: 100%;
+  height: auto;
+  aspect-ratio: auto;
+  animation: none;
+  transform-origin: 50% 100%;
+}
+.monkey-game .hold .rig { width: 100%; }
+.monkey-game .hold .hang-rig { position: absolute; display: none; pointer-events: none; }
+.monkey-game .hold .hang-rig .buddy.hang {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  animation: none;
+}
+/* One-frame cut between the Rive monkey and the hang sprite: never both at partial opacity. */
+.monkey-game .hold.flying .hang-rig { display: block; }
+.monkey-game .hold.flying .rig { visibility: hidden; }
+.monkey-game .hang-rig .bunch { left: 69%; top: 6.5%; }
+.monkey-game.climb .hold.flying .bunch,
+.monkey-game.climb .hold.seated .bunch { left: 69%; top: 6.5%; }
+
+/* Finale tree: trunk and branch are one group ------------------------------ */
+.finale-tree { position: absolute; inset: 0; pointer-events: none; will-change: transform; }
+.finale-tree:not([data-size]) { visibility: hidden; }
+.finale-tree .climb-trunk {
+  display: block;
+  position: absolute;
+  z-index: 2;
+  bottom: auto;
+  overflow: hidden;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+.finale-tree .trunk-tile { position: absolute; left: 0; width: 100%; max-width: none; margin: 0; display: block; }
+.finale-tree .climb-branch {
+  position: absolute;
+  z-index: 1;
+  max-width: none;
+  margin: 0;
+  /* Mirrored: the cut end tucks into the trunk on the right, the leafy tip points at the monkey. */
+  transform: scaleX(-1);
+  filter: drop-shadow(0 6px 0 rgba(40, 24, 12, 0.12));
+}
+
+/* Rigs in the hub, the elephant game and the celebration ------------------ */
+.play-screen.layered { background-image: none; }
+.play-screen.layered .stage { z-index: 1; }
+.play-screen.layered > .layered-scene { z-index: 0; }
+.enclosure .buddy-slot .rig { flex: none; }
+.elephant-game .mascot-wrap { pointer-events: auto; display: flex; align-items: flex-end; justify-content: center; }
+.elephant-game .mascot-wrap .mascot-rig { height: 100px; width: auto; }
+.cele-buddy.rig { width: auto; filter: none; }

@@ -1,24 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
 
-/** Boxes measured on live prod 6cd0e76 at the same viewports. */
-const LIVE = {
-  '390x844': {
-    buddy: { w: 103, h: 110.5, x: 15.1, y: 667.4 },
-    hold: { w: 133.5, h: 212.4, x: 15.2, y: 573.7 },
-    held: { w: 71.8, h: 71.8 },
-  },
-  '1440x900': {
-    buddy: { w: 237.7, h: 255, x: 14.3, y: 567.5 },
-    hold: { w: 254.9, h: 437, x: 14.5, y: 402.5 },
-    held: { w: 125.4, h: 125.4 },
-  },
-} as const
-
-function close(actual: number, expected: number) {
-  const span = Math.max(40, Math.abs(expected))
-  expect(Math.abs(actual - expected) / span).toBeLessThanOrEqual(0.05)
-}
-
 async function boot(page: Page, width: number, height: number) {
   await page.setViewportSize({ width, height })
   await page.addInitScript(() => {
@@ -41,39 +22,59 @@ async function boot(page: Page, width: number, height: number) {
   const monkey = page.locator('[data-animal="monkey"]')
   if (width < 900) await monkey.tap({ force: true })
   else await monkey.click({ force: true })
-  await page.waitForSelector('.hold .buddy')
+  await page.waitForSelector('.hold .rig')
   await page.waitForTimeout(300)
 }
 
-test('sitting monkey and held balloon match the live build', async ({ page }) => {
-  test.setTimeout(60_000)
-  for (const [key, live] of Object.entries(LIVE)) {
-    const [width, height] = key.split('x').map(Number) as [number, number]
+/**
+ * The Rive monkey (art/v1) replaced the sprite poses, so the old pixel boxes from 6cd0e76 no longer apply.
+ * What must hold on every size: the rig draws, he sits low on the log in the same composition, he holds
+ * the target balloon, and that balloon stays on screen and clear of the HUD.
+ */
+test('Rive monkey sits on the log and holds the target balloon', async ({ page }) => {
+  test.setTimeout(90_000)
+  for (const [width, height] of [
+    [390, 844],
+    [844, 390],
+    [1440, 900],
+  ] as const) {
     await boot(page, width, height)
-    const box = await page.evaluate(() => {
-      const rect = (selector: string) => {
-        const node = document.querySelector(selector)
-        if (!node) return null
-        const box = node.getBoundingClientRect()
-        return { w: box.width, h: box.height, x: box.x, y: box.y }
+    await page.waitForSelector('.hold .rig[data-ready="yes"][data-hold="yes"]', { timeout: 15_000 })
+    await page.waitForTimeout(900)
+    const seen = await page.evaluate(() => {
+      const rig = document.querySelector<HTMLElement>('.hold .rig')!
+      const box = rig.getBoundingClientRect()
+      const canvas = rig.querySelector('canvas')!
+      const ctx = canvas.getContext('2d')
+      let ink = 0
+      if (ctx) {
+        const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data
+        for (let i = 3; i < data.length; i += 4 * 37) if (data[i]! > 40) ink++
       }
+      // Held balloon reach from the rig geometry (src/games/monkey/stage.ts heldReach): right 1.48 box widths, top -0.68 box heights.
+      const held = new DOMRect(box.left + box.width * 0.9, box.top - box.height * 0.68, box.width * 0.6, box.height * 0.75)
+      const hud = [...document.querySelectorAll('.slot-row, .home-back, .open-map')].map((node) => node.getBoundingClientRect())
+      const overlaps = (a: DOMRect, b: DOMRect) =>
+        Math.min(a.right, b.right) - Math.max(a.left, b.left) > 2 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 2
       return {
-        buddy: rect('.hold .buddy'),
-        hold: rect('.hold'),
-        held: rect('.held'),
+        ink,
+        box: { left: box.left, top: box.top, right: box.right, bottom: box.bottom, w: box.width },
+        held: { left: held.left, top: held.top, right: held.right },
+        hudHit: hud.some((zone) => zone.width > 4 && overlaps(held, zone)),
+        flying: document.querySelector('.hold')!.classList.contains('flying'),
       }
     })
-    expect(box.buddy && box.hold && box.held, key).toBeTruthy()
-    close(box.buddy!.w, live.buddy.w)
-    close(box.buddy!.h, live.buddy.h)
-    close(box.buddy!.x, live.buddy.x)
-    close(box.buddy!.y, live.buddy.y)
-    close(box.hold!.w, live.hold.w)
-    close(box.hold!.h, live.hold.h)
-    close(box.hold!.x, live.hold.x)
-    close(box.hold!.y, live.hold.y)
-    close(box.held!.w, live.held.w)
-    close(box.held!.h, live.held.h)
+    const key = `${width}x${height}`
+    expect(seen.ink, key).toBeGreaterThan(200)
+    expect(seen.flying, key).toBe(false)
+    expect(seen.box.left, key).toBeGreaterThanOrEqual(0)
+    expect(seen.box.bottom, key).toBeLessThanOrEqual(height)
+    // On the log: low in the frame in both orientations.
+    expect(seen.box.bottom / height, key).toBeGreaterThan(0.7)
+    expect(seen.box.w, key).toBeGreaterThan(80)
+    expect(seen.held.top, key).toBeGreaterThan(0)
+    expect(seen.held.right, key).toBeLessThan(width)
+    expect(seen.hudHit, key).toBe(false)
   }
 })
 
@@ -134,7 +135,8 @@ test('finale sky balloons stay out of the monkey and the bunch', async ({ page }
       Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 &&
       Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1
     const zones = [
-      document.querySelector('.hold .buddy'),
+      document.querySelector('.hold .rig'),
+      document.querySelector('.hold .hang-rig'),
       ...document.querySelectorAll('.bunch-balloon'),
     ].filter((node): node is Element => Boolean(node))
     const hits: string[] = []
@@ -147,4 +149,40 @@ test('finale sky balloons stay out of the monkey and the bunch', async ({ page }
     return hits
   })
   expect(clear).toEqual([])
+})
+
+test('every balloon lane is on screen on the three-lane levels', async ({ page }) => {
+  test.setTimeout(150_000)
+  for (const [width, height] of [
+    [390, 844],
+    [360, 740],
+  ] as const) {
+    for (const level of [6, 9, 11]) {
+      await page.setViewportSize({ width, height })
+      await page.addInitScript((open) => {
+        localStorage.setItem(
+          'tinyzoo.save.v2',
+          JSON.stringify({ v: 2, stickers: {}, sfx: 0, music: 0, voice: false, monkey: { unlocked: open, stars: Array.from({ length: 12 }, () => 0) } }),
+        )
+      }, level)
+      await page.goto('/')
+      await page.getByRole('button', { name: 'Play' }).tap({ force: true })
+      await page.locator('[data-animal="monkey"]').tap({ force: true })
+      await expect(page.locator('.monkey-game')).toHaveAttribute('data-level', String(level))
+      await expect(page.locator('.monkey-game')).toHaveAttribute('data-ready', 'yes', { timeout: 15_000 })
+      const outside: string[] = []
+      for (let i = 0; i < 16; i++) {
+        const bad = await page.evaluate(() =>
+          [...document.querySelectorAll<HTMLElement>('.balloon')]
+            .map((node) => node.getBoundingClientRect())
+            .filter((box) => box.width > 4 && box.bottom > 0 && box.top < window.innerHeight)
+            .filter((box) => box.left < -1 || box.right > window.innerWidth + 1)
+            .map((box) => `${Math.round(box.left)}..${Math.round(box.right)}`),
+        )
+        outside.push(...bad.map((item) => `L${level} ${width}: ${item}`))
+        await page.waitForTimeout(400)
+      }
+      expect(outside).toEqual([])
+    }
+  }
 })

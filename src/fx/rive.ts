@@ -1,0 +1,231 @@
+import { Alignment, Fit, Layout, Rive, RuntimeLoader, decodeImage, type FileAsset, type StateMachineInput } from '@rive-app/canvas'
+import riveWasm from '@rive-app/canvas/rive.wasm?url'
+import riveFallbackWasm from '@rive-app/canvas/rive_fallback.wasm?url'
+import type { AnimalId } from '../core/types.ts'
+
+// The runtime would otherwise fetch its wasm from a CDN. Bundle it so the PWA works offline.
+RuntimeLoader.setWasmUrl(riveWasm)
+RuntimeLoader.setWasmFallbackUrl(riveFallbackWasm)
+// The approved rigs drive animation through state machine inputs (2.55 marks them deprecated in favour of data binding).
+Rive.suppressDeprecationWarnings = ['state-machine-inputs']
+
+const RIV_URLS = import.meta.glob('../../art/v1/rive/*/*.riv', { query: '?url', import: 'default', eager: true }) as Record<string, string>
+
+function rivUrl(animal: AnimalId): string {
+  const url = RIV_URLS[`../../art/v1/rive/${animal}/${animal}.riv`]
+  if (!url) throw new Error(`No Rive file for ${animal}`)
+  return url
+}
+
+/**
+ * Artboard size and the box the body fills at rest, in artboard px (from each animal's spec and
+ * assembled.png). The rig element is that box, so layout code places the animal by its body and feet,
+ * not by the empty artboard around it.
+ */
+export const RIGS: Record<AnimalId, { artboard: string; w: number; h: number; box: [number, number, number, number]; pad?: [number, number, number, number] }> = {
+  elephant: { artboard: 'Elephant', w: 1450, h: 1380, box: [175, 263, 1168, 1229] },
+  penguin: { artboard: 'Penguin', w: 1400, h: 1400, box: [301, 200, 1167, 1283] },
+  lion: { artboard: 'Lion', w: 1420, h: 1400, box: [220, 173, 1091, 1226] },
+  // Headroom above and to the right so the held balloon can float clear of his head (the runtime does not clip to the artboard).
+  monkey: { artboard: 'Monkey', w: 1500, h: 1500, box: [217, 305, 1093, 1290], pad: [0, 420, 90, 0] },
+  giraffe: { artboard: 'Giraffe', w: 1180, h: 1440, box: [246, 167, 928, 1339] },
+  panda: { artboard: 'Panda', w: 1500, h: 1330, box: [284, 193, 1108, 1165] },
+  hippo: { artboard: 'Hippo', w: 1500, h: 1320, box: [203, 209, 1201, 1214] },
+  turtle: { artboard: 'Turtle', w: 1500, h: 1260, box: [245, 242, 1238, 1157] },
+}
+
+/**
+ * The monkey's held balloon. In monkey.riv the image `balloon_img` (248x622) hangs from the fist with
+ * its string end at (123.2, 620.2). The runtime draws a swapped image at its own size, centred where
+ * the original centre was, so the fist sits at (centre.x - 0.8, centre.y + 309.2) in any canvas we hand
+ * it. While held, the image is turned about 36–44 degrees clockwise (arm_r + balloon rotation), so we
+ * draw it turned back by 40 degrees: the balloon floats upright and the string hangs straight into the fist.
+ */
+export const HELD = {
+  asset: 'balloon_img',
+  fistFromCentre: [-0.8, 309.2] as const,
+  heldTilt: 40,
+  /** Fist position in artboard px while holding (arm_r pivot plus the rotated hand offset). */
+  fist: [850.6, 835.2] as const,
+}
+
+export type RigInput = 'tap' | 'happy' | 'greet'
+
+export interface Rig {
+  readonly animal: AnimalId
+  /** The body box. Position and size it; the canvas overflows it to show the whole artboard. */
+  readonly el: HTMLElement
+  readonly ready: Promise<void>
+  fire(input: RigInput): void
+  setHold(on: boolean): void
+  /** Replace the held balloon picture with a canvas drawn by `paintHeld` (monkey only). */
+  setHeld(art: HTMLCanvasElement | null): Promise<void>
+  destroy(): void
+}
+
+const loaded = new Set<AnimalId>()
+
+export function createRig(animal: AnimalId, options: { className?: string; label?: string } = {}): Rig {
+  const meta = RIGS[animal]
+  const [bx, by, bx2, by2] = meta.box
+  const boxW = bx2 - bx
+  const boxH = by2 - by
+  const [padL, padT, padR, padB] = meta.pad ?? [0, 0, 0, 0]
+  const viewW = meta.w + padL + padR
+  const viewH = meta.h + padT + padB
+  const el = document.createElement('span')
+  el.className = `rig rig-${animal}${options.className ? ` ${options.className}` : ''}`
+  el.dataset.rig = animal
+  el.style.aspectRatio = `${boxW} / ${boxH}`
+  const canvas = document.createElement('canvas')
+  canvas.className = 'rig-canvas'
+  canvas.setAttribute('aria-hidden', 'true')
+  canvas.style.width = `${(viewW / boxW) * 100}%`
+  canvas.style.height = `${(viewH / boxH) * 100}%`
+  canvas.style.left = `${(-(bx + padL) / boxW) * 100}%`
+  canvas.style.top = `${(-(by + padT) / boxH) * 100}%`
+  el.append(canvas)
+
+  let rive: Rive | null = null
+  let inputs: StateMachineInput[] = []
+  let heldAsset: FileAsset | null = null
+  let pendingHold: boolean | null = null
+  let pendingArt: HTMLCanvasElement | null | undefined
+  let dead = false
+  let resolveReady: () => void = () => {}
+  const ready = new Promise<void>((resolve) => {
+    resolveReady = resolve
+  })
+
+  const input = (name: string) => inputs.find((item) => item.name === name)
+
+  const fit = () => {
+    if (!rive || dead) return
+    const box = canvas.getBoundingClientRect()
+    if (box.width < 2 || box.height < 2) return
+    // Cap the drawing surface: 8 animals on the hub at 3x would be a lot of pixels for a phone.
+    const dpr = Math.min(window.devicePixelRatio || 1, box.width > 500 ? 1.5 : 2)
+    rive.resizeDrawingSurfaceToCanvas(dpr)
+    // Draw the artboard into its exact rect inside the padded canvas.
+    const k = canvas.width / viewW
+    rive.layout = new Layout({
+      fit: Fit.Contain,
+      alignment: Alignment.Center,
+      minX: padL * k,
+      minY: padT * k,
+      maxX: (padL + meta.w) * k,
+      maxY: (padT + meta.h) * k,
+    })
+  }
+  const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => fit())
+  observer?.observe(el)
+
+  const applyArt = async (art: HTMLCanvasElement | null) => {
+    if (!heldAsset || dead) return
+    if (!art) return
+    const blob = await new Promise<Blob | null>((resolve) => art.toBlob(resolve, 'image/png'))
+    if (!blob || dead) return
+    const image = await decodeImage(new Uint8Array(await blob.arrayBuffer()))
+    if (dead) {
+      image.unref()
+      return
+    }
+    ;(heldAsset as unknown as { setRenderImage(img: unknown): void }).setRenderImage(image)
+    image.unref()
+  }
+
+  try {
+    rive = new Rive({
+      src: rivUrl(animal),
+      canvas,
+      artboard: meta.artboard,
+      stateMachine: animal,
+      autoplay: true,
+      shouldDisableRiveListeners: true,
+      isTouchScrollEnabled: true,
+      layout: new Layout({ fit: Fit.Contain, alignment: Alignment.Center }),
+      assetLoader: (asset) => {
+        if (animal === 'monkey' && asset.name === HELD.asset) {
+          heldAsset = asset
+          // Let the runtime decode the original too; we replace it once the game hands us its balloon.
+          return false
+        }
+        return false
+      },
+      onLoad: () => {
+        if (dead || !rive) return
+        inputs = rive.stateMachineInputs(animal) ?? []
+        loaded.add(animal)
+        fit()
+        el.dataset.ready = 'yes'
+        if (pendingHold != null) {
+          const hold = input('holdBalloon')
+          if (hold) hold.value = pendingHold
+        }
+        if (pendingArt !== undefined) void applyArt(pendingArt)
+        resolveReady()
+      },
+      onLoadError: () => {
+        el.dataset.ready = 'error'
+        resolveReady()
+      },
+    })
+  } catch {
+    el.dataset.ready = 'error'
+    resolveReady()
+  }
+
+  return {
+    animal,
+    el,
+    ready,
+    fire(name) {
+      input(name)?.fire()
+      el.dataset.last = name
+    },
+    setHold(on) {
+      pendingHold = on
+      el.dataset.hold = on ? 'yes' : 'no'
+      const hold = input('holdBalloon')
+      if (hold) hold.value = on
+    },
+    async setHeld(art) {
+      pendingArt = art
+      if (inputs.length) await applyArt(art)
+    },
+    destroy() {
+      dead = true
+      observer?.disconnect()
+      try {
+        rive?.cleanup()
+      } catch {
+        /* already gone */
+      }
+      rive = null
+      el.remove()
+    },
+  }
+}
+
+/** True once a rig for this animal has loaded in this session (used to skip repeat greetings). */
+export function rigSeen(animal: AnimalId): boolean {
+  return loaded.has(animal)
+}
+
+/** Size a rig to fit inside w x h (like object-fit: contain), body box bottom-centred by the parent. */
+export function fitRig(rig: Rig, w: number, h: number): void {
+  const [bx, by, bx2, by2] = RIGS[rig.animal].box
+  const aspect = (bx2 - bx) / (by2 - by)
+  const width = Math.max(1, Math.min(w, h * aspect))
+  rig.el.style.width = `${width.toFixed(1)}px`
+}
+
+const greeted = new Set<string>()
+
+/** Fire `greet` the first time an animal appears in a place this session (not on every revisit). */
+export function greetOnce(rig: Rig, place: string, delayMs = 0): void {
+  const key = `${place}:${rig.animal}`
+  if (greeted.has(key)) return
+  greeted.add(key)
+  void rig.ready.then(() => window.setTimeout(() => rig.fire('greet'), delayMs))
+}

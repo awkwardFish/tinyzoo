@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { ARTIFACTS } from './artifacts.ts'
 
 const SIZES = [
   { name: '390', width: 390, height: 844 },
@@ -30,6 +31,8 @@ async function boot(page: Page, level: number, width: number, height: number) {
   if (width < 900) await monkey.tap({ force: true })
   else await monkey.click({ force: true })
   await expect(page.locator('.monkey-game')).toHaveAttribute('data-level', String(level))
+  // The first level of a visit opens with the monkey's hello wave before the balloons rise.
+  await expect(page.locator('.monkey-game')).toHaveAttribute('data-ready', 'yes', { timeout: 15_000 })
 }
 
 async function tapKind(page: Page, match: 'yes' | 'no') {
@@ -67,7 +70,8 @@ async function finishLevel(page: Page) {
 }
 
 test('every level finishes, slots stay big, and the finale sits on a trunk', async ({ page }) => {
-  test.setTimeout(420_000)
+  // 48 boots, each with the monkey's hello wave, plus twelve full levels.
+  test.setTimeout(900_000)
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
   page.on('console', (msg) => {
@@ -110,70 +114,62 @@ test('every level finishes, slots stay big, and the finale sits on a trunk', asy
   expect(errors).toEqual([])
 })
 
-test('the held balloon stays on the fist through every pose', async ({ page }) => {
+test('the held balloon stays in his fist through pops and misses', async ({ page }) => {
   test.setTimeout(60_000)
   await boot(page, 1, 390, 844)
-  const poses = ['happy', 'cheer', 'giggle', 'dance', 'bonk', 'oops']
-  for (const name of poses) {
-    await page.evaluate((pose) => {
-      const hold = document.querySelector('.hold')
-      if (!hold) return
-      hold.className = `hold target-badge ${pose}`
-    }, name)
-    await page.waitForTimeout(120)
-    const anchor = await page.evaluate(() => {
-      const pose = document.querySelector('.mascot-pose')
-      const held = document.querySelector('.held')
-      const leash = document.querySelector('.leash')
-      if (!pose || !held || !leash) return null
-      const hb = held.getBoundingClientRect()
-      const lb = leash.getBoundingClientRect()
-      return {
-        parent: held.parentElement === pose && leash.parentElement === pose,
-        above: hb.bottom <= lb.top + 14,
-        aligned: Math.abs((hb.left + hb.right) / 2 - (lb.left + lb.right) / 2) < 36,
-      }
-    })
-    expect(anchor, name).toEqual({ parent: true, above: true, aligned: true })
-    if (name === 'happy' || name === 'giggle' || name === 'oops') {
-      await page.screenshot({ path: `/opt/cursor/artifacts/still-v3-hold-${name}.png` })
-    }
-  }
+  const rig = page.locator('.hold .rig')
+  await expect(rig).toHaveAttribute('data-hold', 'yes')
+  await expect(page.locator('.hold')).toHaveAttribute('data-held-art', /^circle:#ff4b5c:/)
+  // monkey.riv drops the balloon on tap/happy while holding (docs/art-requests.md), so the game must not fire them.
+  expect(await tapKind(page, 'yes')).toBe(true)
+  await page.waitForTimeout(300)
+  expect(await tapKind(page, 'no')).toBe(true)
+  await page.waitForTimeout(300)
+  await page.locator('.hold').click({ force: true })
+  await page.waitForTimeout(300)
+  await expect(rig).toHaveAttribute('data-hold', 'yes')
+  const last = await rig.getAttribute('data-last')
+  expect(['tap', 'happy']).not.toContain(last)
+  await expect(page.locator('.hold .rig')).toHaveCount(1)
+  await page.screenshot({ path: `${ARTIFACTS}/still-v3-hold.png` })
 })
 
 test('finale bunch, trunk, and seat', async ({ page }) => {
-  test.setTimeout(90_000)
+  test.setTimeout(150_000)
   await boot(page, 12, 390, 844)
   await page.waitForTimeout(400)
-  const start = await page.evaluate(() => {
-    const branch = document.querySelector('.low-perch .branch')?.getBoundingClientRect()
-    const trunk = document.querySelector('.climb-trunk')?.getBoundingClientRect()
-    const rider = document.querySelector('.hold')?.getBoundingClientRect()
-    const angles = [...document.querySelectorAll('.bunch-string')].map((node) => Number(node.getAttribute('data-angle')))
-    if (!branch || !trunk || !rider) return null
-    const hit = (a: DOMRect, b: DOMRect) =>
-      Math.min(a.right, b.right) - Math.max(a.left, b.left) > 4 &&
-      Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 4
-    return {
-      attached: hit(trunk, branch),
-      onBranch: rider.left < branch.right - 20 && rider.right > branch.left + 40 && rider.top < branch.top && rider.bottom > branch.top,
-      bunch: document.querySelector('.bunch')?.getAttribute('data-count'),
-      angles,
-      target: document.querySelector('.finale-target')?.getBoundingClientRect().width ?? 0,
-    }
-  })
+  const tree = () =>
+    page.evaluate(() => {
+      const branch = document.querySelector('.finale-tree .climb-branch')?.getBoundingClientRect()
+      const trunk = document.querySelector('.finale-tree .climb-trunk')?.getBoundingClientRect()
+      const rider = document.querySelector('.hold')?.getBoundingClientRect()
+      if (!branch || !trunk || !rider) return null
+      const hit = (a: DOMRect, b: DOMRect) =>
+        Math.min(a.right, b.right) - Math.max(a.left, b.left) > 4 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 4
+      return {
+        attached: hit(trunk, branch),
+        rider: { left: rider.left, right: rider.right, top: rider.top, bottom: rider.bottom },
+        branch: { left: branch.left, right: branch.right, top: branch.top, bottom: branch.bottom },
+        phase: (document.querySelector('.hold') as HTMLElement).dataset.phase ?? '',
+        bunch: document.querySelector('.bunch')?.getAttribute('data-count'),
+        angles: [...document.querySelectorAll('.bunch-string')].map((node) => Number(node.getAttribute('data-angle'))),
+        target: document.querySelector('.finale-target')?.getBoundingClientRect().width ?? 0,
+      }
+    })
+  const start = await tree()
   expect(start?.attached).toBe(true)
-  expect(start?.onBranch).toBe(true)
+  // He starts on the log, low in the frame.
+  expect(start!.rider.bottom / 844).toBeGreaterThan(0.7)
   expect(Number(start?.bunch)).toBeGreaterThanOrEqual(2)
   expect(start?.angles.every((angle) => Math.abs(angle) <= 25)).toBe(true)
   expect(start?.target).toBeGreaterThanOrEqual(88)
-  await page.screenshot({ path: '/opt/cursor/artifacts/still-v3-finale-start.png' })
+  await page.screenshot({ path: `${ARTIFACTS}/still-v3-finale-start.png` })
 
   expect(await tapKind(page, 'yes')).toBe(true)
   await page.waitForTimeout(500)
   expect(await tapKind(page, 'yes')).toBe(true)
   await page.waitForTimeout(700)
-  await page.screenshot({ path: '/opt/cursor/artifacts/still-v3-finale-rise.png' })
+  await page.screenshot({ path: `${ARTIFACTS}/still-v3-finale-rise.png` })
   const rising = await page.evaluate(() => ({
     flying: document.querySelector('.hold')?.classList.contains('flying'),
     bunch: Number(document.querySelector('.bunch')?.getAttribute('data-count') ?? 0),
@@ -182,9 +178,19 @@ test('finale bunch, trunk, and seat', async ({ page }) => {
   expect(rising.flying).toBe(true)
   expect(rising.bunch).toBeGreaterThanOrEqual(4)
   expect(rising.angles.every((angle) => Math.abs(angle) <= 25)).toBe(true)
+  const during = await tree()
+  expect(during?.attached).toBe(true)
 
   await finishLevel(page)
   await expect(page.locator('.celebrate')).toBeVisible()
+  const end = await tree()
+  expect(end?.phase).toBe('landed')
+  expect(end?.attached).toBe(true)
+  // Seated on the branch: over it, and his bottom at the wood.
+  expect(end!.rider.right).toBeGreaterThan(end!.branch.left + 10)
+  expect(end!.rider.left).toBeLessThan(end!.branch.right - 10)
+  expect(end!.rider.bottom).toBeGreaterThan(end!.branch.top)
+  expect(end!.rider.bottom).toBeLessThan(end!.branch.bottom)
 })
 
 test('hub and elephant still open', async ({ page }) => {
@@ -198,12 +204,12 @@ test('hub and elephant still open', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: 'Play' }).tap({ force: true })
   await expect(page.locator('.hub-screen')).toBeVisible()
-  await page.screenshot({ path: '/opt/cursor/artifacts/still-v3-map-wait.png' })
+  await page.screenshot({ path: `${ARTIFACTS}/still-v3-map-wait.png` })
   await page.locator('[data-animal="monkey"]').tap({ force: true })
   await page.locator('button[aria-label="Levels"]').tap({ force: true })
   await expect(page.locator('.level-node')).toHaveCount(12)
   await expect(page.locator('.level-node.locked')).toHaveCount(11)
-  await page.screenshot({ path: '/opt/cursor/artifacts/still-v3-map.png' })
+  await page.screenshot({ path: `${ARTIFACTS}/still-v3-map.png` })
   await page.locator('.home-back').tap({ force: true })
   await page.locator('[data-animal="elephant"]').tap({ force: true })
   await expect(page.locator('.elephant-game')).toBeVisible()

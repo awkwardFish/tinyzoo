@@ -1,12 +1,20 @@
-/** One shared balloon-slot meter. Slots stay at least 40px, on two rows when a single row would shrink them. */
-export function slotLayout(goal: number, width: number, height: number, finale: boolean) {
+/**
+ * One shared balloon-slot meter. Slots stay at least 40px, on two rows when a single row would shrink them.
+ * `keepClear` is the balloon in the monkey's hand: when it reaches up into the row's band, the row starts right of it.
+ */
+export function slotLayout(goal: number, width: number, height: number, finale: boolean, keepClear?: { right: number; top: number }) {
   const count = Math.max(1, goal)
   const margin = 8
+  const top = 12 + 72 + 16
   const cap = width > height ? 58 : 54
   const targetW = finale ? Math.max(88, Math.min(104, Math.round(Math.max(width * 0.09, 88)))) : 0
   const targetGap = finale ? 8 : 0
   const trunkReserve = finale ? 108 : 0
-  const avail = Math.max(120, width - margin * 2 - targetW - targetGap - trunkReserve)
+  let avail = Math.max(120, width - margin * 2 - targetW - targetGap - trunkReserve)
+  // Worst case (two rows of the biggest slot) for the vertical test, so the row never moves back and forth.
+  const band = top + 2 * Math.round((width > height ? 58 : 54) * 1.22) + 6
+  const clearLeft = !finale && keepClear && keepClear.top < band ? Math.ceil(keepClear.right + 10) : 0
+  if (clearLeft) avail = Math.max(120, width - margin - clearLeft)
   const fit = (per: number, gap: number) => Math.floor((avail - gap * (per - 1)) / per)
   let rows = 1
   let gap = 6
@@ -27,7 +35,9 @@ export function slotLayout(goal: number, width: number, height: number, finale: 
   const groupW = rowW + targetW + targetGap
   const groupLeft = finale
     ? Math.max(margin, width - targetW - 10)
-    : Math.max(margin, Math.round((width - groupW) / 2))
+    : clearLeft
+      ? Math.max(clearLeft, Math.round(clearLeft + (width - margin - clearLeft - groupW) / 2))
+      : Math.max(margin, Math.round((width - groupW) / 2))
   return {
     rows,
     gap,
@@ -35,7 +45,7 @@ export function slotLayout(goal: number, width: number, height: number, finale: 
     per,
     targetW,
     targetGap,
-    top: 12 + 72 + 16,
+    top,
     rowLeft: groupLeft + targetW + targetGap,
     groupLeft,
   }

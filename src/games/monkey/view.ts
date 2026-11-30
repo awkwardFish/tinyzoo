@@ -1,9 +1,8 @@
-import monkeyRaise from '../../assets/characters/monkey-raise.webp'
-import sitBranch from '../../assets/characters/monkey-sit-branch.webp'
 import floatArt from '../../assets/proto/proto-float.webp'
 import branchArt from '../../assets/proto/proto-branch.webp'
 import trunkArt from '../../assets/proto/proto-trunk.webp'
-import { SCENE_SRC } from '../../assets/scenes.ts'
+import { createRig, type Rig } from '../../fx/rive.ts'
+import { behindMidSlot, mountLayeredScene, type LayeredScene } from '../../ui/layeredScene.ts'
 import { iconLock } from '../../ui/icons.ts'
 import type { GameApi, RunningGame } from '../types.ts'
 import {
@@ -32,6 +31,8 @@ import {
 } from './logic.ts'
 import type { MonkeyProgress } from './progress.ts'
 import { bunchAngles, slotLayout } from './slots.ts'
+import { COLOR_HEX, balloonSvg, paintHeld } from './art.ts'
+import { HANG, TRUNK, branchGeometry, hangRect, heldReach, logTopArt } from './stage.ts'
 
 function buzz(pattern: number | number[]) {
   const vibrate = navigator.vibrate?.bind(navigator)
@@ -46,8 +47,6 @@ function buzz(pattern: number | number[]) {
 const iconLevels = `<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="16" cy="46" r="7" fill="#ff8a2a"/><circle cx="32" cy="30" r="7" fill="#3aa0ff"/><circle cx="48" cy="16" r="7" fill="#ffd23a"/><path d="M21 42c7-6 8-8 14-14s8-8 16-12" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>`
 
 export function createMonkeyGame(api: GameApi): RunningGame {
-  const poseReady = typeof Image === 'undefined' ? null : new Image()
-  if (poseReady) poseReady.src = monkeyRaise
   let progress: MonkeyProgress = api.loadMonkey()
   let level = progress.unlocked
   let state: RoundState = createRound(level, Math.random)
@@ -57,7 +56,14 @@ export function createMonkeyGame(api: GameApi): RunningGame {
   let field: HTMLElement | null = null
   let meter: HTMLElement | null = null
   let badge: HTMLElement | null = null
-  let mascot: HTMLImageElement | null = null
+  let scene: LayeredScene | null = null
+  let rig: Rig | null = null
+  let rigGreeted = false
+  let heldKey = ''
+  let holdTimer = 0
+  let tree: HTMLElement | null = null
+  let rush = 0
+  let panX = 0
   let caught: BalloonColor[] = []
   const nodes = new Map<number, HTMLDivElement>()
   let raf = 0
@@ -78,25 +84,21 @@ export function createMonkeyGame(api: GameApi): RunningGame {
   let rise = 0
   let riseV = 0
   let riseTarget = 0
-  let climbHome: number | null = null
   let dwellTimer = 0
-  let climbPhase: 'sit' | 'liftoff' | 'climb' | 'clear' | 'settle' | 'landed' = 'sit'
+  let climbPhase: 'sit' | 'liftoff' | 'climb' | 'rush' | 'over' | 'settle' | 'landed' = 'sit'
   let phaseAt = 0
-  let hangBlend = 0
   let riderY = 0
+  let riderX = 0
   let settleFrom = 0
   let contactAt = 0
-  let seatMark: number | null = null
   let homeX: number | null = null
-  let branchShift = 0
+  let homeY: number | null = null
   let bunchCount = 2
   let pendingWin = false
   let slotsReady = false
   let finaleReady = false
   let saidSwap = false
   let cheerStep = 0
-  let lowPerch: HTMLElement | null = null
-  let highPerch: HTMLElement | null = null
   const recentTap = new Map<number, number>()
   const cheers = ['happy', 'cheer', 'giggle', 'dance', 'bonk'] as const
 
@@ -124,7 +126,14 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     if (!meter || !root) return
     const box = root.getBoundingClientRect()
     const finale = Boolean(specFor(state.level).climb)
-    const plan = slotLayout(state.target.goal, box.width || window.innerWidth, box.height || window.innerHeight, finale)
+    // Keep the row clear of the balloon in his hand (its box from the rig geometry).
+    let keepClear: { right: number; top: number } | undefined
+    const hold = badge?.getBoundingClientRect()
+    if (hold && hold.width > 4 && !finale) {
+      const reach = heldReach()
+      keepClear = { right: hold.left - box.left + hold.width * reach.right, top: hold.top - box.top + hold.height * reach.top }
+    }
+    const plan = slotLayout(state.target.goal, box.width || window.innerWidth, box.height || window.innerHeight, finale, keepClear)
     meter.dataset.slot = String(plan.slot)
     meter.dataset.rows = String(plan.rows)
     const row = meter.querySelector<HTMLElement>('.slot-row')
@@ -148,18 +157,20 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     }
   }
 
+  /** The bunch he flies with: one node on the hang sprite's fist, rebuilt only when its contents change. */
   const paintBunch = () => {
-    const poseEl = badge?.querySelector('.mascot-pose')
-    if (!poseEl || !specFor(state.level).climb) return
-    let bunch = poseEl.querySelector<HTMLElement>('.bunch')
+    const hang = badge?.querySelector<HTMLElement>('.hang-rig')
+    if (!hang || !specFor(state.level).climb) return
+    let bunch = hang.querySelector<HTMLElement>('.bunch')
     if (!bunch) {
       bunch = document.createElement('div')
       bunch.className = 'bunch'
-      poseEl.append(bunch)
+      hang.append(bunch)
     }
     const color = state.target.color ?? 'red'
     const shape = state.target.mode === 'shape' ? state.target.shape ?? 'star' : 'circle'
-    const key = `${bunchCount}:${color}:${shape}`
+    const room = root?.clientHeight ?? 800
+    const key = `${bunchCount}:${color}:${shape}:${room}`
     if (bunch.dataset.key === key) return
     bunch.dataset.key = key
     bunch.dataset.count = String(bunchCount)
@@ -167,7 +178,6 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     bunch.replaceChildren()
     angles.forEach((deg, index) => {
       const rad = (deg * Math.PI) / 180
-      const room = root?.clientHeight ?? 800
       const short = room < 520
       const len = Math.min(short ? 32 : 50, Math.max(short ? 22 : 36, room * (short ? 0.05 : 0.065))) + (index % 2) * 2
       const x = Math.sin(rad) * len
@@ -182,8 +192,41 @@ export function createMonkeyGame(api: GameApi): RunningGame {
       balloon.style.left = `${x}px`
       balloon.style.top = `${y}px`
       balloon.style.color = COLOR_HEX[color]
+      // Upright: the body does not turn with the string; its knot sits on the string end.
       balloon.innerHTML = balloonSvg(shape, { clip: `bunch${roundToken}${index}` })
       bunch?.append(string, balloon)
+    })
+  }
+
+  /** What the Rive monkey holds: the target balloon on sitting levels, the bunch on the finale perches. */
+  const paintHeldArt = () => {
+    if (!rig) return
+    const target = state.target
+    const climb = Boolean(specFor(state.level).climb)
+    const rainbow = target.mode === 'any'
+    const shape = climb
+      ? target.mode === 'shape'
+        ? target.shape ?? 'star'
+        : 'circle'
+      : target.mode === 'shape' || target.mode === 'both'
+        ? target.shape ?? 'heart'
+        : 'circle'
+    const color = rainbow
+      ? '#ff4b5c'
+      : target.goldRule === 'required'
+        ? '#ffe14a'
+        : COLOR_HEX[target.color ?? (climb ? 'red' : SHAPE_INK)]
+    const glow = specFor(state.level).glow ? color : target.goldRule === 'bonus' || target.goldRule === 'required' ? '#ffe14a' : null
+    const count = climb ? bunchCount : 1
+    const key = `${shape}:${color}:${rainbow}:${glow}:${count}`
+    if (key === heldKey) return
+    heldKey = key
+    const token = roundToken
+    void paintHeld({ shape, color, rainbow, glow, count }).then((art) => {
+      if (!rig || token !== roundToken || heldKey !== key) return
+      void rig.setHeld(art).then(() => {
+        if (badge && heldKey === key) badge.dataset.heldArt = key
+      })
     })
   }
 
@@ -210,6 +253,7 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     }
     badge.hidden = false
     paintHold(badge, state.target)
+    paintHeldArt()
     layoutMeter()
     if (finale) paintBunch()
   }
@@ -265,6 +309,13 @@ export function createMonkeyGame(api: GameApi): RunningGame {
         api.particles.confetti(api.reducedMotion(), false)
         api.play('win')
         slotsReady = true
+        // Goal done: he lets the balloon go (it floats away in the rig) and cheers.
+        rig?.setHold(false)
+        const token = roundToken
+        window.clearTimeout(holdTimer)
+        holdTimer = window.setTimeout(() => {
+          if (rig && token === roundToken) rig.fire('happy')
+        }, 950)
         window.setTimeout(() => maybeFinish(), 2400)
       }
     }
@@ -277,172 +328,228 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     return x * x * (3 - 2 * x)
   }
 
+  /** Screen y of the log's top edge under a screen x (scroll not applied). */
+  const logTopAt = (x: number) => {
+    if (!scene) return (root?.clientHeight ?? 800) * 0.9
+    const geo = scene.geometry()
+    return scene.midPoint((x - geo.stripLeft) / geo.stripScale, logTopArt((x - geo.stripLeft) / geo.stripScale)).y
+  }
+
+  /** Where he sits on the log: body box left/top. Same rule in portrait and landscape. */
+  const logSeat = () => {
+    const host = root?.getBoundingClientRect()
+    const boxW = badge?.offsetWidth || 110
+    const boxH = badge?.offsetHeight || 124
+    const width = host?.width || window.innerWidth
+    const safeL = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--safe-l')) || 0
+    const left = Math.max(12 + safeL, width * 0.04)
+    // Sit into the bark a little: his seat is on the top of the log, not on its edge.
+    const wood = Math.min(logTopAt(left + boxW * 0.3), logTopAt(left + boxW * 0.5), logTopAt(left + boxW * 0.7))
+    return { left, top: wood - boxH * 0.93, boxW, boxH }
+  }
+
+  const placeSit = () => {
+    if (!badge || specFor(state.level).climb) return
+    const seat = logSeat()
+    badge.style.left = `${seat.left.toFixed(1)}px`
+    badge.style.top = `${seat.top.toFixed(1)}px`
+  }
+
+  /** Sizes the hang sprite and its fist against the rig box. */
+  const fitHang = () => {
+    const hang = badge?.querySelector<HTMLElement>('.hang-rig')
+    if (!hang || !badge) return null
+    const r = hangRect(badge.offsetWidth || 110, badge.offsetHeight || 124)
+    hang.style.left = `${r.left}px`
+    hang.style.top = `${r.top}px`
+    hang.style.width = `${r.w}px`
+    hang.style.height = `${r.h}px`
+    const bunch = hang.querySelector<HTMLElement>('.bunch')
+    if (bunch) {
+      bunch.style.left = `${HANG.fist[0] * 100}%`
+      bunch.style.top = `${HANG.fist[1] * 100}%`
+    }
+    return r
+  }
+
+  const setFlying = (flying: boolean) => {
+    if (!badge) return
+    if (badge.classList.contains('flying') === flying) return
+    // One-frame cut at lift-off and at touchdown: never two monkeys at partial opacity.
+    badge.classList.toggle('flying', flying)
+    badge.classList.toggle('seated', !flying)
+  }
+
   const placeClimb = () => {
-    if (!badge || !lowPerch || !highPerch || !root) return
+    if (!badge || !tree || !root || !scene) return
     const now = performance.now()
-    const t = Math.min(Math.max(rise / Math.max(1, state.target.goal), 0), 1)
-    const screen = root.closest<HTMLElement>('.play-screen')
-    screen?.style.setProperty('--climb-pos', `${100 - t * 62}%`)
-    const trunk = root.querySelector<HTMLElement>('.climb-trunk')
-    if (trunk) trunk.style.transform = `translateY(${t * 14}vh)`
-    const hostNow = root.getBoundingClientRect()
-    const perchBottom = Math.max(20, hostNow.height * 0.38 - 98)
-    lowPerch.style.bottom = `${perchBottom - t * hostNow.height * 0.9}px`
-    lowPerch.style.opacity = t < 0.62 ? '1' : String(Math.max(0, 1 - (t - 0.62) / 0.2))
-    lowPerch.hidden = t > 0.88
-    const approach = smooth(Math.max(0, (t - 0.5) / 0.5))
-    highPerch.style.top = 'auto'
-    highPerch.style.bottom = `${perchBottom + (1 - approach) * hostNow.height * 0.92}px`
-    highPerch.style.opacity = '1'
-    highPerch.hidden = false
-    const host = root.getBoundingClientRect()
-    const seatTop = (perch: HTMLElement) => {
-      const branch = perch.querySelector('.branch')?.getBoundingClientRect()
-      if (!branch || branch.height < 8 || perch.hidden) return null
-      const riderH = badge?.offsetHeight || host.height * 0.28
-      const surface = branch.top + branch.height * 0.58
-      return {
-        top: surface - host.top - riderH + 16,
-        left: branch.left - host.left + 18,
-        woodTop: branch.top - host.top,
+    const geo = scene.geometry()
+    const W = geo.width
+    const H = geo.height
+    const goal = Math.max(1, state.target.goal)
+    const t = Math.min(Math.max(rise / goal, 0), 1)
+    const boxW = badge.offsetWidth || 110
+    const boxH = badge.offsetHeight || 124
+    const hang = fitHang() ?? hangRect(boxW, boxH)
+    const seat = logSeat()
+    if (homeX == null || homeY == null || climbPhase === 'sit') {
+      homeX = seat.left
+      homeY = seat.top
+    }
+    const hud = hudBottom()
+    const bunchUp = H < 520 ? 70 : 110
+    // He hangs in one band: the bunch clears the HUD and his feet stay on screen.
+    const hangY = Math.min(Math.max(hud + bunchUp - hang.fistY, H * 0.36 - boxH * 0.5), H - (hang.top + hang.h) - 8)
+    const landY = Math.min(seat.top + boxH * 0.93, H * 0.8)
+    const scrollTotal = H * 0.9
+    const scrollPlay = H * 0.22
+    const trunkFoot = geo.midTop + geo.stripScale * 120
+    const g = branchGeometry({
+      width: W,
+      height: H,
+      hangRight: homeX + hang.left + hang.w,
+      boxCentre: homeX + boxW / 2,
+      landY,
+      scrollTotal,
+      trunkFoot,
+    })
+    // Lay out the tree once per size: trunk and branch are one rigid group.
+    const sizeKey = `${W}x${H}:${boxW}`
+    if (tree.dataset.size !== sizeKey) {
+      tree.dataset.size = sizeKey
+      const trunk = tree.querySelector<HTMLElement>('.climb-trunk')
+      const branch = tree.querySelector<HTMLElement>('.climb-branch')
+      if (trunk) {
+        trunk.style.left = `${g.trunk.left}px`
+        trunk.style.top = `${g.trunk.top}px`
+        trunk.style.width = `${g.trunk.width}px`
+        trunk.style.height = `${g.trunk.height}px`
+        // A tall trunk from one sheet: copies stacked with every other one flipped, so each join meets its own edge.
+        const tileH = g.trunk.width * (TRUNK.h / TRUNK.w)
+        const count = Math.max(1, Math.ceil(g.trunk.height / tileH))
+        trunk.replaceChildren()
+        for (let i = 0; i < count; i++) {
+          const tile = document.createElement('img')
+          tile.className = 'trunk-tile'
+          tile.alt = ''
+          tile.src = trunkArt
+          tile.style.top = `${(i * tileH).toFixed(1)}px`
+          tile.style.height = `${(tileH + 0.6).toFixed(1)}px`
+          if (i % 2 === 1) tile.style.transform = 'scaleY(-1)'
+          trunk.append(tile)
+        }
+      }
+      if (branch) {
+        branch.style.left = `${g.branch.left}px`
+        branch.style.top = `${g.branch.top}px`
+        branch.style.width = `${g.branch.width}px`
+        branch.style.height = `${g.branch.height}px`
       }
     }
-    const low = seatTop(lowPerch)
-    const high = seatTop(highPerch)
-    if (low && climbHome == null) {
-      climbHome = low.top
-      riderY = low.top
-      homeX = low.left
-      seatMark = low.woodTop
-    }
-    const home = climbHome ?? low?.top ?? riderY
-    const riderH = badge.offsetHeight || host.height * 0.28
-    const branchTop = high?.woodTop ?? null
-    const short = host.height < 520
-    const back = document.querySelector('.home-back')?.getBoundingClientRect()
-    const bunchUp = short ? 56 : 96
-    const ceiling = 4 + bunchUp
-    const hangY = Math.max(ceiling, Math.min(host.height * 0.42 - riderH * 0.35, host.height - riderH - 12))
-    const floorY = host.height - riderH - (short ? 28 : 16)
-    const clampY = (y: number) => Math.max(ceiling, Math.min(floorY, y))
     if (climbPhase === 'sit' && riseTarget > 0.08) {
       climbPhase = 'liftoff'
       phaseAt = now
-      settleFrom = riderY
+      settleFrom = riderY || homeY
     }
     if (climbPhase === 'liftoff' && now - phaseAt > 680) {
       climbPhase = 'climb'
       phaseAt = now
     }
-    let x = homeX ?? low?.left ?? high?.left ?? 0
+    if (climbPhase === 'climb' && pendingWin && t > 0.97) {
+      climbPhase = 'rush'
+      phaseAt = now
+    }
+    let scroll = scrollPlay * t
     if (climbPhase === 'sit') {
-      riderY = low?.top ?? home
-      x = low?.left ?? x
-      hangBlend = 0
+      riderY = homeY
+      setFlying(false)
     } else if (climbPhase === 'liftoff') {
       const u = Math.min(1, (now - phaseAt) / 680)
-      const risen = 1 - (1 - u) * (1 - u)
-      riderY = settleFrom + (hangY - settleFrom) * risen
-      hangBlend = smooth(u)
-      x = homeX ?? x
+      riderY = settleFrom + (hangY - settleFrom) * (1 - (1 - u) * (1 - u))
+      setFlying(true)
     } else if (climbPhase === 'climb') {
       riderY += (hangY - riderY) * 0.08
-      hangBlend = 1
-      const feet = riderY + riderH
-      if (branchTop != null && branchTop > feet - 90 && branchTop < feet + 36 && t > 0.62) {
-        climbPhase = 'clear'
+      setFlying(true)
+    }
+    if (climbPhase === 'rush' || climbPhase === 'over' || climbPhase === 'settle' || climbPhase === 'landed') {
+      // The balloons carry him the rest of the way: the world keeps moving, the branch comes down beside him.
+      const u = climbPhase === 'rush' ? Math.min(1, (now - phaseAt) / 1900) : 1
+      rush = smooth(u)
+      scroll = scrollPlay + (scrollTotal - scrollPlay) * rush
+      if (climbPhase === 'rush') riderY += (hangY - riderY) * 0.1
+      if (climbPhase === 'rush' && u >= 1) {
+        climbPhase = 'over'
         phaseAt = now
-        settleFrom = riderY
       }
     }
-    if (climbPhase === 'clear') {
-      hangBlend = 1
-      const hop = Math.max(ceiling, settleFrom - Math.min(short ? 28 : 42, host.height * 0.05))
-      riderY += (hop - riderY) * 0.16
-      const feet = riderY + riderH
-      const nearSeat = seatMark == null || (branchTop != null && branchTop > seatMark - 48)
-      if (branchTop != null && feet < branchTop - 4 && nearSeat && (t > 0.8 || pendingWin)) {
+    // Branch wood top on screen at this scroll.
+    const woodTop = g.seatTop + scroll
+    let driftX = 0
+    if (climbPhase === 'over' || climbPhase === 'settle' || climbPhase === 'landed') {
+      // Drift over the branch. He floats toward the middle and the camera follows the rest of the way,
+      // so the tree (and only the tree: the sky is far away) pans under him. Trunk and branch never part.
+      const home = homeX + boxW / 2
+      const end = Math.max(home, W * 0.32)
+      const u = climbPhase === 'over' ? Math.min(1, (now - phaseAt) / 1300) : 1
+      driftX = (end - home) * smooth(u)
+      panX = (g.seatX - end) * smooth(u)
+    }
+    if (climbPhase === 'over') {
+      const u = Math.min(1, (now - phaseAt) / 1300)
+      // Come down until the hanging feet are just clear of the bark.
+      const hover = woodTop - (hang.top + hang.h) - 6
+      riderY += (hover - riderY) * 0.12
+      if (u >= 1 && Math.abs(riderY - hover) < 3) {
         climbPhase = 'settle'
         phaseAt = now
         settleFrom = riderY
+        // Cut to the sitting pose before he touches down (the hang legs would go through the wood).
+        setFlying(false)
       }
     }
     if (climbPhase === 'settle') {
-      const seat = high?.top ?? home
-      const hover = branchTop != null ? Math.min(settleFrom, branchTop - riderH - 14) : settleFrom
-      if (branchShift > 12) {
-        riderY += (hover - riderY) * 0.2
-        hangBlend = 1
+      const u = Math.min(1, (now - phaseAt) / 300)
+      const seatTop = woodTop - boxH * 0.93
+      riderY = settleFrom + (seatTop - settleFrom) * (u * u)
+      if (u >= 1) {
+        climbPhase = 'landed'
         phaseAt = now
-      } else {
-        const u = Math.min(1, (now - phaseAt) / 180)
-        riderY = hover + (seat - hover) * smooth(u)
-        hangBlend = u < 0.05 ? 1 : 0
-        x = homeX ?? x
-        if (u >= 1) {
-          climbPhase = 'landed'
-          phaseAt = now
-          contactAt = now
-          riderY = seat
-          hangBlend = 0
-        }
+        contactAt = now
+        riderY = seatTop
+        onLanded()
       }
     }
-    if (climbPhase === 'landed') {
-      riderY = high?.top ?? riderY
-      x = homeX ?? x
-      hangBlend = 0
-      if (pendingWin && !finaleReady) {
-        finaleReady = true
-        window.clearTimeout(dwellTimer)
-        dwellTimer = window.setTimeout(() => maybeFinish(), 1600)
-      }
-    }
-    if (pendingWin && t > 0.98 && climbPhase !== 'settle' && climbPhase !== 'landed' && climbPhase !== 'clear') {
-      climbPhase = 'clear'
-      phaseAt = now
-      settleFrom = riderY
-    }
-    const feetNow = riderY + riderH
-    const beside = branchTop != null && branchTop < feetNow - 10 && (climbPhase === 'climb' || climbPhase === 'clear' || climbPhase === 'liftoff')
-    const riderW = badge.offsetWidth || (short ? 140 : 200)
-    const wantShift = beside ? Math.max(0, (homeX ?? x) + riderW + 18 - 58) : 0
-    branchShift += (wantShift - branchShift) * (beside ? 0.18 : 0.22)
-    if (!beside && branchShift < 0.5) branchShift = 0
-    highPerch.style.left = `${branchShift.toFixed(1)}px`
-    riderY = clampY(riderY)
-    const minLeft = 8
-    const maxLeft = Math.max(minLeft, host.width - riderW - 8)
-    if (short && back) x = Math.max(x, back.right - host.left + 14)
-    x = Math.max(minLeft, Math.min(maxLeft, x))
-    const flying = climbPhase === 'liftoff' || climbPhase === 'climb' || climbPhase === 'clear' || (climbPhase === 'settle' && hangBlend > 0.45)
-    badge.classList.toggle('flying', flying)
-    badge.classList.toggle('seated', !flying)
-    badge.classList.toggle('grounded', hangBlend < 0.2)
+    if (climbPhase === 'landed') riderY = woodTop - boxH * 0.93
+    scene.scroll(scroll)
+    tree.style.transform = panX ? `translate3d(${(-panX).toFixed(1)}px, 0, 0)` : ''
     badge.dataset.phase = climbPhase
-    const poseEl = badge.querySelector<HTMLElement>('.mascot-pose')
-    const sitImg = badge.querySelector<HTMLElement>('.buddy.sit')
-    const hangImg = badge.querySelector<HTMLElement>('.buddy.hang')
-    if (sitImg) sitImg.style.opacity = String(1 - hangBlend)
-    if (hangImg) hangImg.style.opacity = String(hangBlend)
     let scaleY = 1
-    const squashAge = climbPhase === 'settle' && branchShift <= 12 ? now - phaseAt : climbPhase === 'landed' ? now - contactAt + 160 : -1
+    const squashAge = climbPhase === 'landed' ? now - contactAt : -1
     if (squashAge >= 0 && squashAge < 320) {
       const p = squashAge / 320
-      scaleY = p < 0.35 ? 1 - 0.08 * (p / 0.35) : p < 0.7 ? 0.92 + 0.12 * ((p - 0.35) / 0.35) : 1.04 - 0.04 * ((p - 0.7) / 0.3)
+      scaleY = p < 0.35 ? 1 - 0.07 * (p / 0.35) : p < 0.7 ? 0.93 + 0.1 * ((p - 0.35) / 0.35) : 1.03 - 0.03 * ((p - 0.7) / 0.3)
     }
+    const poseEl = badge.querySelector<HTMLElement>('.mascot-pose')
     if (poseEl) poseEl.style.transform = scaleY === 1 ? '' : `scale(1, ${scaleY.toFixed(3)})`
-    badge.style.top = `${riderY}px`
-    badge.style.left = `${x}px`
+    riderX = homeX + driftX
+    badge.style.top = `${riderY.toFixed(1)}px`
+    badge.style.left = `${riderX.toFixed(1)}px`
     paintBunch()
-    const bunch = poseEl?.querySelector<HTMLElement>('.bunch')
-    if (bunch) {
-      const handX = (short ? 82 : 76) - hangBlend * (short ? 6 : 4)
-      const handY = (short ? 8 : 18) * (1 - hangBlend) + hangBlend * (short ? 0 : 2)
-      bunch.style.left = `${handX}%`
-      bunch.style.top = `${handY}%`
-      bunch.style.transform = ''
-    }
+  }
+
+  /** Touchdown on the high branch: he still holds the bunch, then lets it go and cheers. */
+  const onLanded = () => {
+    if (!rig) return
+    api.play('pop', 0.8)
+    window.clearTimeout(holdTimer)
+    const token = roundToken
+    holdTimer = window.setTimeout(() => {
+      if (!rig || token !== roundToken) return
+      rig.setHold(false)
+      window.setTimeout(() => {
+        if (rig && token === roundToken) rig.fire('happy')
+      }, 950)
+    }, 1300)
   }
 
   const hudBottom = () => {
@@ -460,13 +567,25 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     const host = field?.getBoundingClientRect()
     const width = host?.width ?? 0
     const height = host?.height ?? 0
-    const hold = root?.querySelector('.hold')?.getBoundingClientRect()
+    const hold = badge?.getBoundingClientRect()
     const climb = Boolean(specFor(state.level).climb)
-    const left = climb
-      ? Math.max(width * 0.54, 160)
-      : hold && host
-        ? Math.max(96, hold.left - host.left + hold.width * 0.62)
-        : 96
+    let left = 96
+    if (hold && host && hold.width > 4) {
+      if (climb) {
+        // Right of the hanging monkey (the branch only arrives after the last pop).
+        const r = hangRect(hold.width, hold.height)
+        left = Math.max(120, (homeX ?? hold.left - host.left) + r.left + r.w + 10)
+      } else {
+        // Right of the balloon in his hand.
+        left = Math.max(96, hold.left - host.left + hold.width * heldReach().right + 8)
+      }
+    }
+    // Every lane must be on screen at the smallest balloon (64px, step 1.45): on a narrow phone the band
+    // starts further left rather than pushing the last lane off the edge (it then overlaps the held
+    // balloon's column near the bottom, as the sprite layout did).
+    const lanes = Math.max(1, state.laneCount || specFor(state.level).cap)
+    const minRow = 64 * (1 + (lanes - 1) * 1.45)
+    if (width > 0) left = Math.max(10, Math.min(left, width - 10 - minRow))
     const right = Math.max(left + 80, width - 10)
     const free = Math.max(72, right - left)
     return { left, right, free, size: bodySize(width, height, free), width, height }
@@ -475,20 +594,7 @@ export function createMonkeyGame(api: GameApi): RunningGame {
   const sync = () => {
     if (!field || mode !== 'play') return
     const height = field.clientHeight
-    const example = badge?.querySelector<HTMLElement>('.example')
-    const heldBox = badge?.querySelector<HTMLElement>('.held')
-    if (example && heldBox && !specFor(state.level).climb) {
-      const host = field.getBoundingClientRect()
-      const holdBox = badge?.getBoundingClientRect()
-      const holdRight = holdBox ? holdBox.right - host.left : 140
-      let held = Math.round(liveHeldSize(host.width, host.height, holdRight) * 1.05)
-      if (state.target.size === 'small') held = Math.round(held * 0.62)
-      if (state.target.size === 'big' || state.target.mode === 'finale') held = Math.round(held * 1.22)
-      heldBox.style.width = `${held}px`
-      heldBox.style.height = `${held}px`
-      example.style.width = '100%'
-      example.style.height = '100%'
-    }
+    placeSit()
     const seen = new Set<number>()
     const shown: number[] = []
     const flight: { pos: HTMLElement; x: number; y: number; r: number }[] = []
@@ -529,15 +635,7 @@ export function createMonkeyGame(api: GameApi): RunningGame {
       const origin = band.left + Math.max(0, (free - row) / 2)
       const sway = api.reducedMotion() || balloon.boss ? 0 : Math.sin(balloon.phase) * 6
       const y = balloon.y * height
-      let x = balloon.boss ? band.width / 2 : origin + balloon.lane * step + graphic / 2 + sway
-      if (specFor(state.level).climb) {
-        const reserve = band.width * 0.78
-        const room = Math.max(70, band.width - 14 - reserve)
-        const fit = room / (1 + (lanes - 1) * 1.28)
-        graphic = Math.max(48, Math.min(graphic, fit))
-        const climbStep = graphic * 1.28
-        x = reserve + balloon.lane * climbStep + graphic / 2 + sway
-      }
+      const x = balloon.boss ? band.width / 2 : origin + balloon.lane * step + graphic / 2 + sway
       flight.push({ pos, x, y, r: graphic / 2 })
       pos.dataset.homeX = String(origin + balloon.lane * step + graphic / 2)
       if (button) {
@@ -553,7 +651,8 @@ export function createMonkeyGame(api: GameApi): RunningGame {
         pos.style.visibility = fadeOpacity <= 0.02 ? 'hidden' : 'visible'
         if (fadeOpacity <= 0.02) button.style.pointerEvents = 'none'
         const face = button.querySelector<HTMLElement>('.balloon-face')
-        if (face) face.style.transform = `rotate(${Math.sin(balloon.phase * 1.15) * 8}deg)`
+        // Upright: balloons sway sideways with the air, they do not spin; the string hangs straight down.
+        if (face) face.style.transform = ''
         const match = balloon.boss || matches(balloon, state.target)
         button.dataset.match = match ? 'yes' : 'no'
         button.dataset.lane = String(balloon.lane)
@@ -750,13 +849,19 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     sync()
   }
 
-  const applyScene = (scene: SceneId) => {
+  const applyScene = (id: SceneId) => {
     const screen = root?.closest<HTMLElement>('.play-screen')
     if (!screen) return
-    const art = sceneArt(scene)
-    screen.dataset.scene = scene
-    screen.style.setProperty('--scene', `url("${art.portrait}")`)
-    screen.style.setProperty('--scene-land', `url("${art.land}")`)
+    // Levels keep their scene id (night glow and so on); every level is drawn on the layered clearing.
+    screen.dataset.scene = id
+    screen.classList.add('layered')
+  }
+
+  const mountScene = () => {
+    if (!root) return
+    scene?.destroy()
+    // On the play screen, behind the stage, so it stays up under the celebration too.
+    scene = mountLayeredScene(root.closest<HTMLElement>('.play-screen') ?? root, 'monkey')
   }
 
   const renderMap = () => {
@@ -767,11 +872,14 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     field = null
     meter = null
     badge = null
-    mascot = null
+    tree = null
+    rig?.el.remove()
     progress = api.loadMonkey()
     root.className = 'monkey-game'
     root.dataset.mode = 'map'
     root.replaceChildren()
+    mountScene()
+    root.closest<HTMLElement>('.play-screen')?.classList.add('layered')
     const map = document.createElement('div')
     map.className = 'level-map'
     for (let n = 1; n <= LEVEL_COUNT; n++) {
@@ -814,23 +922,30 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     nodes.clear()
     root.className = 'monkey-game'
     root.replaceChildren()
+    mountScene()
     field = document.createElement('div')
     field.className = 'field'
-    const scene = state.target.scene ?? sceneFor(state.level)
-    field.innerHTML = `<div class="ambience ambience-${scene}" aria-hidden="true"><i></i><i></i><i></i><i></i></div>${specFor(state.level).obstacle ? '<div class="sky-cloud" aria-hidden="true"></div>' : ''}`
     const hold = document.createElement('button')
     hold.type = 'button'
     badge = hold
-    badge.className = 'hold target-badge'
+    badge.className = 'hold target-badge seated'
     const climbing = Boolean(specFor(state.level).climb)
-    const sittingSrc = climbing ? sitBranch : poseReady?.src || monkeyRaise
-    const hangImg = climbing ? `<img class="buddy hang" alt="" src="${floatArt}" style="opacity:0" />` : ''
-    badge.innerHTML = `<span class="perch" aria-hidden="true"></span><span class="mascot-pose"><svg class="leash" viewBox="0 0 34 120" preserveAspectRatio="none" aria-hidden="true"><path d="M15 1 C 28 36, 6 78, 17 119" stroke="#7a4a28" stroke-width="5" fill="none" stroke-linecap="round"/></svg><img class="buddy sit" alt="" src="${sittingSrc}" />${hangImg}<span class="held"><span class="halo" aria-hidden="true"></span><span class="example"></span><span class="gift-tag" hidden></span><span class="pips" hidden><i></i><i></i><i></i></span></span></span>`
-    mascot = badge.querySelector('img.sit')
-    if (mascot) mascot.dataset.stay = 'monkey'
+    const pose = document.createElement('span')
+    pose.className = 'mascot-pose'
+    if (!rig) rig = createRig('monkey', { className: 'sit' })
+    pose.append(rig.el)
+    if (climbing) {
+      const hang = document.createElement('span')
+      hang.className = 'hang-rig'
+      hang.innerHTML = `<img class="buddy hang" alt="" src="${floatArt}" />`
+      pose.append(hang)
+    }
+    badge.append(pose)
     badge.addEventListener('click', () => {
       api.play('ui')
       api.say(promptLine(state.target))
+      // While he holds the balloon the rig's tap would drop it (see docs/art-requests.md), so wiggle instead.
+      if (rig && rig.el.dataset.hold !== 'yes' && !badge?.classList.contains('flying')) rig.fire('tap')
       badge?.classList.add('remind')
       window.setTimeout(() => badge?.classList.remove('remind'), 600)
     })
@@ -848,36 +963,72 @@ export function createMonkeyGame(api: GameApi): RunningGame {
       window.clearTimeout(retryTimer)
       window.clearTimeout(introTimer)
       window.clearTimeout(winTimer)
+      window.clearTimeout(holdTimer)
       renderMap()
     })
     root.dataset.level = String(state.level)
     root.dataset.scene = state.target.scene ?? sceneFor(state.level)
     root.dataset.round = String(roundToken)
     root.dataset.mode = 'play'
-    const climb = Boolean(specFor(state.level).climb)
-    root.classList.toggle('climb', climb)
-    root.closest('.play-screen')?.classList.toggle('finale-climb', climb)
-    lowPerch = document.createElement('div')
-    highPerch = document.createElement('div')
-    lowPerch.className = 'perch low-perch'
-    highPerch.className = 'perch high-perch'
-    const perchHtml = `<img class="branch" alt="" src="${branchArt}" />`
-    lowPerch.innerHTML = perchHtml
-    highPerch.innerHTML = perchHtml
-    const climbTrunk = document.createElement('img')
-    climbTrunk.className = 'climb-trunk'
-    climbTrunk.alt = ''
-    climbTrunk.src = trunkArt
-    lowPerch.hidden = !climb
-    highPerch.hidden = !climb
+    root.dataset.ready = 'no'
+    root.classList.toggle('climb', climbing)
+    root.closest('.play-screen')?.classList.toggle('finale-climb', climbing)
+    tree = null
+    if (climbing && scene) {
+      // One tree: the branch grows out of the trunk and they always move together.
+      tree = document.createElement('div')
+      tree.className = 'finale-tree'
+      tree.innerHTML = `<span class="climb-trunk"></span><img class="climb-branch" alt="" src="${branchArt}" />`
+      behindMidSlot(scene).append(tree)
+    }
     applyScene(state.target.scene ?? sceneFor(state.level))
-    root.append(field, climbTrunk, lowPerch, highPerch, badge, meter, mapButton)
+    root.append(field, badge, meter, mapButton)
+    heldKey = ''
     paintChrome()
+    placeSit()
+    if (climbing) placeClimb()
+  }
+
+  /** Before the round starts (the hello wave), keep him and the tree placed through resizes. */
+  const holdStill = (token: number) => {
+    if (dead || token !== roundToken || ready || mode !== 'play') return
+    if (specFor(state.level).climb) placeClimb()
+    else placeSit()
+    layoutMeter()
+    requestAnimationFrame(() => holdStill(token))
   }
 
   const beginPlay = () => {
     if (!root || !field) return
+    const token = roundToken
+    if (rig && !rigGreeted) {
+      // First time he appears: a wave hello, then he raises the balloon and the round starts.
+      rigGreeted = true
+      rig.setHold(false)
+      holdStill(token)
+      // If the rig is slow to load, skip the hello: the round must never wait on the animation.
+      const loaded = Promise.race([rig.ready.then(() => true), new Promise<boolean>((resolve) => window.setTimeout(() => resolve(false), 2500))])
+      void loaded.then((ok) => {
+        if (dead || token !== roundToken) return
+        if (!ok || rig?.el.dataset.ready !== 'yes') {
+          beginPlay()
+          return
+        }
+        rig?.fire('greet')
+        window.clearTimeout(holdTimer)
+        holdTimer = window.setTimeout(() => {
+          if (dead || token !== roundToken) return
+          rig?.setHold(true)
+          window.setTimeout(() => {
+            if (!dead && token === roundToken && mode === 'play') beginPlay()
+          }, 650)
+        }, 2250)
+      })
+      return
+    }
+    rig?.setHold(true)
     ready = true
+    root.dataset.ready = 'yes'
     lastCorrect = performance.now()
     lastSpoken = performance.now()
     last = performance.now()
@@ -903,13 +1054,14 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     rise = 0
     riseV = 0
     riseTarget = 0
-    climbHome = null
     climbPhase = 'sit'
-    hangBlend = 0
     riderY = 0
-    seatMark = null
+    riderX = 0
     homeX = null
-    branchShift = 0
+    homeY = null
+    rush = 0
+    panX = 0
+    window.clearTimeout(holdTimer)
     bunchCount = 2
     pendingWin = false
     window.clearTimeout(dwellTimer)
@@ -979,8 +1131,14 @@ export function createMonkeyGame(api: GameApi): RunningGame {
       window.clearTimeout(retryTimer)
       window.clearTimeout(introTimer)
       window.clearTimeout(winTimer)
+      window.clearTimeout(holdTimer)
+      window.clearTimeout(dwellTimer)
       cancelAnimationFrame(raf)
       nodes.clear()
+      rig?.destroy()
+      rig = null
+      scene?.destroy()
+      scene = null
       root?.remove()
       root = null
     },
@@ -1004,26 +1162,8 @@ export function createMonkeyGame(api: GameApi): RunningGame {
   }
 }
 
-const COLOR_HEX: Record<BalloonColor, string> = {
-  red: '#ff4b5c',
-  blue: '#3aa0ff',
-  yellow: '#ffd23a',
-  green: '#3dce5a',
-  orange: '#ff8a2a',
-  purple: '#b06bff',
-  pink: '#ff8ab8',
-}
-
 function outlineSvg() {
   return `<svg viewBox="0 0 100 132" aria-hidden="true"><path d="M50 6C76 6 92 30 92 54C92 84 72 102 50 110C28 102 8 84 8 54C8 30 24 6 50 6Z" fill="#fffaf2" stroke="#6a4632" stroke-width="5"/><ellipse cx="36" cy="38" rx="10" ry="14" fill="#fff" opacity=".9" transform="rotate(-18 36 38)"/><path d="M43 110h14l-7 8z" fill="#6a4632"/><path d="M50 118v10" stroke="#6a4632" stroke-width="4" stroke-linecap="round"/></svg>`
-}
-
-/** Held-balloon size from the live jar layout in 6cd0e76, so the ring stays the same without the jar. */
-function liveHeldSize(width: number, height: number, holdRight: number): number {
-  const jarWidth = Math.min(width, height) * 0.35
-  const jarLeft = width - 12 - jarWidth
-  const free = Math.max(72, jarLeft - 8 - holdRight - 8)
-  return bodySize(width, height, free)
 }
 
 function bodySize(width: number, height: number, freeW: number): number {
@@ -1034,60 +1174,6 @@ function bodySize(width: number, height: number, freeW: number): number {
   let size = fromShort * 0.9 + fromArea * 0.1
   size = Math.min(size, freeW * 0.8, height * (landscape ? 0.24 : 0.22))
   return Math.max(68, size)
-}
-
-function balloonBody(shape: BalloonShape): string {
-  if (shape === 'heart') return 'M40 62C16 46 8 30 16 18c8-12 20-8 24 4 4-12 16-16 24-4 8 12 0 28-24 44z'
-  if (shape === 'star') return 'M40 6l8.5 18 20 2.2-15 13.2 4.6 19.4L40 48.2 21.9 58.8l4.6-19.4L11.5 26.2 31.5 24z'
-  if (shape === 'moon') return 'M18 36c0-16 12-28 28-28 6 0 11 1.4 15 4-12 5-19 16-19 28s7 23 19 28c-4 2.6-9 4-15 4-16 0-28-12-28-36z'
-  if (shape === 'triangle') return 'M40 8 74 66H6z'
-  return ''
-}
-
-/** Glossy balloon, tapered to a knot, with a soft curved string and no outline. */
-function balloonSvg(shape: BalloonShape, options?: { rainbow?: boolean; clip?: string }): string {
-  const clip = options?.clip ?? `c${shape}`
-  const round = shape === 'circle'
-  const body = round
-    ? 'M50 4C78 4 94 32 94 62C94 98 72 116 50 124C28 116 6 98 6 62C6 32 22 4 50 4Z'
-    : balloonBody(shape)
-  const bands = options?.rainbow
-    ? `<g clip-path="url(#${clip})">
-        <rect x="0" y="10" width="100" height="18" fill="#ff5a6a"/>
-        <rect x="0" y="28" width="100" height="18" fill="#ff8a2a"/>
-        <rect x="0" y="46" width="100" height="18" fill="#ffe14a"/>
-        <rect x="0" y="64" width="100" height="18" fill="#3dce5a"/>
-        <rect x="0" y="82" width="100" height="18" fill="#3aa0ff"/>
-        <rect x="0" y="100" width="100" height="30" fill="#b06bff"/>
-      </g>`
-    : `<path d="${body}" fill="currentColor" clip-rule="evenodd"/>`
-  const view = round ? '0 0 100 156' : '0 0 80 118'
-  const string = round
-    ? 'M50 126 Q 62 142 44 154'
-    : 'M40 72 Q 50 92 34 110'
-  const knot = round ? 'M44 118 L50 130 L56 118 Z' : 'M35 68 L40 78 L45 68 Z'
-  const shine = round
-    ? `<ellipse cx="34" cy="40" rx="14" ry="22" fill="url(#${clip}h)" transform="rotate(-18 34 40)"/>`
-    : `<ellipse cx="30" cy="28" rx="10" ry="14" fill="url(#${clip}h)" transform="rotate(-18 30 28)"/>`
-  return `<svg viewBox="${view}" overflow="visible" aria-hidden="true">
-    <defs>
-      <clipPath id="${clip}"><path d="${body}" clip-rule="evenodd"/></clipPath>
-      <linearGradient id="${clip}s" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stop-color="#fff" stop-opacity=".5"/>
-        <stop offset=".4" stop-color="#fff" stop-opacity="0"/>
-        <stop offset="1" stop-color="#000" stop-opacity=".18"/>
-      </linearGradient>
-      <radialGradient id="${clip}h" cx="30%" cy="28%" r="46%">
-        <stop offset="0" stop-color="#fff" stop-opacity=".95"/>
-        <stop offset="1" stop-color="#fff" stop-opacity="0"/>
-      </radialGradient>
-    </defs>
-    <path class="twine" d="${string}" fill="none" stroke="#8a6244" stroke-width="2.2" stroke-linecap="round"/>
-    ${bands}
-    <path d="${body}" fill="url(#${clip}s)" clip-rule="evenodd"/>
-    ${shine}
-    <path d="${knot}" fill="#c4843a"/>
-  </svg>`
 }
 
 function challengeIcon(level: number): string {
@@ -1140,14 +1226,6 @@ function challengeIcon(level: number): string {
     <path d="M40 52v14M30 58h20" stroke="#e2556a" stroke-width="2"/>`)
 }
 
-function sceneArt(scene: SceneId): { portrait: string; land: string } {
-  if (scene === 'beach') return { portrait: SCENE_SRC.beach, land: SCENE_SRC.beachLand }
-  if (scene === 'night') return { portrait: SCENE_SRC.night, land: SCENE_SRC.nightLand }
-  if (scene === 'snow') return { portrait: SCENE_SRC.snow, land: SCENE_SRC.snowLand }
-  if (scene === 'candy') return { portrait: SCENE_SRC.candy, land: SCENE_SRC.candyLand }
-  return { portrait: SCENE_SRC.monkey, land: SCENE_SRC.monkeyLand }
-}
-
 function paintHold(el: HTMLElement, target: Target) {
   el.setAttribute('aria-label', 'The balloon to pop')
   el.dataset.rule = target.mode
@@ -1158,19 +1236,6 @@ function paintHold(el: HTMLElement, target: Target) {
   el.dataset.pips = target.mode === 'count' ? String(target.goal) : ''
   el.dataset.gold = target.goldRule && target.goldRule !== 'off' ? 'yes' : 'no'
   el.dataset.scene = target.scene ?? ''
-  const example = el.querySelector<HTMLElement>('.example')
-  const held = el.querySelector<HTMLElement>('.held')
-  if (!example || !held) return
-  const rainbow = target.mode === 'any'
-  const shape = target.mode === 'shape' || target.mode === 'both' ? target.shape ?? 'heart' : 'circle'
-  const color = target.color ?? SHAPE_INK
-  example.style.color = rainbow ? '#ff4b5c' : target.goldRule === 'required' ? '#ffe14a' : COLOR_HEX[color]
-  example.innerHTML = balloonSvg(shape, { rainbow, clip: 'holdclip' })
-  held.classList.toggle('gold', target.goldRule === 'bonus' || target.goldRule === 'required')
-  const gift = held.querySelector<HTMLElement>('.gift-tag')
-  if (gift) gift.hidden = !target.gift
-  const pips = held.querySelector<HTMLElement>('.pips')
-  if (pips) pips.hidden = target.mode !== 'count'
 }
 
 function previewMarkup(target: Target): string {

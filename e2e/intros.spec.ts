@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { ARTIFACTS } from './artifacts.ts'
 
 test.use({ video: 'on' })
 
@@ -53,12 +54,11 @@ test('level 1 and 2 intros, then a miss', async ({ page }) => {
   await expect(hold).toBeVisible()
   await expect(hold).toHaveAttribute('data-rule', 'color')
   await expect(hold).toHaveAttribute('data-color', 'red')
-  const svgBox = await page.locator('.hold .example svg').boundingBox()
-  const cardBox = await page.locator('.hold .example').boundingBox()
-  if (!svgBox || !cardBox) throw new Error('missing held balloon')
-  expect(svgBox.height).toBeGreaterThan(cardBox.height * 0.8)
+  // The red balloon is drawn into the Rive monkey's hand; the round starts once he holds it.
+  await expect(hold).toHaveAttribute('data-held-art', /^circle:#ff4b5c:/, { timeout: 10_000 })
+  await expect(page.locator('.monkey-game')).toHaveAttribute('data-ready', 'yes', { timeout: 15_000 })
   await page.waitForTimeout(400)
-  await page.screenshot({ path: '/opt/cursor/artifacts/level1-intro.png', animations: 'disabled' })
+  await page.screenshot({ path: `${ARTIFACTS}/level1-intro.png`, animations: 'disabled' })
 
   const finish = Date.now()
   while ((await page.locator('.celebrate').count()) === 0 && Date.now() - finish < 40_000) {
@@ -74,9 +74,10 @@ test('level 1 and 2 intros, then a miss', async ({ page }) => {
   await page.locator('.level-node[data-level="2"]').click({ force: true })
   await expect(page.locator('.monkey-game')).toHaveAttribute('data-level', '2', { timeout: 6_000 })
   await expect(hold).toHaveAttribute('data-rule', 'color')
-  await expect(page.locator('.hold .example svg')).toBeVisible()
+  await expect(hold).toHaveAttribute('data-held-art', /^circle:#3aa0ff:/, { timeout: 10_000 })
+  await expect(page.locator('.hold .rig')).toHaveAttribute('data-hold', 'yes')
   await page.waitForTimeout(400)
-  await page.screenshot({ path: '/opt/cursor/artifacts/level2-intro.png', animations: 'disabled' })
+  await page.screenshot({ path: `${ARTIFACTS}/level2-intro.png`, animations: 'disabled' })
 
   const started = Date.now()
   let hit = false
@@ -99,7 +100,7 @@ test('level 1 and 2 intros, then a miss', async ({ page }) => {
   }
   if (!hit) throw new Error('miss did not register')
   await page.waitForTimeout(200)
-  await page.screenshot({ path: '/opt/cursor/artifacts/level2-miss.png' })
+  await page.screenshot({ path: `${ARTIFACTS}/level2-miss.png` })
   await expect(page.locator('.meter')).toHaveAttribute('data-filled', '0')
   await page.waitForTimeout(600)
 })

@@ -1,8 +1,8 @@
 import { SCENE_SRC } from '../assets/scenes.ts'
-import { CHARACTER_SRC } from '../assets/characters.ts'
 import type { AppContext } from '../app.ts'
 import { type AnimalId } from '../core/types.ts'
 import { GAMES } from '../games/registry.ts'
+import { createRig, fitRig, greetOnce, type Rig } from '../fx/rive.ts'
 import { createSun } from '../ui/hold.ts'
 import { iconBook, iconStar } from '../ui/icons.ts'
 
@@ -46,6 +46,7 @@ export function mountHub(screen: HTMLElement, ctx: AppContext): () => void {
   const pens = screen.querySelector<HTMLElement>('.pens')!
   const tallPhoto = screen.querySelector<HTMLImageElement>('.hub-photo.tall')!
   const widePhoto = screen.querySelector<HTMLImageElement>('.hub-photo.wide')!
+  const rigs = new Map<AnimalId, Rig>()
 
   for (const id of LAYOUT) {
     const game = GAMES[id]
@@ -66,12 +67,14 @@ export function mountHub(screen: HTMLElement, ctx: AppContext): () => void {
     button.style.setProperty('--blink-time', `${5.6 + (n % 4) * 0.7}s`)
     button.innerHTML = `
       <span class="ground" aria-hidden="true"></span>
-      <span class="buddy-slot">
-        <img class="buddy" alt="" src="${CHARACTER_SRC[id]}" />
-        <span class="pen-blink" aria-hidden="true"><i></i><i></i></span>
-      </span>
+      <span class="buddy-slot"></span>
       <span class="badges"></span>
     `
+    // Rive animal: its own idle and blink; greet on first sight, tap when touched.
+    const rig = createRig(id)
+    rigs.set(id, rig)
+    button.querySelector('.buddy-slot')?.append(rig.el)
+    greetOnce(rig, 'hub', 300 + n * 260)
     if (!game.available || !game.create) button.dataset.locked = 'yes'
     button.addEventListener('click', () => onChoose(id, button))
     pens.append(button)
@@ -107,10 +110,7 @@ export function mountHub(screen: HTMLElement, ctx: AppContext): () => void {
   function onChoose(id: AnimalId, button: HTMLButtonElement) {
     ctx.audio.unlock()
     const game = GAMES[id]
-    const buddy = button.querySelector('.buddy')
-    buddy?.classList.remove('cheer')
-    if (buddy instanceof HTMLElement) void buddy.offsetWidth
-    buddy?.classList.add('cheer')
+    rigs.get(id)?.fire('tap')
     if (!game.available || !game.create) {
       ctx.audio.play('ui')
       button.classList.add('nudge')
@@ -120,7 +120,8 @@ export function mountHub(screen: HTMLElement, ctx: AppContext): () => void {
     ctx.audio.play('tap')
     const rect = button.getBoundingClientRect()
     ctx.particles.burst(rect.left + rect.width / 2, rect.top + rect.height * 0.45, '#fff6c8', 14)
-    window.setTimeout(() => ctx.go({ name: 'play', animal: id }), 240)
+    // Long enough to see the tap reaction before the game opens.
+    window.setTimeout(() => ctx.go({ name: 'play', animal: id }), 420)
   }
 
   const place = () => {
@@ -146,6 +147,8 @@ export function mountHub(screen: HTMLElement, ctx: AppContext): () => void {
         button.style.width = `${size}px`
         button.style.height = `${size}px`
         button.style.transform = 'translate(-50%, -100%)'
+        const rig = rigs.get(id)
+        if (rig) fitRig(rig, size * 0.84, size * 0.9)
       } else {
         const spot = SPOTS[id]
         button.style.left = `${ox + (spot[0] / 100) * dw}px`
@@ -153,13 +156,33 @@ export function mountHub(screen: HTMLElement, ctx: AppContext): () => void {
         button.style.width = `${0.26 * dw}px`
         button.style.height = `${0.15 * dh}px`
         button.style.transform = 'translate(-50%, -100%)'
+        const rig = rigs.get(id)
+        if (rig) fitRig(rig, 0.26 * dw * 0.84, 0.15 * dh * 0.9)
       }
     }
   }
-  place()
-  tallPhoto.addEventListener('load', place)
-  widePhoto.addEventListener('load', place)
-  const observer = new ResizeObserver(place)
+  /** The sun (grown-up settings) must never cover an animal: shrink a rig that reaches under it. */
+  const clearSun = () => {
+    const sunBox = sun.getBoundingClientRect()
+    if (sunBox.width < 4) return
+    for (const rig of rigs.values()) {
+      for (let i = 0; i < 8; i++) {
+        const box = rig.el.getBoundingClientRect()
+        const pad = 6
+        const hit = box.right > sunBox.left - pad && box.left < sunBox.right + pad && box.top < sunBox.bottom + pad && box.bottom > sunBox.top - pad
+        if (!hit) break
+        rig.el.style.width = `${(box.width * 0.94).toFixed(1)}px`
+      }
+    }
+  }
+  const placeAll = () => {
+    place()
+    clearSun()
+  }
+  placeAll()
+  tallPhoto.addEventListener('load', placeAll)
+  widePhoto.addEventListener('load', placeAll)
+  const observer = new ResizeObserver(placeAll)
   observer.observe(screen)
 
   const onReset = () => paintStars()
@@ -168,6 +191,7 @@ export function mountHub(screen: HTMLElement, ctx: AppContext): () => void {
 
   return () => {
     observer.disconnect()
+    for (const rig of rigs.values()) rig.destroy()
     window.removeEventListener('tinyzoo-progress-reset', onReset)
   }
 }

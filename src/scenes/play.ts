@@ -1,5 +1,5 @@
-import { CHARACTER_SRC } from '../assets/characters.ts'
-import { SCENE_SRC } from '../assets/scenes.ts'
+import { createRig, type Rig } from '../fx/rive.ts'
+import { mountLayeredScene, type LayeredScene } from '../ui/layeredScene.ts'
 import type { AppContext } from '../app.ts'
 import type { AnimalId } from '../core/types.ts'
 import { GAMES } from '../games/registry.ts'
@@ -17,9 +17,10 @@ export function mountPlay(screen: HTMLElement, ctx: AppContext, animal: AnimalId
   screen.classList.add('play-screen', `play-${animal}`)
   screen.dataset.screen = 'play'
   screen.dataset.game = animal
-  const scene = animal === 'monkey' ? SCENE_SRC.monkey : SCENE_SRC.elephant
-  screen.style.setProperty('--scene', `url("${scene}")`)
-  if (animal === 'monkey') screen.style.setProperty('--scene-land', `url("${SCENE_SRC.monkeyLand}")`)
+  // Layered art/v1 scene behind the stage. The monkey game mounts its own (it scrolls it in the finale).
+  screen.classList.add('layered')
+  const backdrop: LayeredScene | null = animal === 'elephant' ? mountLayeredScene(screen, 'elephant') : null
+  let celeRig: Rig | null = null
 
   const stage = document.createElement('div')
   stage.className = 'stage'
@@ -78,7 +79,7 @@ export function mountPlay(screen: HTMLElement, ctx: AppContext, animal: AnimalId
     overlay.className = 'celebrate'
     overlay.innerHTML = `
       <div class="cele-stars" aria-hidden="true">${stars}</div>
-      <img class="buddy cheer cele-buddy" alt="" src="${CHARACTER_SRC[animal]}" />
+      <span class="cele-slot"></span>
       ${preview}
       <div class="cele-actions">
         <button type="button" class="icon-btn replay" aria-label="Play again">${iconReplay}</button>
@@ -86,6 +87,19 @@ export function mountPlay(screen: HTMLElement, ctx: AppContext, animal: AnimalId
         <button type="button" class="icon-btn home" aria-label="Back to the zoo">${iconHome}</button>
       </div>
     `
+    celeRig?.destroy()
+    const rig = createRig(animal, { className: 'cele-buddy' })
+    celeRig = rig
+    overlay.querySelector('.cele-slot')?.replaceWith(rig.el)
+    void rig.ready.then(() => rig.fire('happy'))
+    const observer = new MutationObserver(() => {
+      if (!overlay.isConnected) {
+        observer.disconnect()
+        rig.destroy()
+        if (celeRig === rig) celeRig = null
+      }
+    })
+    observer.observe(screen, { childList: true })
     const replay = overlay.querySelector<HTMLButtonElement>('.replay')!
     const home = overlay.querySelector<HTMLButtonElement>('.home')!
     const next = overlay.querySelector<HTMLButtonElement>('.next')
@@ -146,5 +160,7 @@ export function mountPlay(screen: HTMLElement, ctx: AppContext, animal: AnimalId
     stopped = true
     stopIdle()
     session?.unmount()
+    celeRig?.destroy()
+    backdrop?.destroy()
   }
 }

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { ARTIFACTS } from './artifacts.ts'
 
 const SIZES = [
   { name: '390', width: 390, height: 844 },
@@ -84,7 +85,7 @@ test('popped balloons stay inside their slots', async ({ page }) => {
         await popOne(page)
       }
       await page.locator('.slot-meter').screenshot({
-        path: `/opt/cursor/artifacts/slots-${filled}-${size.name}.png`,
+        path: `${ARTIFACTS}/slots-${filled}-${size.name}.png`,
         animations: 'disabled',
       })
       const fit = await slotFit(page)

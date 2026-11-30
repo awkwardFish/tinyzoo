@@ -13,7 +13,7 @@ export default defineConfig({
     isMobile: true,
     deviceScaleFactor: 1,
     launchOptions: {
-      executablePath: '/opt/google/chrome/chrome',
+      executablePath: process.env.CHROME_PATH ?? '/opt/google/chrome/chrome',
       args: ['--no-sandbox', '--disable-dev-shm-usage', '--disable-background-timer-throttling', '--disable-renderer-backgrounding'],
     },
   },

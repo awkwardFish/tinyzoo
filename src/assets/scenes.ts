@@ -29,7 +29,8 @@ export const SCENE_SRC = {
 }
 
 export function preloadScenes() {
-  for (const src of Object.values(SCENE_SRC)) {
+  // Games now draw the layered art/v1 scenes; only the title and hub still use these paintings.
+  for (const src of [SCENE_SRC.hub, SCENE_SRC.hubLand, SCENE_SRC.elephant]) {
     const image = new Image()
     image.decoding = 'sync'
     image.src = src

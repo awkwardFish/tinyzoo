@@ -1,4 +1,4 @@
-import { CHARACTER_SRC } from '../../assets/characters.ts'
+import { createRig, greetOnce, type Rig } from '../../fx/rive.ts'
 import type { GameApi, RunningGame } from '../types.ts'
 import { faceSvg, pawSvg } from './faces.ts'
 import { deal, finishPreview, flip, hintIndex, PREVIEW_MS, resolveMismatch, startPreview, type MemoryState } from './logic.ts'
@@ -13,7 +13,7 @@ export function createElephantGame(api: GameApi): RunningGame {
   let state: MemoryState = deal(0, Math.random)
   let root: HTMLElement | null = null
   let grid: HTMLElement | null = null
-  let mascot: HTMLImageElement | null = null
+  let mascot: Rig | null = null
   let buttons: HTMLButtonElement[] = []
   let timer = 0
   let dead = false
@@ -27,10 +27,7 @@ export function createElephantGame(api: GameApi): RunningGame {
   }
 
   const cheer = () => {
-    if (!mascot) return
-    mascot.classList.remove('cheer')
-    void mascot.offsetWidth
-    mascot.classList.add('cheer')
+    mascot?.fire('happy')
   }
 
   const sync = () => {
@@ -200,11 +197,11 @@ export function createElephantGame(api: GameApi): RunningGame {
       root.className = 'elephant-game'
       const mascotWrap = document.createElement('div')
       mascotWrap.className = 'mascot-wrap'
-      mascot = document.createElement('img')
-      mascot.className = 'buddy'
-      mascot.alt = ''
-      mascot.src = CHARACTER_SRC.elephant
-      mascotWrap.append(mascot)
+      mascot = createRig('elephant', { className: 'mascot-rig' })
+      mascotWrap.append(mascot.el)
+      // Touching him gets a reaction; he never sits on top of a card.
+      mascotWrap.addEventListener('pointerdown', () => mascot?.fire('tap'))
+      greetOnce(mascot, 'elephant-game', 200)
       grid = document.createElement('div')
       grid.className = 'grid'
       root.append(mascotWrap, grid)
@@ -218,6 +215,8 @@ export function createElephantGame(api: GameApi): RunningGame {
       clearTimer()
       cancelAnimationFrame(previewRaf)
       observer?.disconnect()
+      mascot?.destroy()
+      mascot = null
       root?.remove()
       root = null
     },

@@ -35,7 +35,8 @@ async function enterMonkey(page: Page, width: number, height: number) {
     await play.click({ force: true })
     await page.locator('[data-animal="monkey"]').click({ force: true })
   }
-  await expect(page.locator('.hold img[data-stay="monkey"]')).toBeVisible()
+  await expect(page.locator('.hold .rig canvas')).toBeVisible()
+  await expect(page.locator('.monkey-game')).toHaveAttribute('data-ready', 'yes', { timeout: 15_000 })
 }
 
 test('wrong tap redirects and the monkey never unmounts', async ({ page }) => {
@@ -48,8 +49,8 @@ test('wrong tap redirects and the monkey never unmounts', async ({ page }) => {
   await expect(page.locator(`.balloon[data-id="${id}"]`)).toHaveClass(/wobble/)
   await expect(page.locator(`.balloon[data-id="${id}"]`)).toBeVisible()
   await expect(page.locator('.hold')).toHaveClass(/hmm|redirect/)
-  await expect(page.locator('.hold img[data-stay="monkey"]')).toBeVisible()
-  const opacity = await page.locator('.hold img').evaluate((node) => getComputedStyle(node).opacity)
+  await expect(page.locator('.hold .rig canvas')).toBeVisible()
+  const opacity = await page.locator('.hold .rig canvas').evaluate((node) => getComputedStyle(node).opacity)
   expect(Number(opacity)).toBeGreaterThan(0.9)
 
   const hit = page.locator('.balloon[data-match="yes"]:not(.boss)').first()
@@ -57,7 +58,7 @@ test('wrong tap redirects and the monkey never unmounts', async ({ page }) => {
   await expect(page.locator('.hold')).toHaveClass(/happy|cheer|giggle|dance|bonk/, { timeout: 1_000 })
   await expect(page.locator('.meter')).toHaveAttribute('data-filled', '1', { timeout: 4_000 })
   await expect(page.locator('.slot.filled')).toHaveCount(1)
-  await expect(page.locator('.hold img[data-stay="monkey"]')).toHaveCount(1)
+  await expect(page.locator('.hold .rig canvas')).toHaveCount(1)
 })
 
 test('rapid taps, a rotate, and a second touch keep the monkey on screen', async ({ page }) => {
@@ -74,22 +75,22 @@ test('rapid taps, a rotate, and a second touch keep the monkey on screen', async
     })
     await page.waitForTimeout(80)
   }
-  await expect(page.locator('.hold img[data-stay="monkey"]')).toHaveCount(1)
+  await expect(page.locator('.hold .rig canvas')).toHaveCount(1)
   const finished = (await page.locator('.celebrate').count()) > 0
   if (finished) await expect(page.locator('.cele-buddy')).toBeVisible()
-  else await expect(page.locator('.hold img[data-stay="monkey"]')).toBeVisible()
+  else await expect(page.locator('.hold .rig canvas')).toBeVisible()
   await page.setViewportSize({ width: 844, height: 390 })
   await page.waitForTimeout(400)
-  await expect(page.locator('.hold img[data-stay="monkey"]')).toHaveCount(1)
+  await expect(page.locator('.hold .rig canvas')).toHaveCount(1)
   if ((await page.locator('.celebrate').count()) === 0) {
     await expect(page.locator('.balloon').first()).toBeVisible()
   }
   for (const size of SIZES) {
     await page.setViewportSize({ width: size.width, height: size.height })
     await page.waitForTimeout(200)
-    await expect(page.locator('.hold img[data-stay="monkey"]')).toHaveCount(1)
+    await expect(page.locator('.hold .rig canvas')).toHaveCount(1)
     if ((await page.locator('.celebrate').count()) > 0) continue
-    const gone = await page.locator('.hold img').evaluate((node) => {
+    const gone = await page.locator('.hold .rig canvas').evaluate((node) => {
       const box = node.getBoundingClientRect()
       return getComputedStyle(node).visibility === 'hidden' || getComputedStyle(node).opacity === '0' || box.width < 8 || box.height < 8
     })

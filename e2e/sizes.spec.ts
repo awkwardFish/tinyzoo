@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { ARTIFACTS } from './artifacts.ts'
 
 const SIZES = [
   { name: '390', width: 390, height: 844 },
@@ -33,6 +34,7 @@ async function enter(page: Page, width: number, height: number) {
     await monkey.click({ force: true })
   }
   await expect(page.locator('.hold')).toBeVisible()
+  await expect(page.locator('.monkey-game')).toHaveAttribute('data-ready', 'yes', { timeout: 15_000 })
 }
 
 for (const size of SIZES) {
@@ -64,7 +66,7 @@ for (const size of SIZES) {
     const started = Date.now()
     while (Date.now() - started < 18_000 && !(sawBelow && sawAbove)) {
       const sample = await page.evaluate(() => {
-        const buddy = document.querySelector('.hold .buddy')?.getBoundingClientRect()
+        const buddy = document.querySelector('.hold .rig')?.getBoundingClientRect()
         const meter = document.querySelector('.slot-meter')?.getBoundingClientRect()
         const blocks = [buddy, meter].filter((box): box is DOMRect => Boolean(box && box.width > 8))
         const hit = (a: DOMRect, b: DOMRect) =>
@@ -112,7 +114,7 @@ for (const size of SIZES) {
     expect(await page.locator('.hand.on').count()).toBe(0)
 
     if (size.name === '390' || size.name === '1920' || size.name === '844x390') {
-      await page.screenshot({ path: `/opt/cursor/artifacts/play-${size.name}.png`, animations: 'disabled' })
+      await page.screenshot({ path: `${ARTIFACTS}/play-${size.name}.png`, animations: 'disabled' })
     }
     const popping = Date.now()
     while ((await page.locator('.slot.filled').count()) === 0 && Date.now() - popping < 12_000) {

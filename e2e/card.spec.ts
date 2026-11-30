@@ -1,6 +1,11 @@
 import { expect, test } from '@playwright/test'
+import { ARTIFACTS } from './artifacts.ts'
 
-test('the any-color target is a whole balloon, not a clipped card', async ({ page }) => {
+/**
+ * Level 1's target is the red balloon in the monkey's fist. The balloon is drawn into the Rive rig
+ * (monkey.riv `balloon_img`), so check that the rig got the red round balloon and is holding it.
+ */
+test('the level 1 target is a whole red balloon in his hand', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.addInitScript(() => {
     localStorage.setItem(
@@ -22,21 +27,8 @@ test('the any-color target is a whole balloon, not a clipped card', async ({ pag
   await expect(hold).toBeVisible()
   await expect(hold).toHaveAttribute('data-rule', 'color')
   await expect(hold).toHaveAttribute('data-color', 'red')
-  const ink = await page.evaluate(() => {
-    const card = document.querySelector('.hold .example') as HTMLElement
-    const svg = card.querySelector('svg') as SVGSVGElement
-    const box = svg.getBBox()
-    const cardBox = card.getBoundingClientRect()
-    return {
-      tall: box.height / Number(svg.viewBox.baseVal.height || 1),
-      cardH: cardBox.height,
-      svgH: svg.getBoundingClientRect().height,
-    }
-  })
-  expect(ink.tall).toBeGreaterThan(0.7)
-  expect(ink.svgH).toBeGreaterThan(ink.cardH * 0.8)
-  await page.locator('.hold .example').screenshot({
-    path: '/opt/cursor/artifacts/card-level1-390.png',
-    animations: 'disabled',
-  })
+  await expect(hold).toHaveAttribute('data-held-art', /^circle:#ff4b5c:false:null:1$/, { timeout: 10_000 })
+  await expect(page.locator('.hold .rig')).toHaveAttribute('data-hold', 'yes', { timeout: 10_000 })
+  await page.waitForTimeout(900)
+  await page.screenshot({ path: `${ARTIFACTS}/card-level1-390.png`, animations: 'disabled' })
 })

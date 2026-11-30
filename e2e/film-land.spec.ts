@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { ARTIFACTS } from './artifacts.ts'
 
 test.use({
   video: 'on',
@@ -19,6 +20,9 @@ async function tapMatch(page: Page) {
       if (!box) continue
       const y = box.y + box.height / 2
       if (y < 36 || y > (page.viewportSize()?.height ?? 400) - 36) continue
+      // Skip balloons faded under the HUD: they take no taps, so a click there is not an attempt.
+      const live = await balloon.nth(i).evaluate((node) => getComputedStyle(node).pointerEvents !== 'none').catch(() => false)
+      if (!live) continue
       await balloon.nth(i).click({ force: true, timeout: 1_000 }).catch(() => {})
       return
     }
@@ -45,15 +49,16 @@ test('landscape level 1 to level 2', async ({ page }) => {
   await page.getByRole('button', { name: 'Play' }).click({ force: true })
   await page.locator('[data-animal="monkey"]').click({ force: true })
   await expect(page.locator('.hold')).toBeVisible()
+  await expect(page.locator('.monkey-game')).toHaveAttribute('data-ready', 'yes', { timeout: 15_000 })
   await page.waitForTimeout(2200)
-  await page.screenshot({ path: '/opt/cursor/artifacts/play-844x390.png', animations: 'disabled' })
+  await page.screenshot({ path: `${ARTIFACTS}/play-844x390.png`, animations: 'disabled' })
   for (let i = 0; i < 12; i++) {
     if ((await page.locator('.celebrate').count()) > 0) break
     await tapMatch(page)
     await page.waitForTimeout(400)
   }
   await expect(page.locator('.celebrate')).toBeVisible({ timeout: 8_000 })
-  await page.screenshot({ path: '/opt/cursor/artifacts/break-844x390.png', animations: 'disabled' })
+  await page.screenshot({ path: `${ARTIFACTS}/break-844x390.png`, animations: 'disabled' })
   await page.waitForTimeout(2600)
   await page.getByRole('button', { name: 'Next' }).click({ force: true })
   await expect(page.locator('.level-map')).toBeVisible({ timeout: 5_000 })

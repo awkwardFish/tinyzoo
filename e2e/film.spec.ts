@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { ARTIFACTS } from './artifacts.ts'
 
 test.use({
   video: 'on',
@@ -46,14 +47,14 @@ test('portrait level 1 to level 2', async ({ page }) => {
   await page.locator('[data-animal="monkey"]').click({ force: true })
   await expect(page.locator('.hold')).toBeVisible()
   await page.waitForTimeout(2800)
-  await page.screenshot({ path: '/opt/cursor/artifacts/play-390.png', animations: 'disabled' })
+  await page.screenshot({ path: `${ARTIFACTS}/play-390.png`, animations: 'disabled' })
   for (let i = 0; i < 12; i++) {
     if ((await page.locator('.celebrate').count()) > 0) break
     await tapMatch(page)
     await page.waitForTimeout(400)
   }
   await expect(page.locator('.celebrate')).toBeVisible({ timeout: 8_000 })
-  await page.screenshot({ path: '/opt/cursor/artifacts/break-390.png', animations: 'disabled' })
+  await page.screenshot({ path: `${ARTIFACTS}/break-390.png`, animations: 'disabled' })
   await page.waitForTimeout(2600)
   await page.getByRole('button', { name: 'Next' }).click({ force: true })
   await expect(page.locator('.level-map')).toBeVisible({ timeout: 5_000 })

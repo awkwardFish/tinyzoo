@@ -46,6 +46,8 @@ async function boot(page: Page, level: number, width = 390, height = 844) {
   else await monkey.click({ force: true })
   await expect(page.locator('.monkey-game')).toHaveAttribute('data-level', String(level))
   await expect(page.locator('.hold')).toBeVisible()
+  // The first level of a visit opens with the monkey's hello wave before the balloons rise.
+  await expect(page.locator('.monkey-game')).toHaveAttribute('data-ready', 'yes', { timeout: 15_000 })
 }
 
 async function tapMatch(page: Page, match: 'yes' | 'no') {

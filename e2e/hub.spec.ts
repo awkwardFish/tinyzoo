@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { ARTIFACTS } from './artifacts.ts'
 
 const SIZES = [
   { name: '390', width: 390, height: 844 },
@@ -27,7 +28,7 @@ for (const size of SIZES) {
       const decor = [...document.querySelectorAll('.sun, .float-cloud, .book')].map((node) => node.getBoundingClientRect())
       const animals = [...document.querySelectorAll<HTMLElement>('.enclosure')].map((node) => {
         const box = node.getBoundingClientRect()
-        const img = node.querySelector('img')!.getBoundingClientRect()
+        const img = node.querySelector('.rig')!.getBoundingClientRect()
         const body = new DOMRect(img.left + img.width * 0.12, img.top + img.height * 0.12, img.width * 0.76, img.height * 0.76)
         return {
           id: node.dataset.animal ?? '',
@@ -69,7 +70,7 @@ for (const size of SIZES) {
         const ox = box.left + (box.width - dw) / 2
         const oy = box.top + (box.height - dh) / 2
         return [...document.querySelectorAll<HTMLElement>('.enclosure')].map((node) => {
-          const img = node.querySelector('img')!.getBoundingClientRect()
+          const img = node.querySelector('.rig')!.getBoundingClientRect()
           const footX = img.left + img.width / 2
           const footY = img.top + img.height * 0.9
           const cx = ox + Number(node.dataset.cx) * dw
@@ -91,7 +92,7 @@ for (const size of SIZES) {
       expect(animal.feet).toBeLessThan(animal.h * 0.22)
     }
     if (size.name === '390' || size.name === '844x390' || size.name === '1920') {
-      await page.screenshot({ path: `/opt/cursor/artifacts/hub-${size.name}.png`, animations: 'disabled' })
+      await page.screenshot({ path: `${ARTIFACTS}/hub-${size.name}.png`, animations: 'disabled' })
     }
   })
 }

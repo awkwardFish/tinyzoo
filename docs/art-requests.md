@@ -5,3 +5,52 @@
 The parts and Rive animations for all 8 animals under `art/v1/` are APPROVED by Erez and ready for integration. Each animal has its own state machine. Triggers: `tap`, `happy`, `greet`. The monkey state machine also has a bool input `holdBalloon`.
 
 Nothing here is wired into the game yet. Each animal is `art/v1/animals/<animal>/` (`parts/*.png`, `parts.json`, `assembled.png`) and `art/v1/rive/<animal>/` (`.riv`, spec, README, sample MP4s, contact sheet). Shared Rive tools are in `art/v1/rive/_kit/`. Scenes are `art/v1/scenes/<scene>/`. Contact sheets are `art/v1/sheets/`. Part lists and layout rules are in `art/v1/MANIFEST.md`.
+
+## Requests from the Rive integration (branch `rive-v1`)
+
+Raised while wiring art/v1 into the game. Nothing here was drawn or edited by the coding agent; each row is what the build does in the meantime.
+
+### 1. monkey.riv: tap and happy keep the balloon in his hand
+
+- **Asset:** `art/v1/rive/monkey/monkey.riv`, state machine `monkey` (animation change from existing parts).
+- **States:** `tap` and `happy` while `holdBalloon` is true. Today any→`tap` / any→`happy` hides `balloon_img` on the first frame, then `hold_in` re-inflates it from 0.2 scale about 1.3 s later (checked frame by frame in the 2.55.1 web runtime).
+- **Wanted:** a tap and a happy that play while holding (for example a `hold_tap` / `hold_happy`, or tap/happy on their own layer that leaves `arm_r`, `hand_r` and `balloon` alone), so the balloon never leaves the fist.
+- **Used in:** monkey levels 1–11 (he holds the target balloon all level) and the finale perches.
+- **Why:** the target balloon must stay in his fist; nothing pops in. Until then the game does not fire `tap`/`happy` while he holds: a touch or a right pop plays the old CSS wiggle on the whole rig, and `happy` fires after he lets the balloon go when the slot row is full.
+
+### 2. Monkey hang / fly pose in Rive
+
+- **Asset:** `monkey.riv`, new state (for example `hang`) from the monkey parts: one arm up holding the bunch, legs hanging, gentle swing loop; a lift-off and a land transition to the sitting pose.
+- **Size:** same artboard and scale as the sitting rig, so it cuts or blends without a size change.
+- **Used in:** level 12 finale (lift-off, climb, landing).
+- **Why:** the flight still uses `src/assets/proto/proto-float.webp`. The build matches its head size and position to the Rive head and cuts in one frame at lift-off and just before touchdown, but the two drawings are different styles and the cut is visible.
+
+### 3. Finale tree in the clearing style
+
+- **Asset:** a tall trunk (tileable vertically, or ~2.5× screen height) plus one branch that grows out of it, transparent PNG at the art/v1 scene scale. The branch: about 0.45× portrait width long and at least ~16 pt thick at 390×844, cut end hidden in the trunk, leafy tip.
+- **Used in:** level 12 (the branch he lands on).
+- **Why:** the build uses `proto-trunk.webp` and `proto-branch.webp`. They are attached (one group that never separates) and the trunk is built from copies of the sheet, every other one flipped so the joins meet. In portrait the branch is only ~10–12 pt thick, because it has to end beside the hanging monkey. The old pieces also do not match the clearing's soft style.
+
+### 4. Layered scenes for beach, night and snow
+
+- **Asset:** `art/v1/scenes/<beach|night|snow>/` in the same format as `scenes/monkey` (sky-portrait, sky-landscape, far, mid with a seat for the monkey, fg-left, fg-right, layout.json).
+- **Used in:** monkey levels 1–3 (beach), 7–9 (night, glowing balloons), 10–11 (snow).
+- **Why:** art/v1 has one monkey scene (the jungle clearing with the log). Every level now uses it; the night levels keep their glowing balloons on a day sky.
+
+### 5. Held balloon art per target
+
+- **Asset:** either balloon props for every target (red, blue, yellow, green, orange, purple, pink; star, heart, moon in the shared shape ink; a glowing variant), or the rig's `balloon_img` made a referenced (out-of-band) image so the game supplies it by design.
+- **States:** held upright above the fist with the string hanging into it, clear of the head. In the delivered rig the balloon is tilted ~40° (arm_r + balloon rotation) and drawn inside the artboard.
+- **Used in:** monkey levels 1–11 (the target in his hand) and the finale bunch.
+- **Why:** the rig ships one red balloon. The build replaces `balloon_img` at runtime with the game's own balloon drawing for the current target, turned back by the rig's tilt so it floats upright, and draws it in headroom above the artboard. It is code drawing into the rig's image slot, and needs your OK or a proper asset.
+
+### 6. Hub pens on the layered meadow
+
+- **Asset:** `scenes/hub` with eight pens (fence, ground pad) and their positions for portrait and landscape.
+- **Used in:** hub.
+- **Why:** the delivered hub is a side-view meadow with no pens. The build keeps the current pen map paintings with the Rive animals in the pens (hub rule: each animal centred in its pen; landscape places each animal again).
+
+### Notes (not drawing requests)
+
+- `art/v1/MANIFEST.md` still says "awaiting Erez approval" for every animal and scene; this file says approved. The build follows this file.
+- Scene layers are 2560-px PNGs (about 4 MB per scene). They load as delivered; a WebP export of the same layers would cut that a lot.

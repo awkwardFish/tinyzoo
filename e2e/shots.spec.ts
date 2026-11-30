@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { ARTIFACTS } from './artifacts.ts'
 
 const SIZES = [
   { name: '390', width: 390, height: 844 },
@@ -51,17 +52,17 @@ test('capture elephant, play, map, and hub', async ({ page }) => {
       })
     })
     expect(pawsOnArt).toBe(false)
-    await page.screenshot({ path: `/opt/cursor/artifacts/elephant-${size.name}.png`, animations: 'disabled' })
+    await page.screenshot({ path: `${ARTIFACTS}/elephant-${size.name}.png`, animations: 'disabled' })
 
     await page.goto('/')
     await tap(page, 'button[aria-label="Play"]', size.width)
     await tap(page, '[data-animal="monkey"]', size.width)
     await expect(page.locator('.hold')).toBeVisible()
     await page.waitForTimeout(500)
-    await page.screenshot({ path: `/opt/cursor/artifacts/play-${size.name}.png`, animations: 'disabled' })
+    await page.screenshot({ path: `${ARTIFACTS}/play-${size.name}.png`, animations: 'disabled' })
     const hold = page.locator('.hold')
-    await hold.screenshot({ path: `/opt/cursor/artifacts/hold-${size.name}.png`, animations: 'disabled' })
-    await page.locator('.slot-meter').screenshot({ path: `/opt/cursor/artifacts/slots-${size.name}.png`, animations: 'disabled' })
+    await hold.screenshot({ path: `${ARTIFACTS}/hold-${size.name}.png`, animations: 'disabled' })
+    await page.locator('.slot-meter').screenshot({ path: `${ARTIFACTS}/slots-${size.name}.png`, animations: 'disabled' })
     const clip = await page.evaluate(() => {
       const pose = document.querySelector('.mascot-pose')?.getBoundingClientRect()
       const held = document.querySelector('.held')?.getBoundingClientRect()
@@ -72,14 +73,14 @@ test('capture elephant, play, map, and hub', async ({ page }) => {
       const bottom = pose.bottom + 16
       return { x: left, y: top, width: right - left, height: bottom - top }
     })
-    if (clip) await page.screenshot({ path: `/opt/cursor/artifacts/monkey-${size.name}.png`, clip, animations: 'disabled' })
+    if (clip) await page.screenshot({ path: `${ARTIFACTS}/monkey-${size.name}.png`, clip, animations: 'disabled' })
 
     await tap(page, 'button[aria-label="Levels"]', size.width)
     await expect(page.locator('.level-node')).toHaveCount(12)
     await page.waitForFunction(() =>
       [...document.querySelectorAll<HTMLImageElement>('.node-thumb img')].every((img) => img.complete && img.naturalWidth > 0),
     )
-    await page.screenshot({ path: `/opt/cursor/artifacts/map-${size.name}.png`, animations: 'disabled' })
+    await page.screenshot({ path: `${ARTIFACTS}/map-${size.name}.png`, animations: 'disabled' })
     if (size.name === '390' || size.name === '844x390') {
       const scenes = [
         { level: 1, name: 'beach' },
@@ -93,7 +94,7 @@ test('capture elephant, play, map, and hub', async ({ page }) => {
         await expect(page.locator('.monkey-game')).toHaveAttribute('data-scene', scene.name)
         await expect(page.locator('.hold')).toBeVisible()
         await page.waitForTimeout(350)
-        await page.screenshot({ path: `/opt/cursor/artifacts/scene-${scene.name}-${size.name}.png`, animations: 'disabled' })
+        await page.screenshot({ path: `${ARTIFACTS}/scene-${scene.name}-${size.name}.png`, animations: 'disabled' })
         if (scene !== scenes[scenes.length - 1]) await tap(page, 'button[aria-label="Levels"]', size.width)
       }
       if (size.name === '390') {
@@ -120,15 +121,15 @@ test('capture elephant, play, map, and hub', async ({ page }) => {
           await page.mouse.click(spot.x, spot.y)
           await expect(page.locator('.slot.filled')).toHaveCount(filled, { timeout: 4_000 })
         }
-        await page.locator('.slot-meter').screenshot({ path: '/opt/cursor/artifacts/slots-full-390.png', animations: 'disabled' })
-        await page.screenshot({ path: '/opt/cursor/artifacts/play-jar-full-390.png', animations: 'disabled' })
+        await page.locator('.slot-meter').screenshot({ path: `${ARTIFACTS}/slots-full-390.png`, animations: 'disabled' })
+        await page.screenshot({ path: `${ARTIFACTS}/play-jar-full-390.png`, animations: 'disabled' })
       }
     }
 
     await page.goto('/')
     await tap(page, 'button[aria-label="Play"]', size.width)
     await expect(page.locator('.hub-screen')).toBeVisible()
-    await page.screenshot({ path: `/opt/cursor/artifacts/hub-${size.name}.png`, animations: 'disabled' })
+    await page.screenshot({ path: `${ARTIFACTS}/hub-${size.name}.png`, animations: 'disabled' })
   }
 
   await page.addInitScript(() => {
@@ -154,7 +155,7 @@ test('capture elephant, play, map, and hub', async ({ page }) => {
     await tap(page, '[data-animal="monkey"]', size.width)
     await tap(page, 'button[aria-label="Levels"]', size.width)
     await expect(page.locator('.level-node.locked')).toHaveCount(11)
-    await page.screenshot({ path: `/opt/cursor/artifacts/map-fresh-${size.name}.png`, animations: 'disabled' })
+    await page.screenshot({ path: `${ARTIFACTS}/map-fresh-${size.name}.png`, animations: 'disabled' })
   }
 
   await page.addInitScript(() => {
@@ -181,6 +182,6 @@ test('capture elephant, play, map, and hub', async ({ page }) => {
     await tap(page, 'button[aria-label="Levels"]', size.width)
     await expect(page.locator('.level-node.done')).toHaveCount(3)
     await expect(page.locator('.level-node.locked')).toHaveCount(6)
-    await page.screenshot({ path: `/opt/cursor/artifacts/map-partial-${size.name}.png`, animations: 'disabled' })
+    await page.screenshot({ path: `${ARTIFACTS}/map-partial-${size.name}.png`, animations: 'disabled' })
   }
 })

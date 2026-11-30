@@ -16,6 +16,15 @@ describe('slot layout', () => {
     }
   })
 
+  it('starts the row right of the held balloon when it reaches into the row band', () => {
+    const plan = slotLayout(10, 844, 390, false, { right: 190, top: 130 })
+    expect(plan.rowLeft).toBeGreaterThanOrEqual(200)
+    expect(plan.rowLeft + plan.per * plan.slot + plan.gap * (plan.per - 1)).toBeLessThanOrEqual(844 - 8)
+    expect(plan.slot).toBeGreaterThanOrEqual(40)
+    // Far below the row (portrait): unchanged.
+    expect(slotLayout(10, 390, 844, false, { right: 190, top: 560 })).toEqual(slotLayout(10, 390, 844, false))
+  })
+
   it('keeps every bunch string inside twenty degrees of vertical', () => {
     expect(bunchAngles(3).every((angle) => Math.abs(angle) <= 20)).toBe(true)
   })

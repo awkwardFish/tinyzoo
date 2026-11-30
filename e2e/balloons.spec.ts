@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { ARTIFACTS } from './artifacts.ts'
 
 test.describe.configure({ mode: 'serial', timeout: 900_000 })
 
@@ -358,12 +359,12 @@ test('levels sit still, miss for real, and unlock one at a time', async ({ page 
     }
 
     if (level === 3) {
-      await page.screenshot({ path: '/opt/cursor/artifacts/replay-same-target.png' })
+      await page.screenshot({ path: `${ARTIFACTS}/replay-same-target.png` })
     }
 
     await finishLevel(page)
     expect(await bodyText(page)).not.toContain('Hooray')
-    if (level === 1) await page.screenshot({ path: '/opt/cursor/artifacts/level-clear.png' })
+    if (level === 1) await page.screenshot({ path: `${ARTIFACTS}/level-clear.png` })
     await pressNext(page, level, level === 1)
   }
 
@@ -376,5 +377,5 @@ test('levels sit still, miss for real, and unlock one at a time', async ({ page 
   expect(saved?.unlocked).toBe(7)
   expect(saved?.stars.slice(0, 6).every((score) => score > 0)).toBe(true)
   expect(saved?.stars.slice(6).every((score) => score === 0)).toBe(true)
-  await page.screenshot({ path: '/opt/cursor/artifacts/level-map-cleared.png' })
+  await page.screenshot({ path: `${ARTIFACTS}/level-map-cleared.png` })
 })

@@ -1,5 +1,7 @@
 # tinyZoo agent guide
 
+Full product and game spec: docs/SPEC.md (read before any game work).
+
 ## Hard rule: images are Grok Bot’s, animation is shared
 
 **Images** are produced by Grok Bot only: sprites, backgrounds, character body parts, and mockups. The coding agent must never generate, redraw, edit, or substitute an image asset. That includes erasing a seat pad, painting a shadow, trimming a sprite, or regenerating a WebP.

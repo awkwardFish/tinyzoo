@@ -1,0 +1,37 @@
+<html><body style="margin:0;background:#fff"><canvas id=c></canvas>
+<script src="rive.js"></script>
+<script>
+let R, file, ab, smi, renderer, canvas;
+window.setup = async (url, W, H, abName, smName) => {
+  canvas = document.getElementById('c'); canvas.width = W; canvas.height = H;
+  rive.RuntimeLoader.setWasmUrl('rive.wasm');
+  R = await rive.RuntimeLoader.awaitInstance();
+  const bytes = new Uint8Array(await (await fetch(url + '?' + Date.now())).arrayBuffer());
+  file = await R.load(bytes);
+  ab = abName ? file.artboardByName(abName) : file.defaultArtboard();
+  smi = ab.stateMachineCount() ? new R.StateMachineInstance(smName ? ab.stateMachineByName(smName) : ab.stateMachineByIndex(0), ab) : {advance(){}, inputCount(){return 0}, stateChangedCount(){return 0}};
+  renderer = R.makeRenderer(canvas);
+  // let embedded images decode
+  for (let i = 0; i < 30; i++) { await new Promise(r => setTimeout(r, 30)); draw(0); }
+  const names = []; for (let j = 0; j < smi.inputCount(); j++) names.push(smi.input(j).name);
+  return names;
+};
+window.input = (name, val) => {
+  for (let j = 0; j < smi.inputCount(); j++) { const inp = smi.input(j); if (inp.name !== name) continue;
+    const t = inp.asTrigger ? null : null;
+    if (inp.type === 58) inp.asTrigger().fire(); else if (inp.type === 59) inp.asBool().value = val; else inp.asNumber().value = val; }
+};
+window.states = () => { const o=[]; for (let i=0;i<smi.stateChangedCount();i++) o.push(smi.stateChangedNameByIndex(i)); return o; };
+function draw(dt) {
+  smi.advance(dt); ab.advance(dt);
+  renderer.clear();
+  const ctx = canvas.getContext('2d');
+  renderer.save();
+  renderer.align(R.Fit.contain, R.Alignment.center, {minX:0, minY:0, maxX:canvas.width, maxY:canvas.height}, ab.bounds);
+  ab.draw(renderer);
+  renderer.restore();
+  renderer.flush && renderer.flush(); if (R.resolveAnimationFrame) R.resolveAnimationFrame();
+}
+window.step = (dt) => { draw(dt); return canvas.toDataURL('image/png'); };
+window.stepRaw = (dt) => { draw(dt); const d = canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data; return d; };
+</script></body></html>

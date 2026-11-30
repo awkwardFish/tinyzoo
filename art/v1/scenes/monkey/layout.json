@@ -1,0 +1,59 @@
+{
+ "scene": "monkey",
+ "layers": {
+  "sky-portrait": [
+   1440,
+   2560
+  ],
+  "sky-landscape": [
+   2560,
+   1440
+  ],
+  "far": [
+   2560,
+   777
+  ],
+  "mid": [
+   2560,
+   576
+  ],
+  "fg-left": [
+   1228,
+   1298
+  ],
+  "fg-right": [
+   1228,
+   1298
+  ]
+ },
+ "layout_at_3x": {
+  "portrait": {
+   "screen": [
+    1170,
+    2532
+   ],
+   "far_bottom_from_screen_bottom": 259,
+   "mid_bottom": 0,
+   "fg_height": 494,
+   "fg_left_x": 0,
+   "fg_right_x": "screenW - fg width"
+  },
+  "landscape": {
+   "screen": [
+    2532,
+    1170
+   ],
+   "far_bottom_from_screen_bottom": 259,
+   "mid_bottom": 0,
+   "fg_height": 491,
+   "fg_left_x": 0,
+   "fg_right_x": "screenW - fg width"
+  }
+ },
+ "tune": {
+  "far_lift": 0.45,
+  "fg_p": 0.24,
+  "fg_l": 0.42
+ },
+ "rule": "sky: cover-fit; far/mid: bottom-anchored, scale=max(1, screenW/2560), centre-cropped; fg: bottom corners, scale = min(fg_p|fg_l x screenH / fgH, 0.40 (portrait) | 0.26 (landscape) x screenW / fgW); fg-right is fg-left mirrored"
+}

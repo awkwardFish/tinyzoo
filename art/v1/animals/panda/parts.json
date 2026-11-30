@@ -1,0 +1,266 @@
+{
+ "animal": "panda",
+ "canvas": [
+  1100,
+  1150
+ ],
+ "units": "px at rig scale (2x the current game sprite)",
+ "coords": "x,y = top-left of the part image in canvas space; pivot = canvas space; pivot_local = relative to the part image top-left",
+ "rest_rotation": "baked into the PNGs; every part rests at 0 degrees",
+ "parts": [
+  {
+   "name": "torso",
+   "file": "parts/torso.png",
+   "parent": null,
+   "z": 10,
+   "x": 244,
+   "y": 527,
+   "w": 454,
+   "h": 501,
+   "pivot": [
+    471.0,
+    777.5
+   ],
+   "pivot_local": [
+    227.0,
+    250.5
+   ],
+   "visible_at_rest": true
+  },
+  {
+   "name": "leg_l",
+   "file": "parts/leg_l.png",
+   "parent": "torso",
+   "z": 20,
+   "x": 158,
+   "y": 597,
+   "w": 316,
+   "h": 424,
+   "pivot": [
+    354.2,
+    789.8
+   ],
+   "pivot_local": [
+    196.2,
+    192.8
+   ],
+   "visible_at_rest": true
+  },
+  {
+   "name": "leg_r",
+   "file": "parts/leg_r.png",
+   "parent": "torso",
+   "z": 21,
+   "x": 565,
+   "y": 579,
+   "w": 306,
+   "h": 431,
+   "pivot": [
+    636.2,
+    763.9
+   ],
+   "pivot_local": [
+    71.2,
+    184.9
+   ],
+   "visible_at_rest": true
+  },
+  {
+   "name": "arm_l",
+   "file": "parts/arm_l.png",
+   "parent": "torso",
+   "z": 30,
+   "x": 271,
+   "y": 592,
+   "w": 189,
+   "h": 402,
+   "pivot": [
+    361.7,
+    787.8
+   ],
+   "pivot_local": [
+    90.7,
+    195.8
+   ],
+   "visible_at_rest": true
+  },
+  {
+   "name": "arm_r",
+   "file": "parts/arm_r.png",
+   "parent": "torso",
+   "z": 31,
+   "x": 570,
+   "y": 586,
+   "w": 189,
+   "h": 402,
+   "pivot": [
+    640.3,
+    807.7
+   ],
+   "pivot_local": [
+    70.3,
+    221.7
+   ],
+   "visible_at_rest": true
+  },
+  {
+   "name": "head",
+   "file": "parts/head.png",
+   "parent": "torso",
+   "z": 40,
+   "x": 41,
+   "y": 50,
+   "w": 678,
+   "h": 586,
+   "pivot": [
+    446.2,
+    582.4
+   ],
+   "pivot_local": [
+    405.2,
+    532.4
+   ],
+   "visible_at_rest": true
+  },
+  {
+   "name": "eye_l_open",
+   "file": "parts/eye_l_open.png",
+   "parent": "head",
+   "z": 50,
+   "x": 195,
+   "y": 332,
+   "w": 106,
+   "h": 111,
+   "pivot": [
+    248.0,
+    387.5
+   ],
+   "pivot_local": [
+    53.0,
+    55.5
+   ],
+   "visible_at_rest": true,
+   "swap_group": "eye_l"
+  },
+  {
+   "name": "eye_r_open",
+   "file": "parts/eye_r_open.png",
+   "parent": "head",
+   "z": 50,
+   "x": 474,
+   "y": 328,
+   "w": 107,
+   "h": 112,
+   "pivot": [
+    527.5,
+    384.0
+   ],
+   "pivot_local": [
+    53.5,
+    56.0
+   ],
+   "visible_at_rest": true,
+   "swap_group": "eye_r"
+  },
+  {
+   "name": "mouth_neutral",
+   "file": "parts/mouth_neutral.png",
+   "parent": "head",
+   "z": 50,
+   "x": 339,
+   "y": 462,
+   "w": 100,
+   "h": 31,
+   "pivot": [
+    389.0,
+    477.5
+   ],
+   "pivot_local": [
+    50.0,
+    15.5
+   ],
+   "visible_at_rest": true,
+   "swap_group": "mouth"
+  },
+  {
+   "name": "eye_l_closed",
+   "file": "parts/eye_l_closed.png",
+   "parent": "head",
+   "z": 51,
+   "x": 194,
+   "y": 374,
+   "w": 107,
+   "h": 39,
+   "pivot": [
+    247.5,
+    393.5
+   ],
+   "pivot_local": [
+    53.5,
+    19.5
+   ],
+   "visible_at_rest": false,
+   "swap_group": "eye_l"
+  },
+  {
+   "name": "eye_r_closed",
+   "file": "parts/eye_r_closed.png",
+   "parent": "head",
+   "z": 51,
+   "x": 474,
+   "y": 371,
+   "w": 107,
+   "h": 39,
+   "pivot": [
+    527.5,
+    390.5
+   ],
+   "pivot_local": [
+    53.5,
+    19.5
+   ],
+   "visible_at_rest": false,
+   "swap_group": "eye_r"
+  },
+  {
+   "name": "mouth_happy",
+   "file": "parts/mouth_happy.png",
+   "parent": "head",
+   "z": 51,
+   "x": 350,
+   "y": 464,
+   "w": 78,
+   "h": 49,
+   "pivot": [
+    389.0,
+    488.5
+   ],
+   "pivot_local": [
+    39.0,
+    24.5
+   ],
+   "visible_at_rest": false,
+   "swap_group": "mouth"
+  },
+  {
+   "name": "mouth_open",
+   "file": "parts/mouth_open.png",
+   "parent": "head",
+   "z": 51,
+   "x": 363,
+   "y": 462,
+   "w": 52,
+   "h": 58,
+   "pivot": [
+    389.0,
+    491.0
+   ],
+   "pivot_local": [
+    26.0,
+    29.0
+   ],
+   "visible_at_rest": false,
+   "swap_group": "mouth"
+  }
+ ]
+}

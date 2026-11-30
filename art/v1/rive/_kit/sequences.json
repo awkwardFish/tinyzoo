@@ -1,0 +1,7 @@
+{
+ "default": {"fps": 30, "duration": 13.0, "events": [
+   {"t": 3.0, "input": "tap"}, {"t": 4.6, "input": "happy"}, {"t": 6.8, "input": "greet"}, {"t": 10.6, "input": "tap"}]},
+ "monkey": {"fps": 30, "duration": 18.0, "events": [
+   {"t": 3.0, "input": "tap"}, {"t": 4.6, "input": "happy"}, {"t": 6.8, "input": "greet"},
+   {"t": 9.8, "input": "holdBalloon", "value": true}, {"t": 15.0, "input": "holdBalloon", "value": false}]}
+}

@@ -1,0 +1,304 @@
+{
+ "animal": "giraffe",
+ "canvas": [
+  780,
+  1260
+ ],
+ "units": "px at rig scale (2x the current game sprite)",
+ "coords": "x,y = top-left of the part image in canvas space; pivot = canvas space; pivot_local = relative to the part image top-left",
+ "rest_rotation": "baked into the PNGs; every part rests at 0 degrees",
+ "parts": [
+  {
+   "name": "tail",
+   "file": "parts/tail.png",
+   "parent": "torso",
+   "z": 0,
+   "x": 44,
+   "y": 888,
+   "w": 140,
+   "h": 144,
+   "pivot": [
+    138.5,
+    934.3
+   ],
+   "pivot_local": [
+    94.5,
+    46.3
+   ],
+   "visible_at_rest": true
+  },
+  {
+   "name": "leg_bl",
+   "file": "parts/leg_bl.png",
+   "parent": "torso",
+   "z": 1,
+   "x": 140,
+   "y": 898,
+   "w": 118,
+   "h": 289,
+   "pivot": [
+    198.5,
+    1013.9
+   ],
+   "pivot_local": [
+    58.5,
+    115.9
+   ],
+   "visible_at_rest": true
+  },
+  {
+   "name": "leg_br",
+   "file": "parts/leg_br.png",
+   "parent": "torso",
+   "z": 2,
+   "x": 247,
+   "y": 913,
+   "w": 116,
+   "h": 289,
+   "pivot": [
+    306.5,
+    1014.0
+   ],
+   "pivot_local": [
+    59.5,
+    101.0
+   ],
+   "visible_at_rest": true
+  },
+  {
+   "name": "torso",
+   "file": "parts/torso.png",
+   "parent": null,
+   "z": 10,
+   "x": 88,
+   "y": 712,
+   "w": 431,
+   "h": 420,
+   "pivot": [
+    303.5,
+    922.0
+   ],
+   "pivot_local": [
+    215.5,
+    210.0
+   ],
+   "visible_at_rest": true
+  },
+  {
+   "name": "neck",
+   "file": "parts/neck.png",
+   "parent": "torso",
+   "z": 15,
+   "x": 352,
+   "y": 492,
+   "w": 206,
+   "h": 471,
+   "pivot": [
+    438.0,
+    834.2
+   ],
+   "pivot_local": [
+    86.0,
+    342.2
+   ],
+   "visible_at_rest": true
+  },
+  {
+   "name": "leg_fl",
+   "file": "parts/leg_fl.png",
+   "parent": "torso",
+   "z": 20,
+   "x": 373,
+   "y": 913,
+   "w": 118,
+   "h": 289,
+   "pivot": [
+    430.1,
+    1012.5
+   ],
+   "pivot_local": [
+    57.1,
+    99.5
+   ],
+   "visible_at_rest": true
+  },
+  {
+   "name": "leg_fr",
+   "file": "parts/leg_fr.png",
+   "parent": "torso",
+   "z": 21,
+   "x": 480,
+   "y": 898,
+   "w": 116,
+   "h": 289,
+   "pivot": [
+    504.6,
+    942.4
+   ],
+   "pivot_local": [
+    24.6,
+    44.4
+   ],
+   "visible_at_rest": true
+  },
+  {
+   "name": "head",
+   "file": "parts/head.png",
+   "parent": "neck",
+   "z": 30,
+   "x": 72,
+   "y": 24,
+   "w": 659,
+   "h": 627,
+   "pivot": [
+    437.8,
+    573.8
+   ],
+   "pivot_local": [
+    365.8,
+    549.8
+   ],
+   "visible_at_rest": true
+  },
+  {
+   "name": "eye_l_open",
+   "file": "parts/eye_l_open.png",
+   "parent": "head",
+   "z": 50,
+   "x": 271,
+   "y": 343,
+   "w": 74,
+   "h": 85,
+   "pivot": [
+    308.0,
+    385.5
+   ],
+   "pivot_local": [
+    37.0,
+    42.5
+   ],
+   "visible_at_rest": true,
+   "swap_group": "eye_l"
+  },
+  {
+   "name": "eye_r_open",
+   "file": "parts/eye_r_open.png",
+   "parent": "head",
+   "z": 50,
+   "x": 517,
+   "y": 331,
+   "w": 63,
+   "h": 85,
+   "pivot": [
+    548.5,
+    373.5
+   ],
+   "pivot_local": [
+    31.5,
+    42.5
+   ],
+   "visible_at_rest": true,
+   "swap_group": "eye_r"
+  },
+  {
+   "name": "mouth_neutral",
+   "file": "parts/mouth_neutral.png",
+   "parent": "head",
+   "z": 50,
+   "x": 429,
+   "y": 535,
+   "w": 70,
+   "h": 28,
+   "pivot": [
+    464.0,
+    549.0
+   ],
+   "pivot_local": [
+    35.0,
+    14.0
+   ],
+   "visible_at_rest": true,
+   "swap_group": "mouth"
+  },
+  {
+   "name": "eye_l_closed",
+   "file": "parts/eye_l_closed.png",
+   "parent": "head",
+   "z": 51,
+   "x": 264,
+   "y": 372,
+   "w": 89,
+   "h": 38,
+   "pivot": [
+    308.5,
+    391.0
+   ],
+   "pivot_local": [
+    44.5,
+    19.0
+   ],
+   "visible_at_rest": false,
+   "swap_group": "eye_l"
+  },
+  {
+   "name": "eye_r_closed",
+   "file": "parts/eye_r_closed.png",
+   "parent": "head",
+   "z": 51,
+   "x": 510,
+   "y": 360,
+   "w": 77,
+   "h": 38,
+   "pivot": [
+    548.5,
+    379.0
+   ],
+   "pivot_local": [
+    38.5,
+    19.0
+   ],
+   "visible_at_rest": false,
+   "swap_group": "eye_r"
+  },
+  {
+   "name": "mouth_happy",
+   "file": "parts/mouth_happy.png",
+   "parent": "head",
+   "z": 51,
+   "x": 428,
+   "y": 537,
+   "w": 74,
+   "h": 46,
+   "pivot": [
+    465.0,
+    560.0
+   ],
+   "pivot_local": [
+    37.0,
+    23.0
+   ],
+   "visible_at_rest": false,
+   "swap_group": "mouth"
+  },
+  {
+   "name": "mouth_open",
+   "file": "parts/mouth_open.png",
+   "parent": "head",
+   "z": 51,
+   "x": 441,
+   "y": 536,
+   "w": 46,
+   "h": 54,
+   "pivot": [
+    464.0,
+    563.0
+   ],
+   "pivot_local": [
+    23.0,
+    27.0
+   ],
+   "visible_at_rest": false,
+   "swap_group": "mouth"
+  }
+ ]
+}

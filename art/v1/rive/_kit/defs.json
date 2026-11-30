@@ -1,0 +1,4603 @@
+{
+ "Solo": {
+  "typeKey": 147,
+  "base": "Node",
+  "props": {
+   "activeComponentId": {
+    "key": 296
+   }
+  }
+ },
+ "CustomPropertyTrigger": {
+  "typeKey": 613,
+  "base": "CustomProperty",
+  "props": {
+   "fire": {
+    "key": 869
+   },
+   "propertyValue": {
+    "key": 870,
+    "type": "Uint"
+   }
+  }
+ },
+ "NestedArtboardLeaf": {
+  "typeKey": 451,
+  "base": "NestedArtboard",
+  "props": {
+   "fit": {
+    "key": 538,
+    "type": "Uint"
+   },
+   "fitToLayoutParent": {
+    "key": 1098,
+    "type": "Bool"
+   },
+   "alignmentX": {
+    "key": 644,
+    "type": "Double"
+   },
+   "alignmentY": {
+    "key": 645,
+    "type": "Double"
+   }
+  }
+ },
+ "SelectionStyle": {
+  "typeKey": 153,
+  "base": "Core",
+  "props": {
+   "highlightColor": {
+    "key": 447,
+    "type": "Color"
+   },
+   "cornerRadius": {
+    "key": 448,
+    "type": "Double"
+   }
+  }
+ },
+ "CustomPropertyColor": {
+  "typeKey": 592,
+  "base": "CustomProperty",
+  "props": {
+   "propertyValue": {
+    "key": 836,
+    "type": "Color"
+   }
+  }
+ },
+ "WorldTransformComponent": {
+  "typeKey": 91,
+  "base": "ContainerComponent",
+  "props": {
+   "opacity": {
+    "key": 18,
+    "type": "Double"
+   }
+  }
+ },
+ "ArtboardListMapRule": {
+  "typeKey": 648,
+  "base": "Component",
+  "props": {
+   "artboardId": {
+    "key": 934
+   },
+   "viewModelId": {
+    "key": 935
+   }
+  }
+ },
+ "DrawRules": {
+  "typeKey": 49,
+  "base": "ContainerComponent",
+  "props": {
+   "drawTargetId": {
+    "key": 121
+   }
+  }
+ },
+ "Joystick": {
+  "typeKey": 148,
+  "base": "Component",
+  "props": {
+   "x": {
+    "key": 299,
+    "type": "Double"
+   },
+   "y": {
+    "key": 300,
+    "type": "Double"
+   },
+   "posX": {
+    "key": 303,
+    "type": "Double"
+   },
+   "posY": {
+    "key": 304,
+    "type": "Double"
+   },
+   "originX": {
+    "key": 307,
+    "type": "Double"
+   },
+   "originY": {
+    "key": 308,
+    "type": "Double"
+   },
+   "width": {
+    "key": 305,
+    "type": "Double"
+   },
+   "height": {
+    "key": 306,
+    "type": "Double"
+   },
+   "xId": {
+    "key": 301
+   },
+   "yId": {
+    "key": 302
+   },
+   "joystickFlags": {
+    "key": 312,
+    "type": "Uint"
+   },
+   "handleSourceId": {
+    "key": 313
+   }
+  }
+ },
+ "CustomPropertyString": {
+  "typeKey": 130,
+  "base": "CustomProperty",
+  "props": {
+   "propertyValue": {
+    "key": 246,
+    "type": "String"
+   }
+  }
+ },
+ "NestedArtboard": {
+  "typeKey": 92,
+  "base": "Drawable",
+  "props": {
+   "artboardId": {
+    "key": 197
+   },
+   "dataBindPathIds": {
+    "key": 582
+   },
+   "isPaused": {
+    "key": 895,
+    "type": "Bool"
+   },
+   "speed": {
+    "key": 907,
+    "type": "Double"
+   },
+   "quantize": {
+    "key": 908,
+    "type": "Double"
+   },
+   "isStateful": {
+    "key": 1014,
+    "type": "Bool"
+   }
+  }
+ },
+ "Event": {
+  "typeKey": 128,
+  "base": "CustomPropertyGroup",
+  "props": {
+   "trigger": {
+    "key": 395
+   }
+  }
+ },
+ "CustomPropertyBoolean": {
+  "typeKey": 129,
+  "base": "CustomProperty",
+  "props": {
+   "propertyValue": {
+    "key": 245,
+    "type": "Bool"
+   }
+  }
+ },
+ "ForegroundLayoutDrawable": {
+  "typeKey": 513,
+  "base": "Drawable",
+  "props": {}
+ },
+ "ScriptInputViewModelProperty": {
+  "typeKey": 612,
+  "base": "CustomProperty",
+  "props": {
+   "dataBindPathIds": {
+    "key": 866
+   }
+  }
+ },
+ "ScriptInputTrigger": {
+  "typeKey": 618,
+  "base": "CustomPropertyTrigger",
+  "props": {}
+ },
+ "CustomPropertyGroup": {
+  "typeKey": 548,
+  "base": "ContainerComponent",
+  "props": {}
+ },
+ "BitmapCache": {
+  "typeKey": 136,
+  "base": "Component",
+  "props": {
+   "resolution": {
+    "key": 417,
+    "type": "Double"
+   },
+   "cacheFlags": {
+    "key": 418,
+    "type": "Uint"
+   },
+   "cacheEnabled": {
+    "key": 419
+   },
+   "dither": {
+    "key": 420
+   }
+  }
+ },
+ "ScriptInputComponent": {
+  "typeKey": 199,
+  "base": "CustomProperty",
+  "props": {
+   "componentId": {
+    "key": 1138
+   }
+  }
+ },
+ "ArtboardComponentList": {
+  "typeKey": 559,
+  "base": "Drawable",
+  "props": {
+   "listSource": {
+    "key": 800
+   }
+  }
+ },
+ "CustomPropertyNumber": {
+  "typeKey": 127,
+  "base": "CustomProperty",
+  "props": {
+   "propertyValue": {
+    "key": 243,
+    "type": "Double"
+   }
+  }
+ },
+ "Backboard": {
+  "typeKey": 23,
+  "base": "Core",
+  "props": {
+   "runtimeFlags": {
+    "key": 1148,
+    "type": "Uint"
+   }
+  }
+ },
+ "ComponentOrigin": {
+  "typeKey": 1039,
+  "base": "Component",
+  "props": {
+   "originX": {
+    "key": 1040,
+    "type": "Double"
+   },
+   "originY": {
+    "key": 1041,
+    "type": "Double"
+   }
+  }
+ },
+ "ScriptInputBoolean": {
+  "typeKey": 631,
+  "base": "CustomPropertyBoolean",
+  "props": {}
+ },
+ "ScriptInputColor": {
+  "typeKey": 626,
+  "base": "CustomPropertyColor",
+  "props": {}
+ },
+ "Node": {
+  "typeKey": 2,
+  "base": "TransformComponent",
+  "props": {
+   "x": {
+    "key": 13,
+    "type": "Double"
+   },
+   "xArtboard": {
+    "key": 9
+   },
+   "y": {
+    "key": 14,
+    "type": "Double"
+   },
+   "yArtboard": {
+    "key": 10
+   },
+   "computedLocalX": {
+    "key": 806
+   },
+   "computedLocalY": {
+    "key": 807
+   },
+   "computedWorldX": {
+    "key": 808
+   },
+   "computedWorldY": {
+    "key": 809
+   },
+   "computedRootX": {
+    "key": 864
+   },
+   "computedRootY": {
+    "key": 865
+   },
+   "computedWidth": {
+    "key": 810
+   },
+   "computedHeight": {
+    "key": 811
+   }
+  }
+ },
+ "Artboard": {
+  "typeKey": 1,
+  "base": "LayoutComponent",
+  "props": {
+   "originX": {
+    "key": 11,
+    "type": "Double"
+   },
+   "originY": {
+    "key": 12,
+    "type": "Double"
+   },
+   "defaultStateMachineId": {
+    "key": 236
+   },
+   "viewModelId": {
+    "key": 583
+   }
+  }
+ },
+ "ScriptInputNumber": {
+  "typeKey": 611,
+  "base": "CustomPropertyNumber",
+  "props": {}
+ },
+ "NestedAnimation": {
+  "typeKey": 93,
+  "base": "ContainerComponent",
+  "props": {
+   "animationId": {
+    "key": 198
+   }
+  }
+ },
+ "Component": {
+  "typeKey": 10,
+  "base": "Core",
+  "props": {
+   "name": {
+    "key": 4
+   },
+   "parentId": {
+    "key": 5
+   }
+  }
+ },
+ "LayoutComponent": {
+  "typeKey": 409,
+  "base": "Drawable",
+  "props": {
+   "clip": {
+    "key": 196,
+    "type": "Bool"
+   },
+   "width": {
+    "key": 7,
+    "type": "Double"
+   },
+   "height": {
+    "key": 8,
+    "type": "Double"
+   },
+   "styleId": {
+    "key": 494
+   },
+   "fractionalWidth": {
+    "key": 706,
+    "type": "Double"
+   },
+   "fractionalHeight": {
+    "key": 707,
+    "type": "Double"
+   }
+  }
+ },
+ "LayerMask": {
+  "typeKey": 154,
+  "base": "Component",
+  "props": {
+   "sourceId": {
+    "key": 459
+   },
+   "maskFlags": {
+    "key": 460,
+    "type": "Uint"
+   },
+   "maskModeValue": {
+    "key": 455
+   },
+   "isVisible": {
+    "key": 456
+   },
+   "sourceDraws": {
+    "key": 457
+   },
+   "useCustomBounds": {
+    "key": 461
+   },
+   "resolution": {
+    "key": 458,
+    "type": "Double"
+   },
+   "boundsX": {
+    "key": 462,
+    "type": "Double"
+   },
+   "boundsY": {
+    "key": 463,
+    "type": "Double"
+   },
+   "boundsWidth": {
+    "key": 464,
+    "type": "Double"
+   },
+   "boundsHeight": {
+    "key": 465,
+    "type": "Double"
+   }
+  }
+ },
+ "FocusData": {
+  "typeKey": 653,
+  "base": "Component",
+  "props": {
+   "focusFlags": {
+    "key": 1033,
+    "type": "Uint"
+   },
+   "canFocus": {
+    "key": 953
+   },
+   "canTouch": {
+    "key": 954
+   },
+   "canTraverse": {
+    "key": 955
+   },
+   "edgeBehaviorValue": {
+    "key": 956,
+    "type": "Uint"
+   }
+  }
+ },
+ "OpenUrlEvent": {
+  "typeKey": 131,
+  "base": "Event",
+  "props": {
+   "url": {
+    "key": 248,
+    "type": "String"
+   },
+   "targetValue": {
+    "key": 249,
+    "type": "Uint"
+   }
+  }
+ },
+ "TransformComponent": {
+  "typeKey": 38,
+  "base": "WorldTransformComponent",
+  "props": {
+   "rotation": {
+    "key": 15,
+    "type": "Double"
+   },
+   "scaleX": {
+    "key": 16,
+    "type": "Double"
+   },
+   "scaleY": {
+    "key": 17,
+    "type": "Double"
+   }
+  }
+ },
+ "ScriptInputString": {
+  "typeKey": 627,
+  "base": "CustomPropertyString",
+  "props": {}
+ },
+ "Drawable": {
+  "typeKey": 13,
+  "base": "Node",
+  "props": {
+   "blendModeValue": {
+    "key": 23,
+    "type": "Uint"
+   },
+   "additiveAmount": {
+    "key": 450,
+    "type": "Uint"
+   },
+   "drawableFlags": {
+    "key": 129,
+    "type": "Uint"
+   }
+  }
+ },
+ "ScriptInputArtboard": {
+  "typeKey": 621,
+  "base": "CustomProperty",
+  "props": {
+   "artboardId": {
+    "key": 876
+   }
+  }
+ },
+ "CustomProperty": {
+  "typeKey": 167,
+  "base": "Component",
+  "props": {
+   "nameId": {
+    "key": 449,
+    "type": "Uint"
+   }
+  }
+ },
+ "ContainerComponent": {
+  "typeKey": 11,
+  "base": "Component",
+  "props": {}
+ },
+ "CustomPropertyEnum": {
+  "typeKey": 616,
+  "base": "CustomProperty",
+  "props": {
+   "propertyValue": {
+    "key": 872
+   },
+   "enumId": {
+    "key": 873
+   }
+  }
+ },
+ "AudioEvent": {
+  "typeKey": 407,
+  "base": "Event",
+  "props": {
+   "assetId": {
+    "key": 408
+   }
+  }
+ },
+ "NestedArtboardLayout": {
+  "typeKey": 452,
+  "base": "NestedArtboard",
+  "props": {
+   "instanceWidth": {
+    "key": 663,
+    "type": "Double"
+   },
+   "instanceHeight": {
+    "key": 664,
+    "type": "Double"
+   },
+   "instanceWidthUnitsValue": {
+    "key": 665,
+    "type": "Uint"
+   },
+   "instanceHeightUnitsValue": {
+    "key": 666,
+    "type": "Uint"
+   },
+   "instanceWidthScaleType": {
+    "key": 667,
+    "type": "Uint"
+   },
+   "instanceHeightScaleType": {
+    "key": 668,
+    "type": "Uint"
+   }
+  }
+ },
+ "DrawTarget": {
+  "typeKey": 48,
+  "base": "Component",
+  "props": {
+   "drawableId": {
+    "key": 119
+   },
+   "placementValue": {
+    "key": 120,
+    "type": "Uint"
+   }
+  }
+ },
+ "StateTransition": {
+  "typeKey": 65,
+  "base": "StateMachineLayerComponent",
+  "props": {
+   "stateToId": {
+    "key": 151
+   },
+   "flags": {
+    "key": 152,
+    "type": "Uint"
+   },
+   "duration": {
+    "key": 158,
+    "type": "Uint"
+   },
+   "exitTime": {
+    "key": 160,
+    "type": "Uint"
+   },
+   "interpolationType": {
+    "key": 349,
+    "type": "Uint"
+   },
+   "interpolatorId": {
+    "key": 350
+   },
+   "randomWeight": {
+    "key": 537,
+    "type": "Uint"
+   }
+  }
+ },
+ "TransitionValueTriggerComparator": {
+  "typeKey": 505,
+  "base": "TransitionValueComparator",
+  "props": {
+   "value": {
+    "key": 689,
+    "type": "Uint"
+   }
+  }
+ },
+ "FocusAction": {
+  "typeKey": 671,
+  "base": "ListenerAction",
+  "props": {}
+ },
+ "BlendState1D": {
+  "typeKey": 527,
+  "base": "BlendState",
+  "props": {}
+ },
+ "AdvanceableState": {
+  "typeKey": 145,
+  "base": "LayerState",
+  "props": {
+   "speed": {
+    "key": 292,
+    "type": "Double"
+   }
+  }
+ },
+ "Animation": {
+  "typeKey": 27,
+  "base": "Core",
+  "props": {
+   "name": {
+    "key": 55,
+    "type": "String"
+   }
+  }
+ },
+ "StateMachineBool": {
+  "typeKey": 59,
+  "base": "StateMachineInput",
+  "props": {
+   "value": {
+    "key": 141,
+    "type": "Bool"
+   }
+  }
+ },
+ "TransitionSelfComparator": {
+  "typeKey": 593,
+  "base": "TransitionComparator",
+  "props": {}
+ },
+ "LinearAnimation": {
+  "typeKey": 31,
+  "base": "Animation",
+  "props": {
+   "fps": {
+    "key": 56,
+    "type": "Uint"
+   },
+   "duration": {
+    "key": 57,
+    "type": "Uint"
+   },
+   "speed": {
+    "key": 58,
+    "type": "Double"
+   },
+   "loopValue": {
+    "key": 59,
+    "type": "Uint"
+   },
+   "workStart": {
+    "key": 60,
+    "type": "Uint"
+   },
+   "workEnd": {
+    "key": 61,
+    "type": "Uint"
+   },
+   "enableWorkArea": {
+    "key": 62,
+    "type": "Bool"
+   },
+   "quantize": {
+    "key": 376,
+    "type": "Bool"
+   }
+  }
+ },
+ "FocusActionTraversal": {
+  "typeKey": 672,
+  "base": "FocusAction",
+  "props": {
+   "traversalKind": {
+    "key": 1011,
+    "type": "Uint"
+   }
+  }
+ },
+ "StateMachineFireTrigger": {
+  "typeKey": 614,
+  "base": "StateMachineFireAction",
+  "props": {
+   "viewModelPathIds": {
+    "key": 871
+   }
+  }
+ },
+ "BlendAnimationDirect": {
+  "typeKey": 77,
+  "base": "BlendAnimation",
+  "props": {
+   "inputId": {
+    "key": 168
+   },
+   "mixValue": {
+    "key": 297,
+    "type": "Double"
+   },
+   "blendSource": {
+    "key": 298,
+    "type": "Uint"
+   }
+  }
+ },
+ "TransitionValueEnumComparator": {
+  "typeKey": 485,
+  "base": "TransitionValueIdComparator",
+  "props": {}
+ },
+ "StateMachineLayerComponent": {
+  "typeKey": 66,
+  "base": "Core",
+  "props": {}
+ },
+ "CubicValueInterpolator": {
+  "typeKey": 138,
+  "base": "CubicInterpolator",
+  "props": {}
+ },
+ "StateMachineLayer": {
+  "typeKey": 57,
+  "base": "StateMachineComponent",
+  "props": {}
+ },
+ "AnyState": {
+  "typeKey": 62,
+  "base": "LayerState",
+  "props": {}
+ },
+ "TransitionValueBooleanComparator": {
+  "typeKey": 481,
+  "base": "TransitionValueComparator",
+  "props": {
+   "value": {
+    "key": 647,
+    "type": "Bool"
+   }
+  }
+ },
+ "FocusActionClear": {
+  "typeKey": 1037,
+  "base": "FocusAction",
+  "props": {}
+ },
+ "KeyFrameInt": {
+  "typeKey": 1067,
+  "base": "InterpolatingKeyFrame",
+  "props": {
+   "value": {
+    "key": 1068,
+    "type": "Int"
+   }
+  }
+ },
+ "StateMachine": {
+  "typeKey": 53,
+  "base": "Animation",
+  "props": {}
+ },
+ "ListenerAction": {
+  "typeKey": 125,
+  "base": "Core",
+  "props": {
+   "flags": {
+    "key": 980,
+    "type": "Uint"
+   }
+  }
+ },
+ "ScriptedListenerAction": {
+  "typeKey": 646,
+  "base": "ListenerAction",
+  "props": {
+   "scriptAssetId": {
+    "key": 930
+   }
+  }
+ },
+ "TransitionValueStringComparator": {
+  "typeKey": 486,
+  "base": "TransitionValueComparator",
+  "props": {
+   "value": {
+    "key": 654,
+    "type": "String"
+   }
+  }
+ },
+ "InterpolatingKeyFrame": {
+  "typeKey": 170,
+  "base": "KeyFrame",
+  "props": {
+   "interpolationType": {
+    "key": 68,
+    "type": "Uint"
+   },
+   "interpolatorId": {
+    "key": 69
+   }
+  }
+ },
+ "KeyFrameInterpolator": {
+  "typeKey": 175,
+  "base": "Core",
+  "props": {}
+ },
+ "StateMachineNumber": {
+  "typeKey": 56,
+  "base": "StateMachineInput",
+  "props": {
+   "value": {
+    "key": 140,
+    "type": "Double"
+   }
+  }
+ },
+ "BlendAnimation": {
+  "typeKey": 74,
+  "base": "Core",
+  "props": {
+   "animationId": {
+    "key": 165
+   }
+  }
+ },
+ "ExitState": {
+  "typeKey": 64,
+  "base": "LayerState",
+  "props": {}
+ },
+ "TransitionValueComparator": {
+  "typeKey": 480,
+  "base": "TransitionComparator",
+  "props": {}
+ },
+ "TransitionValueAssetComparator": {
+  "typeKey": 602,
+  "base": "TransitionValueIdComparator",
+  "props": {}
+ },
+ "StateMachineFireEvent": {
+  "typeKey": 169,
+  "base": "StateMachineFireAction",
+  "props": {
+   "eventId": {
+    "key": 392
+   }
+  }
+ },
+ "ListenerNumberChange": {
+  "typeKey": 118,
+  "base": "ListenerInputChange",
+  "props": {
+   "value": {
+    "key": 229,
+    "type": "Double"
+   }
+  }
+ },
+ "ListenerAlignTarget": {
+  "typeKey": 126,
+  "base": "ListenerAction",
+  "props": {
+   "targetId": {
+    "key": 240
+   },
+   "preserveOffset": {
+    "key": 541,
+    "type": "Bool"
+   }
+  }
+ },
+ "KeyFrameColor": {
+  "typeKey": 37,
+  "base": "InterpolatingKeyFrame",
+  "props": {
+   "value": {
+    "key": 88,
+    "type": "Color"
+   }
+  }
+ },
+ "KeyFrameCallback": {
+  "typeKey": 171,
+  "base": "KeyFrame",
+  "props": {}
+ },
+ "BlendStateDirect": {
+  "typeKey": 73,
+  "base": "BlendState",
+  "props": {}
+ },
+ "ListenerTriggerChange": {
+  "typeKey": 115,
+  "base": "ListenerInputChange",
+  "props": {}
+ },
+ "TransitionValueNumberComparator": {
+  "typeKey": 484,
+  "base": "TransitionValueComparator",
+  "props": {
+   "value": {
+    "key": 652,
+    "type": "Double"
+   }
+  }
+ },
+ "TransitionInputCondition": {
+  "typeKey": 67,
+  "base": "TransitionCondition",
+  "props": {
+   "inputId": {
+    "key": 155
+   }
+  }
+ },
+ "KeyedObject": {
+  "typeKey": 25,
+  "base": "Core",
+  "props": {
+   "objectId": {
+    "key": 51
+   }
+  }
+ },
+ "TransitionFocusCondition": {
+  "typeKey": 1038,
+  "base": "TransitionViewModelCondition",
+  "props": {}
+ },
+ "KeyFrameString": {
+  "typeKey": 142,
+  "base": "InterpolatingKeyFrame",
+  "props": {
+   "value": {
+    "key": 280,
+    "type": "String"
+   }
+  }
+ },
+ "TransitionComparator": {
+  "typeKey": 477,
+  "base": "Core",
+  "props": {}
+ },
+ "TransitionValueCondition": {
+  "typeKey": 69,
+  "base": "TransitionInputCondition",
+  "props": {
+   "opValue": {
+    "key": 156,
+    "type": "Uint"
+   }
+  }
+ },
+ "TransitionArtboardCondition": {
+  "typeKey": 497,
+  "base": "TransitionViewModelCondition",
+  "props": {}
+ },
+ "TransitionValueColorComparator": {
+  "typeKey": 483,
+  "base": "TransitionValueComparator",
+  "props": {
+   "value": {
+    "key": 651,
+    "type": "Color"
+   }
+  }
+ },
+ "CubicInterpolatorComponent": {
+  "typeKey": 163,
+  "base": "Component",
+  "props": {
+   "x1": {
+    "key": 337,
+    "type": "Double"
+   },
+   "y1": {
+    "key": 338,
+    "type": "Double"
+   },
+   "x2": {
+    "key": 339,
+    "type": "Double"
+   },
+   "y2": {
+    "key": 340,
+    "type": "Double"
+   }
+  }
+ },
+ "BlendAnimation1D": {
+  "typeKey": 75,
+  "base": "BlendAnimation",
+  "props": {
+   "value": {
+    "key": 166,
+    "type": "Double"
+   }
+  }
+ },
+ "StateMachineInput": {
+  "typeKey": 55,
+  "base": "StateMachineComponent",
+  "props": {}
+ },
+ "TransitionViewModelCondition": {
+  "typeKey": 482,
+  "base": "TransitionCondition",
+  "props": {
+   "opValue": {
+    "key": 650,
+    "type": "Uint"
+   }
+  }
+ },
+ "TransitionValueArtboardComparator": {
+  "typeKey": 630,
+  "base": "TransitionValueIdComparator",
+  "props": {}
+ },
+ "BlendState1DViewModel": {
+  "typeKey": 528,
+  "base": "BlendState1D",
+  "props": {}
+ },
+ "BlendState1DInput": {
+  "typeKey": 76,
+  "base": "BlendState1D",
+  "props": {
+   "inputId": {
+    "key": 167
+   }
+  }
+ },
+ "KeyedProperty": {
+  "typeKey": 26,
+  "base": "Core",
+  "props": {
+   "propertyKey": {
+    "key": 53,
+    "type": "Uint"
+   }
+  }
+ },
+ "NestedNumber": {
+  "typeKey": 124,
+  "base": "NestedInput",
+  "props": {
+   "nestedValue": {
+    "key": 239,
+    "type": "Double"
+   }
+  }
+ },
+ "NestedLinearAnimation": {
+  "typeKey": 97,
+  "base": "NestedAnimation",
+  "props": {
+   "mix": {
+    "key": 200,
+    "type": "Double"
+   }
+  }
+ },
+ "StateMachineFireAction": {
+  "typeKey": 615,
+  "base": "Core",
+  "props": {
+   "occursValue": {
+    "key": 393,
+    "type": "Uint"
+   }
+  }
+ },
+ "StateMachineComponent": {
+  "typeKey": 54,
+  "base": "Core",
+  "props": {
+   "name": {
+    "key": 138,
+    "type": "String"
+   }
+  }
+ },
+ "NestedInput": {
+  "typeKey": 121,
+  "base": "Component",
+  "props": {
+   "inputId": {
+    "key": 237
+   }
+  }
+ },
+ "TransitionTriggerCondition": {
+  "typeKey": 68,
+  "base": "TransitionInputCondition",
+  "props": {}
+ },
+ "ListenerBoolChange": {
+  "typeKey": 117,
+  "base": "ListenerInputChange",
+  "props": {
+   "value": {
+    "key": 228,
+    "type": "Uint"
+   }
+  }
+ },
+ "KeyFrameId": {
+  "typeKey": 50,
+  "base": "InterpolatingKeyFrame",
+  "props": {
+   "value": {
+    "key": 122
+   }
+  }
+ },
+ "BlendState": {
+  "typeKey": 72,
+  "base": "LayerState",
+  "props": {}
+ },
+ "NestedBool": {
+  "typeKey": 123,
+  "base": "NestedInput",
+  "props": {
+   "nestedValue": {
+    "key": 238,
+    "type": "Bool"
+   }
+  }
+ },
+ "TransitionValueIdComparator": {
+  "typeKey": 601,
+  "base": "TransitionValueComparator",
+  "props": {
+   "value": {
+    "key": 653
+   }
+  }
+ },
+ "TransitionPropertyComparator": {
+  "typeKey": 478,
+  "base": "TransitionComparator",
+  "props": {}
+ },
+ "NestedSimpleAnimation": {
+  "typeKey": 96,
+  "base": "NestedLinearAnimation",
+  "props": {
+   "speed": {
+    "key": 199,
+    "type": "Double"
+   },
+   "isPlaying": {
+    "key": 201,
+    "type": "Bool"
+   }
+  }
+ },
+ "ListenerFireEvent": {
+  "typeKey": 168,
+  "base": "ListenerAction",
+  "props": {
+   "eventId": {
+    "key": 389
+   }
+  }
+ },
+ "AnimationState": {
+  "typeKey": 61,
+  "base": "AdvanceableState",
+  "props": {
+   "animationId": {
+    "key": 149
+   }
+  }
+ },
+ "FocusActionTarget": {
+  "typeKey": 652,
+  "base": "FocusAction",
+  "props": {
+   "targetId": {
+    "key": 952
+   }
+  }
+ },
+ "TransitionBoolCondition": {
+  "typeKey": 71,
+  "base": "TransitionValueCondition",
+  "props": {}
+ },
+ "BlendStateTransition": {
+  "typeKey": 78,
+  "base": "StateTransition",
+  "props": {
+   "exitBlendAnimationId": {
+    "key": 171
+   }
+  }
+ },
+ "KeyFrameUint": {
+  "typeKey": 450,
+  "base": "InterpolatingKeyFrame",
+  "props": {
+   "value": {
+    "key": 631,
+    "type": "Uint"
+   }
+  }
+ },
+ "ScriptedTransitionCondition": {
+  "typeKey": 647,
+  "base": "TransitionCondition",
+  "props": {
+   "scriptAssetId": {
+    "key": 931
+   }
+  }
+ },
+ "KeyFrame": {
+  "typeKey": 29,
+  "base": "Core",
+  "props": {
+   "frame": {
+    "key": 67,
+    "type": "Uint"
+   }
+  }
+ },
+ "NestedStateMachine": {
+  "typeKey": 95,
+  "base": "NestedAnimation",
+  "props": {}
+ },
+ "KeyFrameDouble": {
+  "typeKey": 30,
+  "base": "InterpolatingKeyFrame",
+  "props": {
+   "value": {
+    "key": 70,
+    "type": "Double"
+   }
+  }
+ },
+ "CubicInterpolator": {
+  "typeKey": 139,
+  "base": "KeyFrameInterpolator",
+  "props": {
+   "x1": {
+    "key": 63,
+    "type": "Double"
+   },
+   "y1": {
+    "key": 64,
+    "type": "Double"
+   },
+   "x2": {
+    "key": 65,
+    "type": "Double"
+   },
+   "y2": {
+    "key": 66,
+    "type": "Double"
+   }
+  }
+ },
+ "EntryState": {
+  "typeKey": 63,
+  "base": "LayerState",
+  "props": {}
+ },
+ "NestedTrigger": {
+  "typeKey": 122,
+  "base": "NestedInput",
+  "props": {
+   "fire": {
+    "key": 401
+   }
+  }
+ },
+ "KeyFrameBool": {
+  "typeKey": 84,
+  "base": "InterpolatingKeyFrame",
+  "props": {
+   "value": {
+    "key": 181,
+    "type": "Bool"
+   }
+  }
+ },
+ "TransitionNumberCondition": {
+  "typeKey": 70,
+  "base": "TransitionValueCondition",
+  "props": {
+   "value": {
+    "key": 157,
+    "type": "Double"
+   }
+  }
+ },
+ "ElasticInterpolator": {
+  "typeKey": 174,
+  "base": "KeyFrameInterpolator",
+  "props": {
+   "easingValue": {
+    "key": 405,
+    "type": "Uint"
+   },
+   "amplitude": {
+    "key": 406,
+    "type": "Double"
+   },
+   "period": {
+    "key": 407,
+    "type": "Double"
+   }
+  }
+ },
+ "ListenerInputChange": {
+  "typeKey": 116,
+  "base": "ListenerAction",
+  "props": {
+   "inputId": {
+    "key": 227
+   },
+   "nestedInputId": {
+    "key": 400
+   }
+  }
+ },
+ "StateMachineListenerSingle": {
+  "typeKey": 114,
+  "base": "StateMachineListener",
+  "props": {
+   "listenerTypeValue": {
+    "key": 225,
+    "type": "Uint"
+   },
+   "eventId": {
+    "key": 399
+   },
+   "viewModelPathIds": {
+    "key": 868
+   }
+  }
+ },
+ "StateMachineListener": {
+  "typeKey": 654,
+  "base": "StateMachineComponent",
+  "props": {
+   "targetId": {
+    "key": 224
+   },
+   "phaseValue": {
+    "key": 535,
+    "type": "Uint"
+   },
+   "listenerFlags": {
+    "key": 1137,
+    "type": "Uint"
+   }
+  }
+ },
+ "StateMachineTrigger": {
+  "typeKey": 58,
+  "base": "StateMachineInput",
+  "props": {}
+ },
+ "TransitionCondition": {
+  "typeKey": 476,
+  "base": "Core",
+  "props": {}
+ },
+ "LayerState": {
+  "typeKey": 60,
+  "base": "StateMachineLayerComponent",
+  "props": {
+   "flags": {
+    "key": 536,
+    "type": "Uint"
+   }
+  }
+ },
+ "ListenerViewModelChange": {
+  "typeKey": 487,
+  "base": "ListenerAction",
+  "props": {
+   "inputValue": {
+    "key": 453,
+    "type": "Uint"
+   },
+   "inputValueIndex": {
+    "key": 454,
+    "type": "Uint"
+   }
+  }
+ },
+ "CubicEaseInterpolator": {
+  "typeKey": 28,
+  "base": "CubicInterpolator",
+  "props": {}
+ },
+ "NestedRemapAnimation": {
+  "typeKey": 98,
+  "base": "NestedLinearAnimation",
+  "props": {
+   "time": {
+    "key": 202,
+    "type": "Double"
+   }
+  }
+ },
+ "ListenerInputTypeViewModel": {
+  "typeKey": 660,
+  "base": "ListenerInputType",
+  "props": {
+   "viewModelPathIds": {
+    "key": 963
+   }
+  }
+ },
+ "ListenerInputTypeKeyboard": {
+  "typeKey": 665,
+  "base": "ListenerInputType",
+  "props": {}
+ },
+ "ListenerInputTypeEvent": {
+  "typeKey": 659,
+  "base": "ListenerInputType",
+  "props": {
+   "eventId": {
+    "key": 962
+   }
+  }
+ },
+ "ListenerInputTypeGamepad": {
+  "typeKey": 973,
+  "base": "ListenerInputType",
+  "props": {}
+ },
+ "ListenerInputType": {
+  "typeKey": 658,
+  "base": "Core",
+  "props": {
+   "listenerTypeValue": {
+    "key": 965,
+    "type": "Uint"
+   }
+  }
+ },
+ "ListenerInputTypeText": {
+  "typeKey": 666,
+  "base": "ListenerInputType",
+  "props": {}
+ },
+ "ListenerInputTypeSemantic": {
+  "typeKey": 669,
+  "base": "ListenerInputType",
+  "props": {}
+ },
+ "ListenerInputTypePointerButton": {
+  "typeKey": 155,
+  "base": "ListenerInputType",
+  "props": {
+   "pointerButtonValue": {
+    "key": 468,
+    "type": "Uint"
+   }
+  }
+ },
+ "UserInput": {
+  "typeKey": 663,
+  "base": "Core",
+  "props": {}
+ },
+ "SemanticInput": {
+  "typeKey": 670,
+  "base": "UserInput",
+  "props": {
+   "actionType": {
+    "key": 1010,
+    "type": "Uint"
+   }
+  }
+ },
+ "GamepadInput": {
+  "typeKey": 974,
+  "base": "UserInput",
+  "props": {
+   "kind": {
+    "key": 1021,
+    "type": "Uint"
+   },
+   "mapping": {
+    "key": 1018,
+    "type": "Uint"
+   },
+   "inputIndex": {
+    "key": 1019,
+    "type": "Uint"
+   },
+   "buttonPhase": {
+    "key": 1020,
+    "type": "Uint"
+   }
+  }
+ },
+ "KeyboardInput": {
+  "typeKey": 664,
+  "base": "UserInput",
+  "props": {
+   "keyType": {
+    "key": 971,
+    "type": "Uint"
+   },
+   "keyPhase": {
+    "key": 972,
+    "type": "Uint"
+   },
+   "modifiers": {
+    "key": 973,
+    "type": "Uint"
+   }
+  }
+ },
+ "Polygon": {
+  "typeKey": 51,
+  "base": "ParametricPath",
+  "props": {
+   "points": {
+    "key": 125,
+    "type": "Uint"
+   },
+   "cornerRadius": {
+    "key": 126,
+    "type": "Double"
+   }
+  }
+ },
+ "PointsCommonPath": {
+  "typeKey": 620,
+  "base": "Path",
+  "props": {
+   "isClosed": {
+    "key": 32,
+    "type": "Bool"
+   }
+  }
+ },
+ "PathVertex": {
+  "typeKey": 14,
+  "base": "Vertex",
+  "props": {}
+ },
+ "Image": {
+  "typeKey": 100,
+  "base": "Drawable",
+  "props": {
+   "assetId": {
+    "key": 206
+   },
+   "originX": {
+    "key": 380,
+    "type": "Double"
+   },
+   "originY": {
+    "key": 381,
+    "type": "Double"
+   },
+   "fit": {
+    "key": 974,
+    "type": "Uint"
+   },
+   "alignmentX": {
+    "key": 975,
+    "type": "Double"
+   },
+   "alignmentY": {
+    "key": 976,
+    "type": "Double"
+   },
+   "samplerFilter": {
+    "key": 1076,
+    "type": "Uint"
+   },
+   "samplerWrapX": {
+    "key": 1077,
+    "type": "Uint"
+   },
+   "samplerWrapY": {
+    "key": 1078,
+    "type": "Uint"
+   }
+  }
+ },
+ "Rectangle": {
+  "typeKey": 7,
+  "base": "ParametricPath",
+  "props": {
+   "linkCornerRadius": {
+    "key": 164
+   },
+   "cornerRadiusTL": {
+    "key": 31
+   },
+   "cornerRadiusTR": {
+    "key": 161
+   },
+   "cornerRadiusBL": {
+    "key": 162
+   },
+   "cornerRadiusBR": {
+    "key": 163
+   }
+  }
+ },
+ "ClippingShape": {
+  "typeKey": 42,
+  "base": "Component",
+  "props": {
+   "sourceId": {
+    "key": 92
+   },
+   "fillRule": {
+    "key": 93,
+    "type": "Uint"
+   },
+   "isVisible": {
+    "key": 94,
+    "type": "Bool"
+   }
+  }
+ },
+ "Mesh": {
+  "typeKey": 109,
+  "base": "ContainerComponent",
+  "props": {
+   "triangleIndexBytes": {
+    "key": 223
+   }
+  }
+ },
+ "Shape": {
+  "typeKey": 3,
+  "base": "Drawable",
+  "props": {
+   "length": {
+    "key": 781
+   }
+  }
+ },
+ "Triangle": {
+  "typeKey": 8,
+  "base": "ParametricPath",
+  "props": {}
+ },
+ "PointsPath": {
+  "typeKey": 16,
+  "base": "PointsCommonPath",
+  "props": {}
+ },
+ "ContourMeshVertex": {
+  "typeKey": 111,
+  "base": "MeshVertex",
+  "props": {}
+ },
+ "CubicDetachedVertex": {
+  "typeKey": 6,
+  "base": "CubicVertex",
+  "props": {
+   "inRotation": {
+    "key": 84,
+    "type": "Double"
+   },
+   "inDistance": {
+    "key": 85,
+    "type": "Double"
+   },
+   "outRotation": {
+    "key": 86,
+    "type": "Double"
+   },
+   "outDistance": {
+    "key": 87,
+    "type": "Double"
+   }
+  }
+ },
+ "ListPath": {
+  "typeKey": 619,
+  "base": "PointsCommonPath",
+  "props": {
+   "listSource": {
+    "key": 874
+   }
+  }
+ },
+ "CubicAsymmetricVertex": {
+  "typeKey": 34,
+  "base": "CubicVertex",
+  "props": {
+   "rotation": {
+    "key": 79,
+    "type": "Double"
+   },
+   "inDistance": {
+    "key": 80,
+    "type": "Double"
+   },
+   "outDistance": {
+    "key": 81,
+    "type": "Double"
+   }
+  }
+ },
+ "Ellipse": {
+  "typeKey": 4,
+  "base": "ParametricPath",
+  "props": {}
+ },
+ "Path": {
+  "typeKey": 12,
+  "base": "Node",
+  "props": {
+   "pathFlags": {
+    "key": 128,
+    "type": "Uint"
+   },
+   "isHole": {
+    "key": 770,
+    "type": "Bool"
+   }
+  }
+ },
+ "Vertex": {
+  "typeKey": 107,
+  "base": "ContainerComponent",
+  "props": {
+   "x": {
+    "key": 24,
+    "type": "Double"
+   },
+   "y": {
+    "key": 25,
+    "type": "Double"
+   }
+  }
+ },
+ "MeshVertex": {
+  "typeKey": 108,
+  "base": "Vertex",
+  "props": {
+   "u": {
+    "key": 215,
+    "type": "Double"
+   },
+   "v": {
+    "key": 216,
+    "type": "Double"
+   }
+  }
+ },
+ "CubicMirroredVertex": {
+  "typeKey": 35,
+  "base": "CubicVertex",
+  "props": {
+   "rotation": {
+    "key": 82,
+    "type": "Double"
+   },
+   "distance": {
+    "key": 83,
+    "type": "Double"
+   }
+  }
+ },
+ "StraightVertex": {
+  "typeKey": 5,
+  "base": "PathVertex",
+  "props": {
+   "radius": {
+    "key": 26,
+    "type": "Double"
+   }
+  }
+ },
+ "ParametricPath": {
+  "typeKey": 15,
+  "base": "Path",
+  "props": {
+   "width": {
+    "key": 20,
+    "type": "Double"
+   },
+   "height": {
+    "key": 21,
+    "type": "Double"
+   },
+   "originX": {
+    "key": 123,
+    "type": "Double"
+   },
+   "originY": {
+    "key": 124,
+    "type": "Double"
+   }
+  }
+ },
+ "Star": {
+  "typeKey": 52,
+  "base": "Polygon",
+  "props": {
+   "innerRadius": {
+    "key": 127,
+    "type": "Double"
+   }
+  }
+ },
+ "CubicVertex": {
+  "typeKey": 36,
+  "base": "PathVertex",
+  "props": {}
+ },
+ "LinearGradient": {
+  "typeKey": 22,
+  "base": "ContainerComponent",
+  "props": {
+   "startX": {
+    "key": 42,
+    "type": "Double"
+   },
+   "startY": {
+    "key": 33,
+    "type": "Double"
+   },
+   "endX": {
+    "key": 34,
+    "type": "Double"
+   },
+   "endY": {
+    "key": 35,
+    "type": "Double"
+   },
+   "opacity": {
+    "key": 46,
+    "type": "Double"
+   },
+   "transformX": {
+    "key": 1103,
+    "type": "Double"
+   },
+   "transformY": {
+    "key": 1104,
+    "type": "Double"
+   },
+   "transformRotation": {
+    "key": 1105,
+    "type": "Double"
+   },
+   "transformScaleX": {
+    "key": 1106,
+    "type": "Double"
+   },
+   "transformScaleY": {
+    "key": 1107,
+    "type": "Double"
+   }
+  }
+ },
+ "Dash": {
+  "typeKey": 507,
+  "base": "Component",
+  "props": {
+   "length": {
+    "key": 692,
+    "type": "Double"
+   },
+   "lengthIsPercentage": {
+    "key": 693,
+    "type": "Bool"
+   }
+  }
+ },
+ "AngularGradient": {
+  "typeKey": 1089,
+  "base": "LinearGradient",
+  "props": {}
+ },
+ "Fill": {
+  "typeKey": 20,
+  "base": "ShapePaint",
+  "props": {
+   "fillRule": {
+    "key": 40,
+    "type": "Uint"
+   }
+  }
+ },
+ "SolidColor": {
+  "typeKey": 18,
+  "base": "Component",
+  "props": {
+   "colorValue": {
+    "key": 37,
+    "type": "Color"
+   }
+  }
+ },
+ "DashPath": {
+  "typeKey": 506,
+  "base": "ContainerComponent",
+  "props": {
+   "offset": {
+    "key": 690,
+    "type": "Double"
+   },
+   "offsetIsPercentage": {
+    "key": 691,
+    "type": "Bool"
+   }
+  }
+ },
+ "RadialGradient": {
+  "typeKey": 17,
+  "base": "LinearGradient",
+  "props": {}
+ },
+ "Feather": {
+  "typeKey": 533,
+  "base": "ContainerComponent",
+  "props": {
+   "spaceValue": {
+    "key": 748,
+    "type": "Uint"
+   },
+   "strength": {
+    "key": 749,
+    "type": "Double"
+   },
+   "offsetX": {
+    "key": 750,
+    "type": "Double"
+   },
+   "offsetY": {
+    "key": 751,
+    "type": "Double"
+   },
+   "inner": {
+    "key": 752,
+    "type": "Bool"
+   }
+  }
+ },
+ "TargetEffect": {
+  "typeKey": 644,
+  "base": "Component",
+  "props": {
+   "targetId": {
+    "key": 922
+   }
+  }
+ },
+ "Stroke": {
+  "typeKey": 24,
+  "base": "ShapePaint",
+  "props": {
+   "thickness": {
+    "key": 47,
+    "type": "Double"
+   },
+   "cap": {
+    "key": 48,
+    "type": "Uint"
+   },
+   "join": {
+    "key": 49,
+    "type": "Uint"
+   },
+   "transformAffectsStroke": {
+    "key": 50,
+    "type": "Bool"
+   },
+   "position": {
+    "key": 470,
+    "type": "Uint"
+   }
+  }
+ },
+ "TrimPath": {
+  "typeKey": 47,
+  "base": "Component",
+  "props": {
+   "start": {
+    "key": 114,
+    "type": "Double"
+   },
+   "end": {
+    "key": 115,
+    "type": "Double"
+   },
+   "offset": {
+    "key": 116,
+    "type": "Double"
+   },
+   "modeValue": {
+    "key": 117,
+    "type": "Uint"
+   }
+  }
+ },
+ "GradientStop": {
+  "typeKey": 19,
+  "base": "Component",
+  "props": {
+   "colorValue": {
+    "key": 38,
+    "type": "Color"
+   },
+   "position": {
+    "key": 39,
+    "type": "Double"
+   }
+  }
+ },
+ "PaintImage": {
+  "typeKey": 113,
+  "base": "Component",
+  "props": {
+   "imageAssetId": {
+    "key": 415
+   },
+   "imageSamplerFilter": {
+    "key": 269,
+    "type": "Uint"
+   },
+   "imageSamplerWrapX": {
+    "key": 270,
+    "type": "Uint"
+   },
+   "imageSamplerWrapY": {
+    "key": 271,
+    "type": "Uint"
+   },
+   "imageScaleX": {
+    "key": 416,
+    "type": "Double"
+   },
+   "imageScaleY": {
+    "key": 368,
+    "type": "Double"
+   },
+   "imageOffsetX": {
+    "key": 369,
+    "type": "Double"
+   },
+   "imageOffsetY": {
+    "key": 410,
+    "type": "Double"
+   },
+   "imageRotation": {
+    "key": 411,
+    "type": "Double"
+   },
+   "imageSizeMode": {
+    "key": 412,
+    "type": "Uint"
+   },
+   "artboardId": {
+    "key": 487
+   }
+  }
+ },
+ "ShapePaint": {
+  "typeKey": 21,
+  "base": "ContainerComponent",
+  "props": {
+   "isVisible": {
+    "key": 41,
+    "type": "Bool"
+   },
+   "blendModeValue": {
+    "key": 747,
+    "type": "Uint"
+   },
+   "additiveAmount": {
+    "key": 452,
+    "type": "Uint"
+   }
+  }
+ },
+ "GroupEffect": {
+  "typeKey": 645,
+  "base": "ContainerComponent",
+  "props": {}
+ },
+ "ViewModelInstanceViewModel": {
+  "typeKey": 444,
+  "base": "ViewModelInstanceValue",
+  "props": {
+   "propertyValue": {
+    "key": 577
+   }
+  }
+ },
+ "ViewModelPropertyNumber": {
+  "typeKey": 431,
+  "base": "ViewModelProperty",
+  "props": {}
+ },
+ "ViewModelInstanceList": {
+  "typeKey": 441,
+  "base": "ViewModelInstanceValue",
+  "props": {
+   "listSource": {
+    "key": 966
+   }
+  }
+ },
+ "ViewModelProperty": {
+  "typeKey": 430,
+  "base": "ViewModelComponent",
+  "props": {
+   "symbolTypeValue": {
+    "key": 875,
+    "type": "Uint"
+   },
+   "componentProps": {
+    "key": 957,
+    "type": "Uint"
+   }
+  }
+ },
+ "ViewModelInstanceTrigger": {
+  "typeKey": 501,
+  "base": "ViewModelInstanceValue",
+  "props": {
+   "propertyValue": {
+    "key": 687,
+    "type": "Uint"
+   },
+   "fire": {
+    "key": 1016
+   }
+  }
+ },
+ "ViewModel": {
+  "typeKey": 435,
+  "base": "ViewModelComponent",
+  "props": {
+   "viewModelType": {
+    "key": 981,
+    "type": "Uint"
+   }
+  }
+ },
+ "ViewModelPropertyArtboard": {
+  "typeKey": 598,
+  "base": "ViewModelProperty",
+  "props": {}
+ },
+ "ViewModelInstanceSymbol": {
+  "typeKey": 565,
+  "base": "ViewModelInstanceValue",
+  "props": {}
+ },
+ "ViewModelInstanceSymbolListIndex": {
+  "typeKey": 566,
+  "base": "ViewModelInstanceSymbol",
+  "props": {
+   "propertyValue": {
+    "key": 814,
+    "type": "Uint"
+   }
+  }
+ },
+ "ViewModelPropertyColor": {
+  "typeKey": 440,
+  "base": "ViewModelProperty",
+  "props": {}
+ },
+ "ViewModelInstanceValue": {
+  "typeKey": 428,
+  "base": "Component",
+  "props": {
+   "viewModelPropertyId": {
+    "key": 554
+   }
+  }
+ },
+ "ViewModelInstanceAssetFont": {
+  "typeKey": 1035,
+  "base": "ViewModelInstanceAsset",
+  "props": {}
+ },
+ "ViewModelInstanceColor": {
+  "typeKey": 426,
+  "base": "ViewModelInstanceValue",
+  "props": {
+   "propertyValue": {
+    "key": 555,
+    "type": "Color"
+   }
+  }
+ },
+ "ViewModelPropertyViewModel": {
+  "typeKey": 436,
+  "base": "ViewModelProperty",
+  "props": {
+   "viewModelReferenceId": {
+    "key": 565
+   }
+  }
+ },
+ "ViewModelInstance": {
+  "typeKey": 437,
+  "base": "ContainerComponent",
+  "props": {
+   "viewModelId": {
+    "key": 566
+   }
+  }
+ },
+ "ViewModelInstanceNumber": {
+  "typeKey": 442,
+  "base": "ViewModelInstanceValue",
+  "props": {
+   "propertyValue": {
+    "key": 575,
+    "type": "Double"
+   }
+  }
+ },
+ "ViewModelPropertyString": {
+  "typeKey": 443,
+  "base": "ViewModelProperty",
+  "props": {}
+ },
+ "ViewModelInstanceAssetBlob": {
+  "typeKey": 1044,
+  "base": "ViewModelInstanceAsset",
+  "props": {}
+ },
+ "ViewModelPropertyList": {
+  "typeKey": 434,
+  "base": "ViewModelProperty",
+  "props": {}
+ },
+ "DataEnumCustom": {
+  "typeKey": 438,
+  "base": "DataEnum",
+  "props": {
+   "name": {
+    "key": 572,
+    "type": "String"
+   }
+  }
+ },
+ "ViewModelPropertyEnum": {
+  "typeKey": 509,
+  "base": "ViewModelProperty",
+  "props": {}
+ },
+ "ViewModelPropertyEnumSystem": {
+  "typeKey": 511,
+  "base": "ViewModelPropertyEnum",
+  "props": {
+   "enumType": {
+    "key": 708,
+    "type": "Uint"
+   }
+  }
+ },
+ "DataEnumSystem": {
+  "typeKey": 512,
+  "base": "DataEnum",
+  "props": {
+   "enumType": {
+    "key": 709,
+    "type": "Uint"
+   }
+  }
+ },
+ "ViewModelPropertyAssetImage": {
+  "typeKey": 585,
+  "base": "ViewModelPropertyAsset",
+  "props": {}
+ },
+ "DataEnumValue": {
+  "typeKey": 445,
+  "base": "Core",
+  "props": {
+   "key": {
+    "key": 578,
+    "type": "String"
+   },
+   "value": {
+    "key": 579,
+    "type": "String"
+   }
+  }
+ },
+ "ViewModelPropertyAsset": {
+  "typeKey": 584,
+  "base": "ViewModelProperty",
+  "props": {}
+ },
+ "ViewModelComponent": {
+  "typeKey": 429,
+  "base": "Core",
+  "props": {
+   "name": {
+    "key": 557,
+    "type": "String"
+   }
+  }
+ },
+ "ViewModelPropertySymbol": {
+  "typeKey": 563,
+  "base": "ViewModelProperty",
+  "props": {}
+ },
+ "ViewModelInstanceArtboard": {
+  "typeKey": 599,
+  "base": "ViewModelInstanceValue",
+  "props": {
+   "propertyValue": {
+    "key": 846
+   }
+  }
+ },
+ "ViewModelPropertyTrigger": {
+  "typeKey": 502,
+  "base": "ViewModelProperty",
+  "props": {}
+ },
+ "ViewModelPropertyBoolean": {
+  "typeKey": 448,
+  "base": "ViewModelProperty",
+  "props": {}
+ },
+ "ViewModelInstanceAssetImage": {
+  "typeKey": 587,
+  "base": "ViewModelInstanceAsset",
+  "props": {}
+ },
+ "ViewModelPropertyAssetBlob": {
+  "typeKey": 1043,
+  "base": "ViewModelPropertyAsset",
+  "props": {}
+ },
+ "DataEnum": {
+  "typeKey": 510,
+  "base": "Core",
+  "props": {}
+ },
+ "ViewModelInstanceListItem": {
+  "typeKey": 427,
+  "base": "Core",
+  "props": {
+   "viewModelId": {
+    "key": 549
+   },
+   "viewModelInstanceId": {
+    "key": 550
+   }
+  }
+ },
+ "ViewModelPropertySymbolListIndex": {
+  "typeKey": 564,
+  "base": "ViewModelPropertySymbol",
+  "props": {}
+ },
+ "ViewModelInstanceEnum": {
+  "typeKey": 432,
+  "base": "ViewModelInstanceValue",
+  "props": {
+   "propertyValue": {
+    "key": 560
+   }
+  }
+ },
+ "ViewModelPropertyEnumCustom": {
+  "typeKey": 439,
+  "base": "ViewModelPropertyEnum",
+  "props": {
+   "enumId": {
+    "key": 574
+   }
+  }
+ },
+ "ViewModelInstanceString": {
+  "typeKey": 433,
+  "base": "ViewModelInstanceValue",
+  "props": {
+   "propertyValue": {
+    "key": 561,
+    "type": "String"
+   }
+  }
+ },
+ "ViewModelInstanceAsset": {
+  "typeKey": 586,
+  "base": "ViewModelInstanceValue",
+  "props": {
+   "propertyValue": {
+    "key": 824
+   }
+  }
+ },
+ "ViewModelPropertyAssetFont": {
+  "typeKey": 1034,
+  "base": "ViewModelPropertyAsset",
+  "props": {}
+ },
+ "ViewModelInstanceBoolean": {
+  "typeKey": 449,
+  "base": "ViewModelInstanceValue",
+  "props": {
+   "propertyValue": {
+    "key": 593,
+    "type": "Bool"
+   }
+  }
+ },
+ "ScriptedDataConverter": {
+  "typeKey": 629,
+  "base": "DataConverter",
+  "props": {
+   "scriptAssetId": {
+    "key": 892
+   }
+  }
+ },
+ "ScriptedTransition": {
+  "typeKey": 110,
+  "base": "ScriptedDrawable",
+  "props": {
+   "activeComponentId": {
+    "key": 273
+   },
+   "listSource": {
+    "key": 414
+   }
+  }
+ },
+ "ScriptedLayout": {
+  "typeKey": 637,
+  "base": "ScriptedDrawable",
+  "props": {}
+ },
+ "ScriptedDrawable": {
+  "typeKey": 603,
+  "base": "Drawable",
+  "props": {
+   "scriptAssetId": {
+    "key": 848
+   }
+  }
+ },
+ "ScriptedInterpolator": {
+  "typeKey": 972,
+  "base": "KeyFrameInterpolator",
+  "props": {
+   "scriptAssetId": {
+    "key": 1015
+   }
+  }
+ },
+ "ScriptedPathEffect": {
+  "typeKey": 640,
+  "base": "ContainerComponent",
+  "props": {
+   "scriptAssetId": {
+    "key": 912
+   }
+  }
+ },
+ "TextStylePaint": {
+  "typeKey": 137,
+  "base": "TextStyle",
+  "props": {}
+ },
+ "TextShapeModifier": {
+  "typeKey": 161,
+  "base": "TextModifier",
+  "props": {}
+ },
+ "TextInputDrawable": {
+  "typeKey": 570,
+  "base": "Drawable",
+  "props": {}
+ },
+ "TextTargetModifier": {
+  "typeKey": 546,
+  "base": "TextModifier",
+  "props": {
+   "targetId": {
+    "key": 778
+   }
+  }
+ },
+ "TextStyleReference": {
+  "typeKey": 1100,
+  "base": "ContainerComponent",
+  "props": {}
+ },
+ "TextStyleDecoration": {
+  "typeKey": 207,
+  "base": "ContainerComponent",
+  "props": {
+   "decorationTypeValue": {
+    "key": 1149,
+    "type": "Uint"
+   },
+   "thickness": {
+    "key": 1150,
+    "type": "Double"
+   },
+   "offset": {
+    "key": 1151,
+    "type": "Double"
+   }
+  }
+ },
+ "TextValueRun": {
+  "typeKey": 135,
+  "base": "Component",
+  "props": {
+   "styleId": {
+    "key": 272
+   },
+   "text": {
+    "key": 268,
+    "type": "String"
+   },
+   "language": {
+    "key": 1128,
+    "type": "String"
+   },
+   "languageId": {
+    "key": 1129
+   }
+  }
+ },
+ "TextStyleAxis": {
+  "typeKey": 144,
+  "base": "Component",
+  "props": {
+   "tag": {
+    "key": 289,
+    "type": "Uint"
+   },
+   "axisValue": {
+    "key": 288,
+    "type": "Double"
+   }
+  }
+ },
+ "Text": {
+  "typeKey": 134,
+  "base": "Drawable",
+  "props": {
+   "alignValue": {
+    "key": 281,
+    "type": "Uint"
+   },
+   "sizingValue": {
+    "key": 284,
+    "type": "Uint"
+   },
+   "overflowValue": {
+    "key": 287,
+    "type": "Uint"
+   },
+   "width": {
+    "key": 285,
+    "type": "Double"
+   },
+   "height": {
+    "key": 286,
+    "type": "Double"
+   },
+   "originX": {
+    "key": 366,
+    "type": "Double"
+   },
+   "originY": {
+    "key": 367,
+    "type": "Double"
+   },
+   "paragraphSpacing": {
+    "key": 371,
+    "type": "Double"
+   },
+   "originValue": {
+    "key": 377,
+    "type": "Uint"
+   },
+   "wrapValue": {
+    "key": 683,
+    "type": "Uint"
+   },
+   "wordBreakValue": {
+    "key": 446,
+    "type": "Uint"
+   },
+   "verticalAlignValue": {
+    "key": 685,
+    "type": "Uint"
+   },
+   "fitFromBaseline": {
+    "key": 703,
+    "type": "Bool"
+   },
+   "fitFontSizeResizesBox": {
+    "key": 315,
+    "type": "Bool"
+   },
+   "textRunListSource": {
+    "key": 932
+   },
+   "verticalTrimValue": {
+    "key": 1026,
+    "type": "Uint"
+   },
+   "verticalTrimTopValue": {
+    "key": 1027
+   },
+   "verticalTrimBottomValue": {
+    "key": 1028
+   },
+   "language": {
+    "key": 1126,
+    "type": "String"
+   },
+   "languageId": {
+    "key": 1127
+   }
+  }
+ },
+ "TextStyle": {
+  "typeKey": 573,
+  "base": "TextStyleReference",
+  "props": {
+   "fontSize": {
+    "key": 274,
+    "type": "Double"
+   },
+   "lineHeight": {
+    "key": 370,
+    "type": "Double"
+   },
+   "letterSpacing": {
+    "key": 390,
+    "type": "Double"
+   },
+   "fontAssetId": {
+    "key": 279
+   }
+  }
+ },
+ "TextInputSelection": {
+  "typeKey": 574,
+  "base": "TextInputDrawable",
+  "props": {}
+ },
+ "TextModifierGroup": {
+  "typeKey": 159,
+  "base": "ContainerComponent",
+  "props": {
+   "modifierFlags": {
+    "key": 335,
+    "type": "Uint"
+   },
+   "originX": {
+    "key": 328,
+    "type": "Double"
+   },
+   "originY": {
+    "key": 329,
+    "type": "Double"
+   },
+   "opacity": {
+    "key": 324,
+    "type": "Double"
+   },
+   "x": {
+    "key": 322,
+    "type": "Double"
+   },
+   "y": {
+    "key": 323,
+    "type": "Double"
+   },
+   "rotation": {
+    "key": 332,
+    "type": "Double"
+   },
+   "scaleX": {
+    "key": 330,
+    "type": "Double"
+   },
+   "scaleY": {
+    "key": 331,
+    "type": "Double"
+   }
+  }
+ },
+ "TextInputSelectedText": {
+  "typeKey": 575,
+  "base": "TextInputDrawable",
+  "props": {}
+ },
+ "TextModifierRange": {
+  "typeKey": 158,
+  "base": "ContainerComponent",
+  "props": {
+   "modifyFrom": {
+    "key": 327,
+    "type": "Double"
+   },
+   "modifyTo": {
+    "key": 336,
+    "type": "Double"
+   },
+   "strength": {
+    "key": 334,
+    "type": "Double"
+   },
+   "unitsValue": {
+    "key": 316,
+    "type": "Uint"
+   },
+   "typeValue": {
+    "key": 325,
+    "type": "Uint"
+   },
+   "modeValue": {
+    "key": 326,
+    "type": "Uint"
+   },
+   "clamp": {
+    "key": 333,
+    "type": "Bool"
+   },
+   "falloffFrom": {
+    "key": 317,
+    "type": "Double"
+   },
+   "falloffTo": {
+    "key": 318,
+    "type": "Double"
+   },
+   "offset": {
+    "key": 319,
+    "type": "Double"
+   },
+   "runId": {
+    "key": 378
+   }
+  }
+ },
+ "TextInputCursor": {
+  "typeKey": 571,
+  "base": "TextInputDrawable",
+  "props": {}
+ },
+ "TextModifier": {
+  "typeKey": 160,
+  "base": "Component",
+  "props": {}
+ },
+ "TextStyleBackground": {
+  "typeKey": 1069,
+  "base": "ContainerComponent",
+  "props": {
+   "cornerRadius": {
+    "key": 1071,
+    "type": "Double"
+   }
+  }
+ },
+ "TextVariationModifier": {
+  "typeKey": 162,
+  "base": "TextShapeModifier",
+  "props": {
+   "axisTag": {
+    "key": 320,
+    "type": "Uint"
+   },
+   "axisValue": {
+    "key": 321,
+    "type": "Double"
+   }
+  }
+ },
+ "TextStyleFeature": {
+  "typeKey": 164,
+  "base": "Component",
+  "props": {
+   "tag": {
+    "key": 356,
+    "type": "Uint"
+   },
+   "featureValue": {
+    "key": 357,
+    "type": "Uint"
+   }
+  }
+ },
+ "TextFollowPathModifier": {
+  "typeKey": 547,
+  "base": "TextTargetModifier",
+  "props": {
+   "radial": {
+    "key": 779,
+    "type": "Bool"
+   },
+   "orient": {
+    "key": 782,
+    "type": "Bool"
+   },
+   "start": {
+    "key": 783,
+    "type": "Double"
+   },
+   "end": {
+    "key": 784,
+    "type": "Double"
+   },
+   "strength": {
+    "key": 785,
+    "type": "Double"
+   },
+   "offset": {
+    "key": 786,
+    "type": "Double"
+   }
+  }
+ },
+ "TextStyleGlobal": {
+  "typeKey": 1101,
+  "base": "TextStyleReference",
+  "props": {
+   "artboardId": {
+    "key": 493
+   }
+  }
+ },
+ "TextInput": {
+  "typeKey": 569,
+  "base": "Drawable",
+  "props": {
+   "text": {
+    "key": 817,
+    "type": "String"
+   },
+   "selectionRadius": {
+    "key": 818,
+    "type": "Double"
+   },
+   "multiline": {
+    "key": 979,
+    "type": "Bool"
+   },
+   "alignValue": {
+    "key": 222,
+    "type": "Uint"
+   },
+   "verticalAlignValue": {
+    "key": 1094,
+    "type": "Uint"
+   },
+   "obscured": {
+    "key": 1095,
+    "type": "Bool"
+   },
+   "selectAllOnFocus": {
+    "key": 1099,
+    "type": "Bool"
+   },
+   "maxCharacters": {
+    "key": 489,
+    "type": "Uint"
+   },
+   "maxLines": {
+    "key": 490,
+    "type": "Uint"
+   },
+   "language": {
+    "key": 1124,
+    "type": "String"
+   },
+   "languageId": {
+    "key": 1125
+   }
+  }
+ },
+ "TextInputText": {
+  "typeKey": 572,
+  "base": "TextInputDrawable",
+  "props": {}
+ },
+ "BindablePropertyViewModel": {
+  "typeKey": 662,
+  "base": "BindablePropertyId",
+  "props": {}
+ },
+ "BindablePropertyArtboard": {
+  "typeKey": 597,
+  "base": "BindablePropertyId",
+  "props": {}
+ },
+ "BindablePropertyColor": {
+  "typeKey": 475,
+  "base": "BindableProperty",
+  "props": {
+   "propertyValue": {
+    "key": 638,
+    "type": "Color"
+   }
+  }
+ },
+ "DataBindContext": {
+  "typeKey": 447,
+  "base": "DataBind",
+  "props": {
+   "sourcePathIds": {
+    "key": 588
+   }
+  }
+ },
+ "BindablePropertyNumber": {
+  "typeKey": 473,
+  "base": "BindableProperty",
+  "props": {
+   "propertyValue": {
+    "key": 636,
+    "type": "Double"
+   }
+  }
+ },
+ "BindablePropertyAsset": {
+  "typeKey": 588,
+  "base": "BindablePropertyId",
+  "props": {}
+ },
+ "BindablePropertyEnum": {
+  "typeKey": 474,
+  "base": "BindableProperty",
+  "props": {
+   "propertyValue": {
+    "key": 637
+   }
+  }
+ },
+ "BindableProperty": {
+  "typeKey": 9,
+  "base": "Core",
+  "props": {}
+ },
+ "BindablePropertyList": {
+  "typeKey": 590,
+  "base": "BindableProperty",
+  "props": {
+   "propertyValue": {
+    "key": 835
+   }
+  }
+ },
+ "DataBindPath": {
+  "typeKey": 643,
+  "base": "Core",
+  "props": {
+   "path": {
+    "key": 920
+   },
+   "isRelative": {
+    "key": 921,
+    "type": "Bool"
+   }
+  }
+ },
+ "BindablePropertyInteger": {
+  "typeKey": 567,
+  "base": "BindableProperty",
+  "props": {
+   "propertyValue": {
+    "key": 686,
+    "type": "Uint"
+   }
+  }
+ },
+ "DataBind": {
+  "typeKey": 446,
+  "base": "Core",
+  "props": {
+   "propertyKey": {
+    "key": 586,
+    "type": "Uint"
+   },
+   "flags": {
+    "key": 587,
+    "type": "Uint"
+   },
+   "converterId": {
+    "key": 660
+   }
+  }
+ },
+ "BindablePropertyTrigger": {
+  "typeKey": 503,
+  "base": "BindablePropertyInteger",
+  "props": {}
+ },
+ "BindablePropertyBoolean": {
+  "typeKey": 472,
+  "base": "BindableProperty",
+  "props": {
+   "propertyValue": {
+    "key": 634,
+    "type": "Bool"
+   }
+  }
+ },
+ "BindablePropertyId": {
+  "typeKey": 596,
+  "base": "BindableProperty",
+  "props": {
+   "propertyValue": {
+    "key": 823
+   }
+  }
+ },
+ "BindablePropertyString": {
+  "typeKey": 471,
+  "base": "BindableProperty",
+  "props": {
+   "propertyValue": {
+    "key": 635,
+    "type": "String"
+   }
+  }
+ },
+ "DataConverterStringRemoveZeros": {
+  "typeKey": 531,
+  "base": "DataConverter",
+  "props": {}
+ },
+ "DataConverterNumberToList": {
+  "typeKey": 568,
+  "base": "DataConverter",
+  "props": {
+   "viewModelId": {
+    "key": 816
+   }
+  }
+ },
+ "DataConverterRounder": {
+  "typeKey": 489,
+  "base": "DataConverter",
+  "props": {
+   "decimals": {
+    "key": 669,
+    "type": "Uint"
+   }
+  }
+ },
+ "DataConverterStringTemplate": {
+  "typeKey": 177,
+  "base": "DataConverter",
+  "props": {
+   "openDelimiter": {
+    "key": 485,
+    "type": "String"
+   },
+   "closeDelimiter": {
+    "key": 486,
+    "type": "String"
+   }
+  }
+ },
+ "DataConverterToNumber": {
+  "typeKey": 617,
+  "base": "DataConverter",
+  "props": {}
+ },
+ "DataConverterSystemNormalizer": {
+  "typeKey": 515,
+  "base": "DataConverterOperationValue",
+  "props": {}
+ },
+ "DataConverterGroupItem": {
+  "typeKey": 498,
+  "base": "Core",
+  "props": {
+   "converterId": {
+    "key": 679
+   }
+  }
+ },
+ "DataConverterTrigger": {
+  "typeKey": 504,
+  "base": "DataConverter",
+  "props": {}
+ },
+ "DataConverterListToLength": {
+  "typeKey": 591,
+  "base": "DataConverter",
+  "props": {}
+ },
+ "DataConverterBooleanNegate": {
+  "typeKey": 535,
+  "base": "DataConverter",
+  "props": {}
+ },
+ "DataConverterSystemDegsToRads": {
+  "typeKey": 514,
+  "base": "DataConverterOperationValue",
+  "props": {}
+ },
+ "DataConverterOperation": {
+  "typeKey": 516,
+  "base": "DataConverter",
+  "props": {
+   "operationType": {
+    "key": 682,
+    "type": "Uint"
+   }
+  }
+ },
+ "DataConverterInterpolator": {
+  "typeKey": 534,
+  "base": "DataConverter",
+  "props": {
+   "interpolationType": {
+    "key": 757,
+    "type": "Uint"
+   },
+   "interpolatorId": {
+    "key": 758
+   },
+   "duration": {
+    "key": 756,
+    "type": "Double"
+   }
+  }
+ },
+ "DataConverterFormula": {
+  "typeKey": 536,
+  "base": "DataConverter",
+  "props": {
+   "randomModeValue": {
+    "key": 887,
+    "type": "Uint"
+   }
+  }
+ },
+ "DataConverterOperationViewModel": {
+  "typeKey": 517,
+  "base": "DataConverterOperation",
+  "props": {
+   "sourcePathIds": {
+    "key": 711
+   }
+  }
+ },
+ "DataConverter": {
+  "typeKey": 488,
+  "base": "Core",
+  "props": {
+   "name": {
+    "key": 662,
+    "type": "String"
+   }
+  }
+ },
+ "DataConverterRangeMapper": {
+  "typeKey": 519,
+  "base": "DataConverter",
+  "props": {
+   "interpolationType": {
+    "key": 713,
+    "type": "Uint"
+   },
+   "interpolatorId": {
+    "key": 714
+   },
+   "flags": {
+    "key": 715,
+    "type": "Uint"
+   },
+   "minInput": {
+    "key": 716,
+    "type": "Double"
+   },
+   "maxInput": {
+    "key": 717,
+    "type": "Double"
+   },
+   "minOutput": {
+    "key": 718,
+    "type": "Double"
+   },
+   "maxOutput": {
+    "key": 719,
+    "type": "Double"
+   }
+  }
+ },
+ "DataConverterStringPad": {
+  "typeKey": 530,
+  "base": "DataConverter",
+  "props": {
+   "length": {
+    "key": 743,
+    "type": "Uint"
+   },
+   "text": {
+    "key": 744,
+    "type": "String"
+   },
+   "padType": {
+    "key": 745,
+    "type": "Uint"
+   }
+  }
+ },
+ "DataConverterToString": {
+  "typeKey": 490,
+  "base": "DataConverter",
+  "props": {
+   "flags": {
+    "key": 764,
+    "type": "Uint"
+   },
+   "decimals": {
+    "key": 765,
+    "type": "Uint"
+   },
+   "colorFormat": {
+    "key": 766,
+    "type": "String"
+   }
+  }
+ },
+ "DataConverterStringTrim": {
+  "typeKey": 532,
+  "base": "DataConverter",
+  "props": {
+   "trimType": {
+    "key": 746,
+    "type": "Uint"
+   }
+  }
+ },
+ "DataConverterOperationValue": {
+  "typeKey": 500,
+  "base": "DataConverterOperation",
+  "props": {
+   "operationValue": {
+    "key": 681,
+    "type": "Double"
+   }
+  }
+ },
+ "DataConverterGroup": {
+  "typeKey": 499,
+  "base": "DataConverter",
+  "props": {}
+ },
+ "FormulaTokenArgumentSeparator": {
+  "typeKey": 538,
+  "base": "FormulaToken",
+  "props": {}
+ },
+ "FormulaTokenInput": {
+  "typeKey": 545,
+  "base": "FormulaToken",
+  "props": {}
+ },
+ "FormulaTokenValue": {
+  "typeKey": 543,
+  "base": "FormulaToken",
+  "props": {
+   "operationValue": {
+    "key": 777,
+    "type": "Double"
+   }
+  }
+ },
+ "FormulaTokenParenthesisClose": {
+  "typeKey": 540,
+  "base": "FormulaTokenParenthesis",
+  "props": {}
+ },
+ "FormulaTokenFunction": {
+  "typeKey": 542,
+  "base": "FormulaTokenParenthesis",
+  "props": {
+   "functionType": {
+    "key": 776,
+    "type": "Uint"
+   }
+  }
+ },
+ "FormulaToken": {
+  "typeKey": 537,
+  "base": "Core",
+  "props": {}
+ },
+ "FormulaTokenOperation": {
+  "typeKey": 541,
+  "base": "FormulaToken",
+  "props": {
+   "operationType": {
+    "key": 775,
+    "type": "Uint"
+   }
+  }
+ },
+ "FormulaTokenParenthesisOpen": {
+  "typeKey": 544,
+  "base": "FormulaTokenParenthesis",
+  "props": {}
+ },
+ "FormulaTokenParenthesis": {
+  "typeKey": 539,
+  "base": "FormulaToken",
+  "props": {}
+ },
+ "StringTemplateArgumentString": {
+  "typeKey": 157,
+  "base": "StringTemplateArgument",
+  "props": {
+   "propertyValue": {
+    "key": 482,
+    "type": "String"
+   }
+  }
+ },
+ "StringTemplateArgument": {
+  "typeKey": 156,
+  "base": "Core",
+  "props": {
+   "name": {
+    "key": 481,
+    "type": "String"
+   }
+  }
+ },
+ "StringTemplateArgumentNumber": {
+  "typeKey": 176,
+  "base": "StringTemplateArgument",
+  "props": {
+   "propertyValue": {
+    "key": 483,
+    "type": "Double"
+   }
+  }
+ },
+ "LayoutComponentStyle": {
+  "typeKey": 420,
+  "base": "LayoutSizingStyle",
+  "props": {
+   "gapHorizontal": {
+    "key": 498,
+    "type": "Double"
+   },
+   "gapVertical": {
+    "key": 499,
+    "type": "Double"
+   },
+   "borderLeft": {
+    "key": 504
+   },
+   "borderRight": {
+    "key": 505
+   },
+   "borderTop": {
+    "key": 506
+   },
+   "borderBottom": {
+    "key": 507
+   },
+   "marginLeft": {
+    "key": 508,
+    "type": "Double"
+   },
+   "marginRight": {
+    "key": 509,
+    "type": "Double"
+   },
+   "marginTop": {
+    "key": 510,
+    "type": "Double"
+   },
+   "marginBottom": {
+    "key": 511,
+    "type": "Double"
+   },
+   "paddingLeft": {
+    "key": 512,
+    "type": "Double"
+   },
+   "paddingRight": {
+    "key": 513,
+    "type": "Double"
+   },
+   "paddingTop": {
+    "key": 514,
+    "type": "Double"
+   },
+   "paddingBottom": {
+    "key": 515,
+    "type": "Double"
+   },
+   "positionLeft": {
+    "key": 516
+   },
+   "positionRight": {
+    "key": 517
+   },
+   "positionTop": {
+    "key": 518
+   },
+   "positionBottom": {
+    "key": 519
+   },
+   "positionLeftUnitsValue": {
+    "key": 621
+   },
+   "positionRightUnitsValue": {
+    "key": 622
+   },
+   "positionTopUnitsValue": {
+    "key": 623
+   },
+   "positionBottomUnitsValue": {
+    "key": 624
+   },
+   "flexBasis": {
+    "key": 523,
+    "type": "Double"
+   },
+   "aspectRatio": {
+    "key": 524,
+    "type": "Double"
+   },
+   "aspectRatioAxisValue": {
+    "key": 546,
+    "type": "Uint"
+   },
+   "interpolatorId": {
+    "key": 591
+   },
+   "interpolationTime": {
+    "key": 592,
+    "type": "Double"
+   },
+   "flexBasisUnitsValue": {
+    "key": 705,
+    "type": "Uint"
+   },
+   "layoutAlignmentType": {
+    "key": 632,
+    "type": "Uint"
+   },
+   "animationStyleType": {
+    "key": 589,
+    "type": "Uint"
+   },
+   "interpolationType": {
+    "key": 590,
+    "type": "Uint"
+   },
+   "positionTypeValue": {
+    "key": 597,
+    "type": "Uint"
+   },
+   "flexDirectionValue": {
+    "key": 598,
+    "type": "Uint"
+   },
+   "directionValue": {
+    "key": 599,
+    "type": "Uint"
+   },
+   "flexWrapValue": {
+    "key": 604,
+    "type": "Uint"
+   },
+   "overflowValue": {
+    "key": 605,
+    "type": "Uint"
+   },
+   "intrinsicallySizedValue": {
+    "key": 606,
+    "type": "Bool"
+   },
+   "borderLeftUnitsValue": {
+    "key": 609
+   },
+   "borderRightUnitsValue": {
+    "key": 610
+   },
+   "borderTopUnitsValue": {
+    "key": 611
+   },
+   "borderBottomUnitsValue": {
+    "key": 612
+   },
+   "marginLeftUnitsValue": {
+    "key": 613,
+    "type": "Uint"
+   },
+   "marginRightUnitsValue": {
+    "key": 614,
+    "type": "Uint"
+   },
+   "marginTopUnitsValue": {
+    "key": 615,
+    "type": "Uint"
+   },
+   "marginBottomUnitsValue": {
+    "key": 616,
+    "type": "Uint"
+   },
+   "paddingLeftUnitsValue": {
+    "key": 617,
+    "type": "Uint"
+   },
+   "paddingRightUnitsValue": {
+    "key": 618,
+    "type": "Uint"
+   },
+   "paddingTopUnitsValue": {
+    "key": 619,
+    "type": "Uint"
+   },
+   "paddingBottomUnitsValue": {
+    "key": 620,
+    "type": "Uint"
+   },
+   "gapHorizontalUnitsValue": {
+    "key": 625,
+    "type": "Uint"
+   },
+   "gapVerticalUnitsValue": {
+    "key": 626,
+    "type": "Uint"
+   },
+   "justifyItemsValue": {
+    "key": 1045,
+    "type": "Uint"
+   },
+   "layoutTypeValue": {
+    "key": 1059,
+    "type": "Uint"
+   },
+   "linkCornerRadius": {
+    "key": 639
+   },
+   "cornerRadiusTL": {
+    "key": 640
+   },
+   "cornerRadiusTR": {
+    "key": 641
+   },
+   "cornerRadiusBL": {
+    "key": 642
+   },
+   "cornerRadiusBR": {
+    "key": 643
+   }
+  }
+ },
+ "NSlicer": {
+  "typeKey": 493,
+  "base": "ContainerComponent",
+  "props": {}
+ },
+ "AxisY": {
+  "typeKey": 494,
+  "base": "Axis",
+  "props": {}
+ },
+ "AxisX": {
+  "typeKey": 495,
+  "base": "Axis",
+  "props": {}
+ },
+ "ArtboardComponentListOverride": {
+  "typeKey": 606,
+  "base": "Component",
+  "props": {
+   "artboardId": {
+    "key": 858
+   },
+   "instanceWidth": {
+    "key": 859,
+    "type": "Double"
+   },
+   "instanceHeight": {
+    "key": 860,
+    "type": "Double"
+   },
+   "instanceWidthUnitsValue": {
+    "key": 856,
+    "type": "Uint"
+   },
+   "instanceHeightUnitsValue": {
+    "key": 861,
+    "type": "Uint"
+   },
+   "instanceWidthScaleType": {
+    "key": 862,
+    "type": "Uint"
+   },
+   "instanceHeightScaleType": {
+    "key": 863,
+    "type": "Uint"
+   }
+  }
+ },
+ "GridTrack": {
+  "typeKey": 1058,
+  "base": "Component",
+  "props": {
+   "trackValue": {
+    "key": 1063,
+    "type": "Double"
+   },
+   "trackMaxValue": {
+    "key": 1065,
+    "type": "Double"
+   },
+   "collection": {
+    "key": 1061,
+    "type": "Uint"
+   },
+   "trackType": {
+    "key": 1062,
+    "type": "Uint"
+   },
+   "trackMaxType": {
+    "key": 1064,
+    "type": "Uint"
+   }
+  }
+ },
+ "GridItemPlacement": {
+  "typeKey": 1068,
+  "base": "Component",
+  "props": {
+   "gridColumn": {
+    "key": 1047,
+    "type": "Int"
+   },
+   "gridRow": {
+    "key": 1048,
+    "type": "Int"
+   },
+   "gridColumnSpan": {
+    "key": 1049,
+    "type": "Uint"
+   },
+   "gridRowSpan": {
+    "key": 1050,
+    "type": "Uint"
+   }
+  }
+ },
+ "LayoutSizingStyle": {
+  "typeKey": 1056,
+  "base": "Component",
+  "props": {
+   "minWidth": {
+    "key": 502
+   },
+   "maxWidth": {
+    "key": 500
+   },
+   "minHeight": {
+    "key": 503
+   },
+   "maxHeight": {
+    "key": 501
+   },
+   "minWidthUnitsValue": {
+    "key": 627
+   },
+   "maxWidthUnitsValue": {
+    "key": 629
+   },
+   "minHeightUnitsValue": {
+    "key": 628
+   },
+   "maxHeightUnitsValue": {
+    "key": 630
+   },
+   "layoutWidthScaleType": {
+    "key": 655,
+    "type": "Uint"
+   },
+   "layoutHeightScaleType": {
+    "key": 656,
+    "type": "Uint"
+   },
+   "hugUnbounded": {
+    "key": 451
+   },
+   "widthUnitsValue": {
+    "key": 607,
+    "type": "Uint"
+   },
+   "heightUnitsValue": {
+    "key": 608,
+    "type": "Uint"
+   },
+   "justifySelfValue": {
+    "key": 1046,
+    "type": "Uint"
+   },
+   "displayValue": {
+    "key": 596,
+    "type": "Uint"
+   }
+  }
+ },
+ "LayoutNodeStyle": {
+  "typeKey": 1057,
+  "base": "LayoutSizingStyle",
+  "props": {
+   "width": {
+    "key": 1066,
+    "type": "Double"
+   },
+   "height": {
+    "key": 1067,
+    "type": "Double"
+   },
+   "fractionalWidth": {
+    "key": 1057,
+    "type": "Double"
+   },
+   "fractionalHeight": {
+    "key": 1058,
+    "type": "Double"
+   }
+  }
+ },
+ "NSlicerTileMode": {
+  "typeKey": 491,
+  "base": "Component",
+  "props": {
+   "patchIndex": {
+    "key": 672,
+    "type": "Uint"
+   },
+   "style": {
+    "key": 673,
+    "type": "Uint"
+   }
+  }
+ },
+ "Axis": {
+  "typeKey": 492,
+  "base": "Component",
+  "props": {
+   "offset": {
+    "key": 675,
+    "type": "Double"
+   },
+   "normalized": {
+    "key": 676,
+    "type": "Bool"
+   }
+  }
+ },
+ "LayoutParticipant": {
+  "typeKey": 1066,
+  "base": "LayoutNodeStyle",
+  "props": {}
+ },
+ "NSlicedNode": {
+  "typeKey": 508,
+  "base": "Node",
+  "props": {
+   "initialWidth": {
+    "key": 697,
+    "type": "Double"
+   },
+   "initialHeight": {
+    "key": 698,
+    "type": "Double"
+   },
+   "width": {
+    "key": 699,
+    "type": "Double"
+   },
+   "height": {
+    "key": 700,
+    "type": "Double"
+   }
+  }
+ },
+ "ShaderAsset": {
+  "typeKey": 970,
+  "base": "TextAsset",
+  "props": {}
+ },
+ "TextAsset": {
+  "typeKey": 971,
+  "base": "FileAsset",
+  "props": {
+   "folderPath": {
+    "key": 926,
+    "type": "String"
+   }
+  }
+ },
+ "ImageAsset": {
+  "typeKey": 105,
+  "base": "DrawableAsset",
+  "props": {
+   "samplerFilter": {
+    "key": 1073,
+    "type": "Uint"
+   },
+   "samplerWrapX": {
+    "key": 1074,
+    "type": "Uint"
+   },
+   "samplerWrapY": {
+    "key": 1075,
+    "type": "Uint"
+   }
+  }
+ },
+ "DrawableAsset": {
+  "typeKey": 104,
+  "base": "FileAsset",
+  "props": {
+   "height": {
+    "key": 207,
+    "type": "Double"
+   },
+   "width": {
+    "key": 208,
+    "type": "Double"
+   }
+  }
+ },
+ "BlobAsset": {
+  "typeKey": 649,
+  "base": "FileAsset",
+  "props": {}
+ },
+ "ScriptAsset": {
+  "typeKey": 529,
+  "base": "TextAsset",
+  "props": {
+   "generatorFunctionRef": {
+    "key": 893,
+    "type": "Uint"
+   },
+   "isModule": {
+    "key": 914,
+    "type": "Bool"
+   },
+   "serializedImplementedMethods": {
+    "key": 1022,
+    "type": "Uint"
+   }
+  }
+ },
+ "ManifestAsset": {
+  "typeKey": 642,
+  "base": "FileAsset",
+  "props": {}
+ },
+ "ExportAudio": {
+  "typeKey": 422,
+  "base": "FileAsset",
+  "props": {
+   "volume": {
+    "key": 530,
+    "type": "Double"
+   }
+  }
+ },
+ "Asset": {
+  "typeKey": 99,
+  "base": "Core",
+  "props": {
+   "name": {
+    "key": 203,
+    "type": "String"
+   }
+  }
+ },
+ "ScriptModuleAsset": {
+  "typeKey": 1071,
+  "base": "FileAsset",
+  "props": {
+   "language": {
+    "key": 1087,
+    "type": "Uint"
+   }
+  }
+ },
+ "FileAsset": {
+  "typeKey": 103,
+  "base": "Asset",
+  "props": {
+   "assetId": {
+    "key": 204,
+    "type": "Uint"
+   },
+   "cdnUuid": {
+    "key": 359
+   },
+   "cdnBaseUrl": {
+    "key": 362,
+    "type": "String"
+   }
+  }
+ },
+ "AudioAsset": {
+  "typeKey": 406,
+  "base": "ExportAudio",
+  "props": {}
+ },
+ "FileAssetContents": {
+  "typeKey": 106,
+  "base": "Core",
+  "props": {
+   "bytes": {
+    "key": 212
+   },
+   "signature": {
+    "key": 911
+   }
+  }
+ },
+ "FontAsset": {
+  "typeKey": 141,
+  "base": "FileAsset",
+  "props": {}
+ },
+ "Bone": {
+  "typeKey": 40,
+  "base": "SkeletalComponent",
+  "props": {
+   "length": {
+    "key": 89,
+    "type": "Double"
+   }
+  }
+ },
+ "SkeletalComponent": {
+  "typeKey": 39,
+  "base": "TransformComponent",
+  "props": {}
+ },
+ "Tendon": {
+  "typeKey": 44,
+  "base": "Component",
+  "props": {
+   "boneId": {
+    "key": 95
+   },
+   "xx": {
+    "key": 96,
+    "type": "Double"
+   },
+   "yx": {
+    "key": 97,
+    "type": "Double"
+   },
+   "xy": {
+    "key": 98,
+    "type": "Double"
+   },
+   "yy": {
+    "key": 99,
+    "type": "Double"
+   },
+   "tx": {
+    "key": 100,
+    "type": "Double"
+   },
+   "ty": {
+    "key": 101,
+    "type": "Double"
+   }
+  }
+ },
+ "RootBone": {
+  "typeKey": 41,
+  "base": "Bone",
+  "props": {
+   "x": {
+    "key": 90,
+    "type": "Double"
+   },
+   "y": {
+    "key": 91,
+    "type": "Double"
+   }
+  }
+ },
+ "CubicWeight": {
+  "typeKey": 46,
+  "base": "Weight",
+  "props": {
+   "inValues": {
+    "key": 110,
+    "type": "Uint"
+   },
+   "inIndices": {
+    "key": 111,
+    "type": "Uint"
+   },
+   "outValues": {
+    "key": 112,
+    "type": "Uint"
+   },
+   "outIndices": {
+    "key": 113,
+    "type": "Uint"
+   }
+  }
+ },
+ "Weight": {
+  "typeKey": 45,
+  "base": "Component",
+  "props": {
+   "values": {
+    "key": 102,
+    "type": "Uint"
+   },
+   "indices": {
+    "key": 103,
+    "type": "Uint"
+   }
+  }
+ },
+ "Skin": {
+  "typeKey": 43,
+  "base": "ContainerComponent",
+  "props": {
+   "xx": {
+    "key": 104,
+    "type": "Double"
+   },
+   "yx": {
+    "key": 105,
+    "type": "Double"
+   },
+   "xy": {
+    "key": 106,
+    "type": "Double"
+   },
+   "yy": {
+    "key": 107,
+    "type": "Double"
+   },
+   "tx": {
+    "key": 108,
+    "type": "Double"
+   },
+   "ty": {
+    "key": 109,
+    "type": "Double"
+   }
+  }
+ },
+ "SemanticData": {
+  "typeKey": 668,
+  "base": "Component",
+  "props": {
+   "role": {
+    "key": 982,
+    "type": "Uint"
+   },
+   "label": {
+    "key": 983,
+    "type": "String"
+   },
+   "value": {
+    "key": 984,
+    "type": "String"
+   },
+   "hint": {
+    "key": 985,
+    "type": "String"
+   },
+   "headingLevel": {
+    "key": 986,
+    "type": "Uint"
+   },
+   "traitFlags": {
+    "key": 987,
+    "type": "Uint"
+   },
+   "stateFlags": {
+    "key": 988,
+    "type": "Uint"
+   },
+   "isExpandable": {
+    "key": 989
+   },
+   "isSelectable": {
+    "key": 990
+   },
+   "isCheckable": {
+    "key": 991
+   },
+   "isToggleable": {
+    "key": 992
+   },
+   "isRequirable": {
+    "key": 993
+   },
+   "isEnablable": {
+    "key": 994
+   },
+   "isFocusable": {
+    "key": 995
+   },
+   "isExpanded": {
+    "key": 996
+   },
+   "isSelected": {
+    "key": 997
+   },
+   "isChecked": {
+    "key": 998
+   },
+   "isToggled": {
+    "key": 1000
+   },
+   "isRequired": {
+    "key": 1001
+   },
+   "isDisabled": {
+    "key": 1002
+   },
+   "isFocused": {
+    "key": 1003
+   },
+   "isHidden": {
+    "key": 1004
+   },
+   "isLiveRegion": {
+    "key": 1005
+   },
+   "isReadOnly": {
+    "key": 1006
+   },
+   "isModal": {
+    "key": 1007
+   },
+   "isObscured": {
+    "key": 1008
+   },
+   "isMultiline": {
+    "key": 1009
+   }
+  }
+ },
+ "TranslationConstraint": {
+  "typeKey": 87,
+  "base": "TransformComponentConstraintY",
+  "props": {}
+ },
+ "FollowPathConstraint": {
+  "typeKey": 165,
+  "base": "TransformSpaceConstraint",
+  "props": {
+   "distance": {
+    "key": 363,
+    "type": "Double"
+   },
+   "orient": {
+    "key": 364,
+    "type": "Bool"
+   },
+   "offset": {
+    "key": 365,
+    "type": "Bool"
+   }
+  }
+ },
+ "TargetedConstraint": {
+  "typeKey": 80,
+  "base": "Constraint",
+  "props": {
+   "targetId": {
+    "key": 173
+   }
+  }
+ },
+ "TransformComponentConstraint": {
+  "typeKey": 85,
+  "base": "TransformSpaceConstraint",
+  "props": {
+   "minMaxSpaceValue": {
+    "key": 195,
+    "type": "Uint"
+   },
+   "copyFactor": {
+    "key": 182,
+    "type": "Double"
+   },
+   "minValue": {
+    "key": 183,
+    "type": "Double"
+   },
+   "maxValue": {
+    "key": 184,
+    "type": "Double"
+   },
+   "offset": {
+    "key": 188,
+    "type": "Bool"
+   },
+   "doesCopy": {
+    "key": 189,
+    "type": "Bool"
+   },
+   "min": {
+    "key": 190,
+    "type": "Bool"
+   },
+   "max": {
+    "key": 191,
+    "type": "Bool"
+   }
+  }
+ },
+ "Constraint": {
+  "typeKey": 79,
+  "base": "Component",
+  "props": {
+   "strength": {
+    "key": 172,
+    "type": "Double"
+   }
+  }
+ },
+ "TransformSpaceConstraint": {
+  "typeKey": 90,
+  "base": "TargetedConstraint",
+  "props": {
+   "sourceSpaceValue": {
+    "key": 179,
+    "type": "Uint"
+   },
+   "destSpaceValue": {
+    "key": 180,
+    "type": "Uint"
+   }
+  }
+ },
+ "TransformComponentConstraintY": {
+  "typeKey": 86,
+  "base": "TransformComponentConstraint",
+  "props": {
+   "copyFactorY": {
+    "key": 185,
+    "type": "Double"
+   },
+   "minValueY": {
+    "key": 186,
+    "type": "Double"
+   },
+   "maxValueY": {
+    "key": 187,
+    "type": "Double"
+   },
+   "doesCopyY": {
+    "key": 192,
+    "type": "Bool"
+   },
+   "minY": {
+    "key": 193,
+    "type": "Bool"
+   },
+   "maxY": {
+    "key": 194,
+    "type": "Bool"
+   }
+  }
+ },
+ "ListFollowPathConstraint": {
+  "typeKey": 625,
+  "base": "FollowPathConstraint",
+  "props": {
+   "distanceEnd": {
+    "key": 888,
+    "type": "Double"
+   },
+   "distanceOffset": {
+    "key": 889,
+    "type": "Double"
+   }
+  }
+ },
+ "IKConstraint": {
+  "typeKey": 81,
+  "base": "TargetedConstraint",
+  "props": {
+   "invertDirection": {
+    "key": 174,
+    "type": "Bool"
+   },
+   "parentBoneCount": {
+    "key": 175,
+    "type": "Uint"
+   }
+  }
+ },
+ "DraggableConstraint": {
+  "typeKey": 520,
+  "base": "Constraint",
+  "props": {
+   "directionValue": {
+    "key": 722,
+    "type": "Uint"
+   }
+  }
+ },
+ "ScaleConstraint": {
+  "typeKey": 88,
+  "base": "TransformComponentConstraintY",
+  "props": {}
+ },
+ "TransformConstraint": {
+  "typeKey": 83,
+  "base": "TransformSpaceConstraint",
+  "props": {
+   "originX": {
+    "key": 372,
+    "type": "Double"
+   },
+   "originY": {
+    "key": 373,
+    "type": "Double"
+   }
+  }
+ },
+ "DistanceConstraint": {
+  "typeKey": 82,
+  "base": "TargetedConstraint",
+  "props": {
+   "distance": {
+    "key": 177,
+    "type": "Double"
+   },
+   "modeValue": {
+    "key": 178,
+    "type": "Uint"
+   }
+  }
+ },
+ "RotationConstraint": {
+  "typeKey": 89,
+  "base": "TransformComponentConstraint",
+  "props": {}
+ },
+ "ScrollConstraint": {
+  "typeKey": 521,
+  "base": "DraggableConstraint",
+  "props": {
+   "scrollOffsetX": {
+    "key": 759,
+    "type": "Double"
+   },
+   "scrollOffsetY": {
+    "key": 760,
+    "type": "Double"
+   },
+   "scrollPercentX": {
+    "key": 761
+   },
+   "scrollPercentY": {
+    "key": 762
+   },
+   "scrollIndex": {
+    "key": 763
+   },
+   "snap": {
+    "key": 724,
+    "type": "Bool"
+   },
+   "physicsTypeValue": {
+    "key": 727,
+    "type": "Uint"
+   },
+   "physicsId": {
+    "key": 726
+   },
+   "virtualize": {
+    "key": 850,
+    "type": "Bool"
+   },
+   "virtualizeBuffer": {
+    "key": 221,
+    "type": "Uint"
+   },
+   "infinite": {
+    "key": 851,
+    "type": "Bool"
+   },
+   "interactive": {
+    "key": 891,
+    "type": "Bool"
+   },
+   "threshold": {
+    "key": 894,
+    "type": "Double"
+   },
+   "velocityX": {
+    "key": 1023
+   },
+   "velocityY": {
+    "key": 1024
+   },
+   "scrollActive": {
+    "key": 1025
+   },
+   "dragMultiplier": {
+    "key": 1029,
+    "type": "Double"
+   },
+   "computedContentWidth": {
+    "key": 1069
+   },
+   "computedContentHeight": {
+    "key": 1070
+   },
+   "scrollFlags": {
+    "key": 466,
+    "type": "Uint"
+   },
+   "wheelInteractive": {
+    "key": 467
+   }
+  }
+ },
+ "ScrollBarConstraint": {
+  "typeKey": 522,
+  "base": "DraggableConstraint",
+  "props": {
+   "scrollConstraintId": {
+    "key": 725
+   },
+   "autoSize": {
+    "key": 734,
+    "type": "Bool"
+   }
+  }
+ },
+ "ElasticScrollPhysics": {
+  "typeKey": 525,
+  "base": "ScrollPhysics",
+  "props": {
+   "friction": {
+    "key": 728,
+    "type": "Double"
+   },
+   "speedMultiplier": {
+    "key": 729,
+    "type": "Double"
+   },
+   "elasticFactor": {
+    "key": 730,
+    "type": "Double"
+   }
+  }
+ },
+ "ClampedScrollPhysics": {
+  "typeKey": 524,
+  "base": "ScrollPhysics",
+  "props": {}
+ },
+ "ScrollPhysics": {
+  "typeKey": 523,
+  "base": "Component",
+  "props": {
+   "constraintId": {
+    "key": 731
+   }
+  }
+ }
+}

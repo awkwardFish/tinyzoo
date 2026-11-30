@@ -228,17 +228,17 @@
    "file": "parts/beak_open.png",
    "parent": "body",
    "z": 53,
-   "x": 558,
-   "y": 389,
+   "x": 559,
+   "y": 394,
    "w": 162,
-   "h": 132,
+   "h": 128,
    "pivot": [
-    639.0,
-    455.0
+    640.0,
+    458.0
    ],
    "pivot_local": [
     81.0,
-    66.0
+    64.0
    ],
    "visible_at_rest": false,
    "swap_group": "beak"

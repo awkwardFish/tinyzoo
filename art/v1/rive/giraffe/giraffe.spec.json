@@ -1,0 +1,1096 @@
+{
+ "file": "giraffe.riv",
+ "artboard": {
+  "name": "Giraffe",
+  "width": 1180,
+  "height": 1440,
+  "parts_canvas_offset": [
+   200,
+   140
+  ],
+  "parts_canvas": [
+   780,
+   1260
+  ]
+ },
+ "state_machine": {
+  "name": "giraffe",
+  "inputs": {
+   "tap": "trigger",
+   "happy": "trigger",
+   "greet": "trigger"
+  },
+  "states": [
+   "idle",
+   "happy",
+   "greet",
+   "tap"
+  ],
+  "transitions": [
+   {
+    "from": "any",
+    "to": "tap",
+    "cond": [
+     [
+      "trig",
+      "tap"
+     ]
+    ],
+    "dur": 90
+   },
+   {
+    "from": "any",
+    "to": "happy",
+    "cond": [
+     [
+      "trig",
+      "happy"
+     ]
+    ],
+    "dur": 150
+   },
+   {
+    "from": "any",
+    "to": "greet",
+    "cond": [
+     [
+      "trig",
+      "greet"
+     ]
+    ],
+    "dur": 150
+   },
+   {
+    "from": "happy",
+    "to": "idle",
+    "exit": true,
+    "dur": 250
+   },
+   {
+    "from": "greet",
+    "to": "idle",
+    "exit": true,
+    "dur": 250
+   },
+   {
+    "from": "tap",
+    "to": "idle",
+    "exit": true,
+    "dur": 200
+   }
+  ],
+  "greet_label": "neck bow",
+  "layers": [
+   "body (blended)",
+   "face (hard swaps)",
+   "blink"
+  ]
+ },
+ "fps": 60,
+ "nodes": {
+  "root": {
+   "parent": null,
+   "pivot_canvas": [
+    303.5,
+    1192
+   ]
+  },
+  "torso": {
+   "parent": "root",
+   "pivot_canvas": [
+    303.5,
+    1119.4
+   ]
+  },
+  "tail": {
+   "parent": "root",
+   "pivot_canvas": [
+    138.5,
+    934.3
+   ]
+  },
+  "leg_bl": {
+   "parent": "root",
+   "pivot_canvas": [
+    198.5,
+    1013.9
+   ]
+  },
+  "leg_br": {
+   "parent": "root",
+   "pivot_canvas": [
+    306.5,
+    1014.0
+   ]
+  },
+  "neck": {
+   "parent": "root",
+   "pivot_canvas": [
+    438.0,
+    834.2
+   ]
+  },
+  "leg_fl": {
+   "parent": "root",
+   "pivot_canvas": [
+    430.1,
+    1012.5
+   ]
+  },
+  "leg_fr": {
+   "parent": "root",
+   "pivot_canvas": [
+    504.6,
+    942.4
+   ]
+  },
+  "head": {
+   "parent": "neck",
+   "pivot_canvas": [
+    437.8,
+    573.8
+   ]
+  }
+ },
+ "draw_order_front_to_back": [
+  "eye_l_closed",
+  "eye_r_closed",
+  "mouth_happy",
+  "mouth_open",
+  "eye_l_open",
+  "eye_r_open",
+  "mouth_neutral",
+  "head",
+  "leg_fr",
+  "leg_fl",
+  "neck",
+  "torso",
+  "leg_br",
+  "leg_bl",
+  "tail"
+ ],
+ "units": "rot degrees (riv stores radians), x/y px offsets from rest, sx/sy scale, op opacity; ease io/o/i cubic, l linear, h hold",
+ "animations": {
+  "idle": {
+   "frames": 180,
+   "seconds": 3.0,
+   "loop": true,
+   "tracks": {
+    "torso.sy": [
+     [
+      0,
+      1.0,
+      "io"
+     ],
+     [
+      90,
+      1.018,
+      "io"
+     ],
+     [
+      180,
+      1.0,
+      "io"
+     ]
+    ],
+    "tail.rot": [
+     [
+      0,
+      -9,
+      "io"
+     ],
+     [
+      90,
+      9,
+      "io"
+     ],
+     [
+      180,
+      -9,
+      "io"
+     ]
+    ],
+    "neck.rot": [
+     [
+      0,
+      -1.5,
+      "io"
+     ],
+     [
+      90,
+      1.5,
+      "io"
+     ],
+     [
+      180,
+      -1.5,
+      "io"
+     ]
+    ],
+    "head.rot": [
+     [
+      0,
+      1.5,
+      "io"
+     ],
+     [
+      90,
+      -2.5,
+      "io"
+     ],
+     [
+      180,
+      1.5,
+      "io"
+     ]
+    ],
+    "root.y": [
+     [
+      0,
+      0,
+      "h"
+     ],
+     [
+      180,
+      0,
+      "h"
+     ]
+    ],
+    "root.sx": [
+     [
+      0,
+      1,
+      "h"
+     ],
+     [
+      180,
+      1,
+      "h"
+     ]
+    ],
+    "root.sy": [
+     [
+      0,
+      1,
+      "h"
+     ],
+     [
+      180,
+      1,
+      "h"
+     ]
+    ]
+   }
+  },
+  "happy": {
+   "frames": 84,
+   "seconds": 1.4,
+   "loop": false,
+   "tracks": {
+    "root.y": [
+     [
+      0,
+      0,
+      "o"
+     ],
+     [
+      12,
+      -60,
+      "i"
+     ],
+     [
+      24,
+      0,
+      "o"
+     ],
+     [
+      36,
+      -38,
+      "i"
+     ],
+     [
+      48,
+      0,
+      "io"
+     ],
+     [
+      84,
+      0,
+      "io"
+     ]
+    ],
+    "root.sy": [
+     [
+      0,
+      1,
+      "io"
+     ],
+     [
+      6,
+      1.04,
+      "io"
+     ],
+     [
+      24,
+      0.92,
+      "o"
+     ],
+     [
+      30,
+      1.03,
+      "io"
+     ],
+     [
+      48,
+      0.95,
+      "o"
+     ],
+     [
+      56,
+      1.0,
+      "io"
+     ],
+     [
+      84,
+      1,
+      "io"
+     ]
+    ],
+    "root.sx": [
+     [
+      0,
+      1,
+      "io"
+     ],
+     [
+      6,
+      0.97,
+      "io"
+     ],
+     [
+      24,
+      1.06,
+      "o"
+     ],
+     [
+      30,
+      0.98,
+      "io"
+     ],
+     [
+      48,
+      1.04,
+      "o"
+     ],
+     [
+      56,
+      1.0,
+      "io"
+     ],
+     [
+      84,
+      1,
+      "io"
+     ]
+    ],
+    "tail.rot": [
+     [
+      0,
+      -9,
+      "io"
+     ],
+     [
+      14,
+      18,
+      "io"
+     ],
+     [
+      30,
+      -13.5,
+      "io"
+     ],
+     [
+      46,
+      13.5,
+      "io"
+     ],
+     [
+      66,
+      -9,
+      "io"
+     ],
+     [
+      84,
+      -9,
+      "io"
+     ]
+    ],
+    "neck.rot": [
+     [
+      0,
+      -1.5,
+      "io"
+     ],
+     [
+      14,
+      4,
+      "io"
+     ],
+     [
+      28,
+      -4,
+      "io"
+     ],
+     [
+      42,
+      3,
+      "io"
+     ],
+     [
+      60,
+      -2,
+      "io"
+     ],
+     [
+      84,
+      -1.5,
+      "io"
+     ]
+    ],
+    "head.rot": [
+     [
+      0,
+      1.5,
+      "io"
+     ],
+     [
+      16,
+      -5,
+      "io"
+     ],
+     [
+      30,
+      5,
+      "io"
+     ],
+     [
+      44,
+      -3,
+      "io"
+     ],
+     [
+      62,
+      2,
+      "io"
+     ],
+     [
+      84,
+      1.5,
+      "io"
+     ]
+    ],
+    "torso.sy": [
+     [
+      0,
+      1,
+      "h"
+     ],
+     [
+      84,
+      1,
+      "h"
+     ]
+    ]
+   }
+  },
+  "tap": {
+   "frames": 42,
+   "seconds": 0.7,
+   "loop": false,
+   "tracks": {
+    "root.sy": [
+     [
+      0,
+      1,
+      "o"
+     ],
+     [
+      6,
+      0.9,
+      "io"
+     ],
+     [
+      16,
+      1.05,
+      "io"
+     ],
+     [
+      26,
+      0.98,
+      "io"
+     ],
+     [
+      36,
+      1,
+      "io"
+     ],
+     [
+      42,
+      1,
+      "io"
+     ]
+    ],
+    "root.sx": [
+     [
+      0,
+      1,
+      "o"
+     ],
+     [
+      6,
+      1.08,
+      "io"
+     ],
+     [
+      16,
+      0.97,
+      "io"
+     ],
+     [
+      26,
+      1.01,
+      "io"
+     ],
+     [
+      36,
+      1,
+      "io"
+     ],
+     [
+      42,
+      1,
+      "io"
+     ]
+    ],
+    "tail.rot": [
+     [
+      0,
+      -9,
+      "io"
+     ],
+     [
+      10,
+      18,
+      "io"
+     ],
+     [
+      30,
+      -9,
+      "io"
+     ],
+     [
+      42,
+      -9,
+      "io"
+     ]
+    ],
+    "neck.rot": [
+     [
+      0,
+      -1.5,
+      "io"
+     ],
+     [
+      8,
+      -6,
+      "io"
+     ],
+     [
+      20,
+      4,
+      "io"
+     ],
+     [
+      32,
+      -2,
+      "io"
+     ],
+     [
+      42,
+      -1.5,
+      "io"
+     ]
+    ],
+    "root.y": [
+     [
+      0,
+      0,
+      "h"
+     ],
+     [
+      42,
+      0,
+      "h"
+     ]
+    ],
+    "torso.sy": [
+     [
+      0,
+      1,
+      "h"
+     ],
+     [
+      42,
+      1,
+      "h"
+     ]
+    ],
+    "head.rot": [
+     [
+      0,
+      0,
+      "h"
+     ],
+     [
+      42,
+      0,
+      "h"
+     ]
+    ]
+   }
+  },
+  "greet": {
+   "frames": 126,
+   "seconds": 2.1,
+   "loop": false,
+   "tracks": {
+    "neck.rot": [
+     [
+      0,
+      -1.5,
+      "io"
+     ],
+     [
+      24,
+      14,
+      "io"
+     ],
+     [
+      40,
+      10,
+      "io"
+     ],
+     [
+      58,
+      0,
+      "io"
+     ],
+     [
+      80,
+      13,
+      "io"
+     ],
+     [
+      96,
+      9,
+      "io"
+     ],
+     [
+      126,
+      -1.5,
+      "io"
+     ]
+    ],
+    "head.rot": [
+     [
+      0,
+      1.5,
+      "io"
+     ],
+     [
+      24,
+      10,
+      "io"
+     ],
+     [
+      40,
+      4,
+      "io"
+     ],
+     [
+      58,
+      -3,
+      "io"
+     ],
+     [
+      80,
+      10,
+      "io"
+     ],
+     [
+      96,
+      4,
+      "io"
+     ],
+     [
+      126,
+      1.5,
+      "io"
+     ]
+    ],
+    "tail.rot": [
+     [
+      0,
+      -10,
+      "io"
+     ],
+     [
+      25,
+      12,
+      "io"
+     ],
+     [
+      50,
+      -10,
+      "io"
+     ],
+     [
+      76,
+      12,
+      "io"
+     ],
+     [
+      101,
+      -10,
+      "io"
+     ],
+     [
+      126,
+      12,
+      "io"
+     ]
+    ],
+    "torso.sy": [
+     [
+      0,
+      1.0,
+      "io"
+     ],
+     [
+      63,
+      1.0108,
+      "io"
+     ],
+     [
+      126,
+      1.0,
+      "io"
+     ]
+    ],
+    "root.y": [
+     [
+      0,
+      0,
+      "h"
+     ],
+     [
+      126,
+      0,
+      "h"
+     ]
+    ],
+    "root.sx": [
+     [
+      0,
+      1,
+      "h"
+     ],
+     [
+      126,
+      1,
+      "h"
+     ]
+    ],
+    "root.sy": [
+     [
+      0,
+      1,
+      "h"
+     ],
+     [
+      126,
+      1,
+      "h"
+     ]
+    ]
+   }
+  },
+  "blink": {
+   "frames": 216,
+   "seconds": 3.6,
+   "loop": true,
+   "tracks": {
+    "eye_l_open.op": [
+     [
+      0,
+      1,
+      "h"
+     ],
+     [
+      160,
+      0,
+      "h"
+     ],
+     [
+      167,
+      1,
+      "h"
+     ],
+     [
+      216,
+      1,
+      "h"
+     ]
+    ],
+    "eye_l_closed.op": [
+     [
+      0,
+      0,
+      "h"
+     ],
+     [
+      160,
+      1,
+      "h"
+     ],
+     [
+      167,
+      0,
+      "h"
+     ],
+     [
+      216,
+      0,
+      "h"
+     ]
+    ],
+    "eye_r_open.op": [
+     [
+      0,
+      1,
+      "h"
+     ],
+     [
+      160,
+      0,
+      "h"
+     ],
+     [
+      167,
+      1,
+      "h"
+     ],
+     [
+      216,
+      1,
+      "h"
+     ]
+    ],
+    "eye_r_closed.op": [
+     [
+      0,
+      0,
+      "h"
+     ],
+     [
+      160,
+      1,
+      "h"
+     ],
+     [
+      167,
+      0,
+      "h"
+     ],
+     [
+      216,
+      0,
+      "h"
+     ]
+    ]
+   }
+  },
+  "face_idle": {
+   "frames": 180,
+   "seconds": 3.0,
+   "loop": true,
+   "tracks": {
+    "mouth_neutral.op": [
+     [
+      0,
+      1,
+      "h"
+     ],
+     [
+      180,
+      1,
+      "h"
+     ]
+    ],
+    "mouth_happy.op": [
+     [
+      0,
+      0,
+      "h"
+     ],
+     [
+      180,
+      0,
+      "h"
+     ]
+    ],
+    "mouth_open.op": [
+     [
+      0,
+      0,
+      "h"
+     ],
+     [
+      180,
+      0,
+      "h"
+     ]
+    ]
+   }
+  },
+  "face_happy": {
+   "frames": 84,
+   "seconds": 1.4,
+   "loop": false,
+   "tracks": {
+    "mouth_neutral.op": [
+     [
+      0,
+      0,
+      "h"
+     ],
+     [
+      84,
+      0,
+      "h"
+     ]
+    ],
+    "mouth_happy.op": [
+     [
+      0,
+      1,
+      "h"
+     ],
+     [
+      84,
+      1,
+      "h"
+     ]
+    ],
+    "mouth_open.op": [
+     [
+      0,
+      0,
+      "h"
+     ],
+     [
+      84,
+      0,
+      "h"
+     ]
+    ]
+   }
+  },
+  "face_greet": {
+   "frames": 126,
+   "seconds": 2.1,
+   "loop": false,
+   "tracks": {
+    "mouth_neutral.op": [
+     [
+      0,
+      0,
+      "h"
+     ],
+     [
+      126,
+      0,
+      "h"
+     ]
+    ],
+    "mouth_happy.op": [
+     [
+      0,
+      1,
+      "h"
+     ],
+     [
+      126,
+      1,
+      "h"
+     ]
+    ],
+    "mouth_open.op": [
+     [
+      0,
+      0,
+      "h"
+     ],
+     [
+      126,
+      0,
+      "h"
+     ]
+    ]
+   }
+  },
+  "face_tap": {
+   "frames": 42,
+   "seconds": 0.7,
+   "loop": false,
+   "tracks": {
+    "mouth_neutral.op": [
+     [
+      0,
+      0,
+      "h"
+     ],
+     [
+      42,
+      0,
+      "h"
+     ]
+    ],
+    "mouth_happy.op": [
+     [
+      0,
+      0,
+      "h"
+     ],
+     [
+      42,
+      0,
+      "h"
+     ]
+    ],
+    "mouth_open.op": [
+     [
+      0,
+      1,
+      "h"
+     ],
+     [
+      42,
+      1,
+      "h"
+     ]
+    ]
+   }
+  }
+ }
+}

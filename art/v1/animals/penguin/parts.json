@@ -1,0 +1,247 @@
+{
+ "animal": "penguin",
+ "canvas": [
+  1000,
+  1200
+ ],
+ "units": "px at rig scale (2x the current game sprite)",
+ "coords": "x,y = top-left of the part image in canvas space; pivot = canvas space; pivot_local = relative to the part image top-left",
+ "rest_rotation": "baked into the PNGs; every part rests at 0 degrees",
+ "parts": [
+  {
+   "name": "foot_l",
+   "file": "parts/foot_l.png",
+   "parent": "body",
+   "z": 0,
+   "x": 308,
+   "y": 1016,
+   "w": 191,
+   "h": 109,
+   "pivot": [
+    415.7,
+    1041.7
+   ],
+   "pivot_local": [
+    107.7,
+    25.7
+   ],
+   "visible_at_rest": true
+  },
+  {
+   "name": "foot_r",
+   "file": "parts/foot_r.png",
+   "parent": "body",
+   "z": 1,
+   "x": 630,
+   "y": 1008,
+   "w": 191,
+   "h": 109,
+   "pivot": [
+    698.9,
+    1030.9
+   ],
+   "pivot_local": [
+    68.9,
+    22.9
+   ],
+   "visible_at_rest": true
+  },
+  {
+   "name": "flipper_l",
+   "file": "parts/flipper_l.png",
+   "parent": "body",
+   "z": 5,
+   "x": 98,
+   "y": 544,
+   "w": 181,
+   "h": 272,
+   "pivot": [
+    232.4,
+    658.8
+   ],
+   "pivot_local": [
+    134.4,
+    114.8
+   ],
+   "visible_at_rest": true
+  },
+  {
+   "name": "flipper_r",
+   "file": "parts/flipper_r.png",
+   "parent": "body",
+   "z": 6,
+   "x": 789,
+   "y": 532,
+   "w": 181,
+   "h": 273,
+   "pivot": [
+    832.3,
+    647.9
+   ],
+   "pivot_local": [
+    43.3,
+    115.9
+   ],
+   "visible_at_rest": true
+  },
+  {
+   "name": "body",
+   "file": "parts/body.png",
+   "parent": null,
+   "z": 10,
+   "x": 188,
+   "y": 36,
+   "w": 690,
+   "h": 1042,
+   "pivot": [
+    533.0,
+    557.0
+   ],
+   "pivot_local": [
+    345.0,
+    521.0
+   ],
+   "visible_at_rest": true
+  },
+  {
+   "name": "eye_l_open",
+   "file": "parts/eye_l_open.png",
+   "parent": "body",
+   "z": 50,
+   "x": 414,
+   "y": 294,
+   "w": 83,
+   "h": 96,
+   "pivot": [
+    455.5,
+    342.0
+   ],
+   "pivot_local": [
+    41.5,
+    48.0
+   ],
+   "visible_at_rest": true,
+   "swap_group": "eye_l"
+  },
+  {
+   "name": "eye_r_open",
+   "file": "parts/eye_r_open.png",
+   "parent": "body",
+   "z": 50,
+   "x": 676,
+   "y": 294,
+   "w": 83,
+   "h": 96,
+   "pivot": [
+    717.5,
+    342.0
+   ],
+   "pivot_local": [
+    41.5,
+    48.0
+   ],
+   "visible_at_rest": true,
+   "swap_group": "eye_r"
+  },
+  {
+   "name": "eye_l_closed",
+   "file": "parts/eye_l_closed.png",
+   "parent": "body",
+   "z": 51,
+   "x": 402,
+   "y": 326,
+   "w": 105,
+   "h": 42,
+   "pivot": [
+    454.5,
+    347.0
+   ],
+   "pivot_local": [
+    52.5,
+    21.0
+   ],
+   "visible_at_rest": false,
+   "swap_group": "eye_l"
+  },
+  {
+   "name": "eye_r_closed",
+   "file": "parts/eye_r_closed.png",
+   "parent": "body",
+   "z": 51,
+   "x": 664,
+   "y": 326,
+   "w": 106,
+   "h": 43,
+   "pivot": [
+    717.0,
+    347.5
+   ],
+   "pivot_local": [
+    53.0,
+    21.5
+   ],
+   "visible_at_rest": false,
+   "swap_group": "eye_r"
+  },
+  {
+   "name": "beak_neutral",
+   "file": "parts/beak_neutral.png",
+   "parent": "body",
+   "z": 52,
+   "x": 566,
+   "y": 386,
+   "w": 146,
+   "h": 108,
+   "pivot": [
+    639.0,
+    440.0
+   ],
+   "pivot_local": [
+    73.0,
+    54.0
+   ],
+   "visible_at_rest": true,
+   "swap_group": "beak"
+  },
+  {
+   "name": "beak_happy",
+   "file": "parts/beak_happy.png",
+   "parent": "body",
+   "z": 53,
+   "x": 564,
+   "y": 388,
+   "w": 152,
+   "h": 124,
+   "pivot": [
+    640.0,
+    450.0
+   ],
+   "pivot_local": [
+    76.0,
+    62.0
+   ],
+   "visible_at_rest": false,
+   "swap_group": "beak"
+  },
+  {
+   "name": "beak_open",
+   "file": "parts/beak_open.png",
+   "parent": "body",
+   "z": 53,
+   "x": 558,
+   "y": 389,
+   "w": 162,
+   "h": 132,
+   "pivot": [
+    639.0,
+    455.0
+   ],
+   "pivot_local": [
+    81.0,
+    66.0
+   ],
+   "visible_at_rest": false,
+   "swap_group": "beak"
+  }
+ ]
+}

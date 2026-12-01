@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Layout check: every game that is playable on the base ref (default `main`) must look the same on this
+ * Layout check: the hub, and every game that is playable on the base ref (default `main`), must look the same on this
  * working tree. Builds the base in a temporary git worktree and this tree into a temp folder, serves both,
  * opens each game (monkey: the level map and every level) at each size with the same random seed and a
  * frozen clock, then compares:
@@ -165,8 +165,16 @@ async function capture(browser, url, [width, height], game, level) {
   await run(800)
   await page.getByRole('button', { name: 'Play' }).click({ force: true })
   await run(1200)
-  await page.evaluate(() => window.__reseed())
-  await page.locator(`[data-animal="${game}"]`).click({ force: true })
+  if (game === 'hub') {
+    // The hub once every pen shows its live animal, and their greetings are done.
+    for (let t = 0; t < 60000; t += 100) {
+      if (await page.evaluate(() => [...document.querySelectorAll('.enclosure .rig')].every((r) => r.dataset.ready))) break
+      await run(100)
+    }
+    await run(6000)
+  }
+  if (game !== 'hub') await page.evaluate(() => window.__reseed())
+  if (game !== 'hub') await page.locator(`[data-animal="${game}"]`).click({ force: true })
   await quiet()
   if (game === 'monkey' && level) {
     await run(1200)
@@ -175,8 +183,10 @@ async function capture(browser, url, [width, height], game, level) {
     await page.locator(`.level-node[data-level="${level}"]`).click({ force: true })
     await quiet()
   }
-  await until(page, sceneLoaded, 'the scene images')
-  await until(page, () => [...document.querySelectorAll('.play-screen canvas')].every((c) => c.width > 0), 'the animal')
+  if (game !== 'hub') {
+    await until(page, sceneLoaded, 'the scene images')
+    await until(page, () => [...document.querySelectorAll('.play-screen canvas')].every((c) => c.width > 0), 'the animal')
+  }
   // Line both sides up on the game's own start (the monkey marks a level ready once it begins),
   // stepping one frame at a time, so frame-by-frame effects match.
   if (game === 'monkey' && level) {
@@ -187,7 +197,7 @@ async function capture(browser, url, [width, height], game, level) {
     }
   }
   // Let the entrance settle: balloons rise, the animal greets, any fade ends.
-  await run(3500)
+  if (game !== 'hub') await run(3500)
   // CSS animations run on the real clock, not the frozen one: end the finite ones and park the looping
   // ones (bobbing, shimmer) at their start, so both sides are measured at the same pose.
   await page.evaluate(() => {
@@ -202,7 +212,7 @@ async function capture(browser, url, [width, height], game, level) {
   })
   const layout = await page.evaluate(() => {
     const out = {}
-    const root = document.querySelector('.play-screen')
+    const root = document.querySelector('.play-screen') ?? document.querySelector('.hub-screen')
     // Only what a child can see: skip anything hidden or fully transparent (a balloon waiting to spawn).
     const walk = (el, at, alpha) => {
       ;[...el.children].forEach((child, i) => {
@@ -325,7 +335,7 @@ async function main() {
     for (const size of SIZES) {
       const dir = path.join(OUT, `${size[0]}x${size[1]}`)
       mkdirSync(dir, { recursive: true })
-      for (const game of games) {
+      for (const game of ONLY.length && !ONLY.includes('hub') ? games : ['hub', ...games]) {
         const all = game === 'monkey' ? [0, ...Array.from({ length: 12 }, (_, i) => i + 1)] : [0]
         const levels = LEVELS.length ? all.filter((l) => LEVELS.includes(l)) : all
         for (const level of levels) {

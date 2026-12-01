@@ -1,4 +1,4 @@
-import { createRig, type Rig } from '../fx/rive.ts'
+import { createRig, preloadRig, type Rig } from '../fx/rive.ts'
 import { mountLayeredScene, preloadScene, type LayeredScene } from '../ui/layeredScene.ts'
 import type { AppContext } from '../app.ts'
 import type { AnimalId } from '../core/types.ts'
@@ -158,8 +158,8 @@ export function mountPlay(screen: HTMLElement, ctx: AppContext, animal: AnimalId
           () => ctx.speak(game.hint),
         )
 
-  // Scene first: keep the screen empty (back button aside) until the scene's layers are decoded, then
-  // start the game so scene and animal fade in together. A very slow network still gets the game after
+  // Scene and animal first: keep the screen empty (back button aside) until the scene's layers are
+  // decoded and the animal's Rive file is loaded, then start the game so they fade in together. A very slow network still gets the game after
   // a while, rather than an empty screen forever.
   const enter = async () => {
     if (game.scene) {
@@ -168,12 +168,19 @@ export function mountPlay(screen: HTMLElement, ctx: AppContext, animal: AnimalId
       loader.className = 'scene-loader'
       loader.setAttribute('aria-hidden', 'true')
       screen.append(loader)
-      await Promise.race([preloadScene(game.scene), pause(15000)])
+      await Promise.race([Promise.all([preloadScene(game.scene), preloadRig(animal)]), pause(15000)])
       if (stopped) return
       start()
-      // The layers are in memory now; give the mounted ones a moment to paint before showing them.
+      // The files are in memory now; give the mounted scene and animal a moment to draw before showing them.
       const layers = Array.from(screen.querySelectorAll<HTMLImageElement>('.layered-scene img')).filter((img) => !img.hidden && img.getAttribute('src'))
-      await Promise.race([Promise.all(layers.map((img) => img.decode().catch(() => undefined))), pause(1500)])
+      const animalDrawn = async () => {
+        for (let t = 0; t < 1500; t += 50) {
+          const rigs = Array.from(screen.querySelectorAll<HTMLElement>('.rig'))
+          if (rigs.every((rig) => rig.dataset.ready)) return
+          await pause(50)
+        }
+      }
+      await Promise.race([Promise.all([...layers.map((img) => img.decode().catch(() => undefined)), animalDrawn()]), pause(1500)])
       if (stopped) return
       loader.remove()
       screen.classList.add('scene-in')

@@ -29,10 +29,9 @@ export const SCENE_SRC = {
 }
 
 export function preloadScenes() {
-  // Games now draw the layered art/v1 scenes; only the title and hub still use these paintings.
-  for (const src of [SCENE_SRC.hub, SCENE_SRC.hubLand, SCENE_SRC.elephant]) {
-    const image = new Image()
-    image.decoding = 'sync'
-    image.src = src
-  }
+  // The title paints itself; warm only the hub painting for this orientation, so Play opens the hub at
+  // once. (The other orientation loads if the phone turns.)
+  const image = new Image()
+  image.decoding = 'async'
+  image.src = window.innerWidth > window.innerHeight ? SCENE_SRC.hubLand : SCENE_SRC.hub
 }

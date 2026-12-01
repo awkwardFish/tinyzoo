@@ -2123,6 +2123,10 @@ input[type="range"]::-webkit-slider-thumb {
 /* The rig element is the body box; the canvas overflows it to show the whole artboard. */
 .rig { position: relative; display: block; overflow: visible; pointer-events: none; }
 .rig-canvas { position: absolute; display: block; max-width: none; pointer-events: none; }
+/* Hub still of the rest pose, filling the body box exactly; it fades out when the live animal is ready. */
+.rig-still { position: absolute; inset: 0; width: 100%; height: 100%; display: block; max-width: none; pointer-events: none; transition: opacity 0.35s ease-out; }
+.rig.live .rig-still { opacity: 0; }
+.reduce-motion .rig-still { transition: none; }
 
 /* Layered scenes (art/v1/scenes) ----------------------------------------- */
 .layered-scene {

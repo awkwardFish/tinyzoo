@@ -19,7 +19,7 @@ Raised while wiring art/v1 into the game. Nothing here was drawn or edited by th
 - **Wanted:** a tap and a happy that play while holding (for example a `hold_tap` / `hold_happy`, or tap/happy on their own layer that leaves `arm_r`, `hand_r` and `balloon` alone), so the balloon never leaves the fist.
 - **Used in:** monkey levels 1–11 (he holds the target balloon all level) and the finale perches.
 - **Why:** the target balloon must stay in his fist; nothing pops in. Until then the game does not fire `tap`/`happy` while he holds: a touch or a right pop plays the old CSS wiggle on the whole rig, and `happy` fires after he lets the balloon go when the slot row is full.
-- **Status: delivered.** Monkey v3: with `holdBalloon` true, `tap` plays `hold_tap` and `happy` plays `hold_happy`; both keep the balloon in the fist and return to `hold_balloon`. The plain `tap`/`happy`/`sad` states require `holdBalloon` false. The balloon node is keyed to the fist on every frame. Game can now fire `tap` and `happy` while he is holding (drop the CSS wiggle). See `art/v1/rive/monkey/README.md`.
+- **Status: delivered and wired (v3 wiring commit).** Monkey v3: with `holdBalloon` true, `tap` plays `hold_tap` and `happy` plays `hold_happy`; both keep the balloon in the fist and return to `hold_balloon`. The plain `tap`/`happy`/`sad` states require `holdBalloon` false. The balloon node is keyed to the fist on every frame. Game can now fire `tap` and `happy` while he is holding (drop the CSS wiggle). See `art/v1/rive/monkey/README.md`.
 
 ### 2. Monkey hang / fly pose in Rive — DELIVERED (Dec 1, 2026)
 
@@ -27,7 +27,7 @@ Raised while wiring art/v1 into the game. Nothing here was drawn or edited by th
 - **Size:** same artboard and scale as the sitting rig, so it cuts or blends without a size change.
 - **Used in:** level 12 finale (lift-off, climb, landing).
 - **Why:** the flight still uses `src/assets/proto/proto-float.webp`. The build matches its head size and position to the Rive head and cuts in one frame at lift-off and just before touchdown, but the two drawings are different styles and the cut is visible.
-- **Status: delivered.** New bool `flying` (needs `holdBalloon` true) and trigger `rise`. `flying` true: `fly_up` → `fly` hang/sway loop; `rise` plays `fly_rise` (one step-up reaction) while the game eases him up; `flying` false: `fly_land` back to the sitting hold. The proto-float sprite swap, the lift-off threshold, and the CSS squash on landing are no longer needed. Per-balloon seat heights: `art/v1/rive/monkey/rise-heights.json`. Fist positions and padding: see the monkey README (holding fist `(1080, 750)`, flying fist `(897, 292)`, `heldTilt` 0, bunch lean 0, top pad ~760).
+- **Status: delivered and wired.** The game no longer uses `proto-float.webp`. New bool `flying` (needs `holdBalloon` true) and trigger `rise`. `flying` true: `fly_up` → `fly` hang/sway loop; `rise` plays `fly_rise` (one step-up reaction) while the game eases him up; `flying` false: `fly_land` back to the sitting hold. The proto-float sprite swap, the lift-off threshold, and the CSS squash on landing are no longer needed. Per-balloon seat heights: `art/v1/rive/monkey/rise-heights.json`. Fist positions and padding: see the monkey README (holding fist `(1080, 750)`, flying fist `(897, 292)`, `heldTilt` 0, bunch lean 0, top pad ~760).
 
 ### 3. Finale tree in the clearing style
 
@@ -72,7 +72,7 @@ Raised while wiring art/v1 into the game. Nothing here was drawn or edited by th
 - **Used in:** monkey levels 1–12, on a wrong pop.
 - **Wired:** the game already fires `oops` (or `sad`) on a wrong pop whenever the file has that input. Until the file lands the monkey stays still on a miss (the CSS grow/shrink and tilt are removed per Erez).
 - **Also:** once request 1 lands (a `happy` that keeps the balloon in his fist), the game will fire `happy` on every correct pop, as Erez asked. Today `happy` fires only when he lets the balloon go at the end of a level, because the delivered `happy` hides the balloon.
-- **Status: delivered.** The trigger is named **`sad`** (not `oops`). 1.6 s: frown (`props/mouth_sad.png`), eyes down, head dips, shoulders drop ~1 cm, no scaling. While holding it plays `hold_sad` and keeps the balloon in the fist. Fire `sad` on a wrong pop. Once this file is wired, also fire `happy` on every correct pop (request 1 is delivered).
+- **Status: delivered and wired:** `sad` fires on every wrong pop and `happy` on every correct pop (levels 1–11; on the finale `rise` is the reaction). The trigger is named **`sad`** (not `oops`). 1.6 s: frown (`props/mouth_sad.png`), eyes down, head dips, shoulders drop ~1 cm, no scaling. While holding it plays `hold_sad` and keeps the balloon in the fist. Fire `sad` on a wrong pop. Once this file is wired, also fire `happy` on every correct pop (request 1 is delivered).
 
 ### Playtest part fixes — DELIVERED (Dec 1, 2026)
 
@@ -88,9 +88,9 @@ These were in progress with Grok Bot from the same playtest; Erez approved the s
 ### 8. monkey: `rise-heights.json` — DELIVERED (Dec 1, 2026, in body-box heights; see the monkey README)
 
 - **Asset:** `art/v1/rive/monkey/rise-heights.json`, one number per climb step, low to high.
-- **Format the build reads:** a list (`[0, 0.25, 0.5, 0.75, 1]`), or `{ "heights": [...] }` / `{ "steps": [...] }`; items can be plain numbers or `{ "y": n }`. Values from 0 to 1 are a share of the climb: 0 = feet just above the log, 1 = feet at the branch top. Any other units (pixels, art units) are scaled so the lowest step is 0 and the highest is 1. If the file is missing or unreadable the build uses five evenly spaced steps.
-- **Used in:** monkey level 12 (the finale). The number of steps sets how many balloons the finale asks for: one balloon lifts him one step. No code change is needed when the file lands; it is picked up at build time.
-- **Framing (code, not art):** the camera does not move. The hanging figure, bunch top to feet, is 40% of the screen height in both orientations, so the branch sits at the same height share in portrait and landscape (about 45% down). In landscape that makes the finale monkey about half the size he is on other levels.
+- **Format the build reads (since the v3 wiring):** the delivered file as is: `N`, `feet_below_seat_when_hanging`, `branch_top_above_log`, `feet_above_log_by_count` (first and last entries), `step_ease_s`, `last_step_s`. Seats follow the README formula `seat(n) = S1 + (SN − S1)(n − 1)/(N − 1)`. Missing fields fall back to the README numbers.
+- **Used in:** monkey level 12 (the finale). `N` sets how many balloons the finale asks for: one balloon, one step.
+- **Framing (code, not art):** the branch goes as high as the screen allows (his bunch reaches the top margin on the last step), never lower than the file's `branch_top_above_log`; when it cannot fit, the camera lifts with him. The hanging figure (bunch top to feet) is at most 40% of the screen height, so on a 390-px-tall landscape screen the finale monkey is drawn smaller than on other levels. Measured landings: branch about 34% down in portrait (390×844) and about 41% down in landscape (844×390).
 
 ### Note: the test host's corner badge
 

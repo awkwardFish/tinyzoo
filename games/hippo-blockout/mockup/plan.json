@@ -1,0 +1,3 @@
+[{"level": 2, "cue": "Each toy to its door!"},
+ {"level": 6, "cue": "Each toy to its door!", "bump": {"brick": 0, "dir": "N"}},
+ {"level": 10, "cue": "Lots of toys! Each to its door!", "hint": true}]

@@ -1,6 +1,10 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { ARTIFACTS } from './artifacts.ts'
 
+function viewportHeight(page: Page): number {
+  return page.viewportSize()?.height ?? 844
+}
+
 async function onScreen(page: Page, selector: string): Promise<Locator | null> {
   const started = Date.now()
   while (Date.now() - started < 12_000) {
@@ -12,7 +16,8 @@ async function onScreen(page: Page, selector: string): Promise<Locator | null> {
       const box = await item.boundingBox()
       if (!box) continue
       const cy = box.y + box.height / 2
-      if (cy > 120 && cy < 780) return item
+      // Above the strip over the log: in portrait it is decoration only (the host badge sits there) and takes no taps.
+      if (cy > 120 && cy < viewportHeight(page) - 110) return item
     }
     await page.waitForTimeout(120)
   }

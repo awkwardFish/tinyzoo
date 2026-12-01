@@ -176,8 +176,9 @@ test('every balloon lane is on screen and clear of the held balloon on the three
       for (let i = 0; i < 16; i++) {
         const bad = await page.evaluate(() => {
           const rig = document.querySelector('.hold .rig')?.getBoundingClientRect()
-          // The balloon in his hand (rig geometry: body 0.9–1.48 box widths right, 0.68 box heights above to the knot).
-          const held = rig ? new DOMRect(rig.left + rig.width * 0.9, rig.top - rig.height * 0.68, rig.width * 0.58, rig.height * 0.72) : null
+          // The balloon in his hand (monkey.riv v3, upright over the fist: body 0.70–1.27 box widths, from 0.95 box
+          // heights above the box top down to the knot at 0.2; heldReach() in stage.ts).
+          const held = rig ? new DOMRect(rig.left + rig.width * 0.7, rig.top - rig.height * 0.95, rig.width * 0.57, rig.height * 0.75) : null
           const hit = (a: DOMRect, b: DOMRect) =>
             Math.min(a.right, b.right) - Math.max(a.left, b.left) > 2 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 2
           return [...document.querySelectorAll<HTMLElement>('.balloon')]

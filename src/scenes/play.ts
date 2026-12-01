@@ -78,7 +78,7 @@ export function mountPlay(screen: HTMLElement, ctx: AppContext, animal: AnimalId
     const overlay = document.createElement('div')
     overlay.className = 'celebrate'
     overlay.innerHTML = `
-      <div class="cele-stars" aria-hidden="true">${stars}</div>
+      ${detail?.hideStars ? '' : `<div class="cele-stars" aria-hidden="true">${stars}</div>`}
       <span class="cele-slot"></span>
       ${preview}
       <div class="cele-actions">

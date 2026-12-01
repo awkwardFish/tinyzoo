@@ -45,6 +45,8 @@ test('portrait level 1 to level 2', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: 'Play' }).click({ force: true })
   await page.locator('[data-animal="monkey"]').click({ force: true })
+  // The monkey opens the level map; start the unlocked level.
+  await page.locator('.level-node.current').click({ force: true })
   await expect(page.locator('.hold')).toBeVisible()
   await page.waitForTimeout(2800)
   await page.screenshot({ path: `${ARTIFACTS}/play-390.png`, animations: 'disabled' })

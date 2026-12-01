@@ -73,31 +73,27 @@ export interface TreeGeometry {
 }
 
 /**
- * The finale tree: one trunk with one branch growing out of it to the left, on the right of the screen.
- * The branch tip ends just right of the hanging monkey so the branch can come down beside him, never through him.
- * `landY` is the screen y his seat must reach after the world has scrolled `scrollTotal`.
+ * The finale tree: one trunk with one branch growing out of it to the left, standing in front of the
+ * scene and rooted below the bottom edge. Sizes follow the monkey (box width), not the screen, so the
+ * framing is the same in portrait and landscape. The tip ends just right of the hanging monkey, so the
+ * branch comes down beside him and never through him. Its seat reaches `landY` after `scrollTotal`.
  */
 export function branchGeometry(opts: {
   width: number
   height: number
-  /** Right edge of the hanging figure (px) and the box centre x while he hangs. */
+  /** Body box width of the monkey (sets the branch and trunk thickness). */
+  boxW: number
+  /** Right edge of the hanging figure (px). */
   hangRight: number
-  boxCentre: number
   landY: number
   scrollTotal: number
-  /** Bottom of the trunk in world px (hidden behind the mid layer). */
-  trunkFoot: number
 }): TreeGeometry {
-  const { width, height } = opts
-  const tipX = opts.hangRight + Math.max(10, width * 0.025)
-  const trunkWoodW = Math.max(34, Math.min(60, width * 0.11, height * 0.12))
-  const trunkWidth = trunkWoodW / (TRUNK.woodRight - TRUNK.woodLeft)
-  // Branch thickness: as thick as fits between the tip and a trunk at the screen edge, within limits.
-  const maxH = Math.min(height * 0.11, width * 0.14)
-  const minH = Math.min(height * 0.075, 44)
-  const room = width - trunkWoodW * 0.55 - tipX
-  let branchH = Math.max(minH, Math.min(maxH, (room / (1 - BRANCH.cutEnd)) * (BRANCH.h / BRANCH.w)))
+  const { width, height, boxW } = opts
+  const tipX = opts.hangRight + Math.max(10, boxW * 0.1)
+  const branchH = Math.round(boxW * 0.42 * 10) / 10
   const branchW = branchH * (BRANCH.w / BRANCH.h)
+  const trunkWoodW = Math.max(30, boxW * 0.42)
+  const trunkWidth = trunkWoodW / (TRUNK.woodRight - TRUNK.woodLeft)
   // The cut end tucks under the trunk's wood.
   const rootX = tipX + branchW * (1 - BRANCH.cutEnd)
   const trunkWoodLeft = rootX - trunkWoodW * 0.45
@@ -105,13 +101,33 @@ export function branchGeometry(opts: {
   const seatX = tipX + branchW * 0.42
   const seatTop = opts.landY - opts.scrollTotal
   const branchTop = seatTop - branchH * BRANCH.woodTop
-  const trunkTop = branchTop - height * 1.2
-  branchH = Math.round(branchH * 10) / 10
+  // From well above the screen (after the whole scroll) to below the bottom edge (before it).
+  const trunkTop = Math.min(branchTop - height * 0.5, -opts.scrollTotal - height * 0.3)
+  const trunkFoot = height + 40
+  void width
   return {
     branch: { left: tipX, top: branchTop, width: branchW, height: branchH },
     tipX,
-    trunk: { left: trunkLeft, top: trunkTop, width: trunkWidth, height: Math.max(10, opts.trunkFoot - trunkTop) },
+    trunk: { left: trunkLeft, top: trunkTop, width: trunkWidth, height: trunkFoot - trunkTop },
     seatX,
     seatTop,
   }
+}
+
+/**
+ * Finale framing from the monkey's size and the HUD above him, the same rule in both orientations.
+ * `hudAbove` is the bottom of whatever HUD sits over his column. Returns where he hangs (box top),
+ * where he lands (wood top), how far the world scrolls, and how far he drifts at the end.
+ */
+export function finaleFrame(opts: { height: number; boxW: number; boxH: number; hudAbove: number; hudOverBranch: number }) {
+  const hang = hangRect(opts.boxW, opts.boxH)
+  const bunchUp = opts.height < 520 ? 70 : 110
+  const minHang = opts.hudAbove + bunchUp - hang.fistY
+  const hangBottom = hang.top + hang.h
+  const landY = Math.min(opts.height - 10, Math.max(minHang + hangBottom + 8, opts.height * 0.7))
+  const hangY = landY - hangBottom - 8
+  // The branch starts visible: below any HUD over it, at most 0.55 screen heights above the landing.
+  const branchStart = Math.max(opts.hudOverBranch + 12, landY - opts.height * 0.55)
+  const scrollTotal = Math.max(opts.height * 0.25, landY - branchStart)
+  return { hangY, landY, scrollTotal, drift: opts.boxW * 0.6 }
 }

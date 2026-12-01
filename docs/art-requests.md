@@ -54,3 +54,20 @@ Raised while wiring art/v1 into the game. Nothing here was drawn or edited by th
 
 - `art/v1/MANIFEST.md` still says "awaiting Erez approval" for every animal and scene; this file says approved. The build follows this file.
 - Scene layers are 2560-px PNGs (about 4 MB per scene). They load as delivered; a WebP export of the same layers would cut that a lot.
+
+## Requests from Erez's playtest of `rive-v1` (round 2)
+
+### 7. monkey.riv: a sad / oops trigger (Grok Bot is adding it)
+
+- **Asset:** `art/v1/rive/monkey/monkey.riv`, state machine `monkey`: a new trigger named `oops` (or `sad`).
+- **States:** a short, gentle "oh no" (about 0.6–0.8 s), face plus a small body reaction, then back to the state he was in. It must play **while `holdBalloon` is true without hiding `balloon_img` or moving `arm_r` / `hand_r`**, the same contract as request 1. Nothing that reads as a punishment.
+- **Used in:** monkey levels 1–12, on a wrong pop.
+- **Wired:** the game already fires `oops` (or `sad`) on a wrong pop whenever the file has that input. Until the file lands the monkey stays still on a miss (the CSS grow/shrink and tilt are removed per Erez).
+- **Also:** once request 1 lands (a `happy` that keeps the balloon in his fist), the game will fire `happy` on every correct pop, as Erez asked. Today `happy` fires only when he lets the balloon go at the end of a level, because the delivered `happy` hides the balloon.
+
+### In progress with Grok Bot (from the same playtest; wire in when the files land, do not redraw)
+
+- The monkey's balloon-holding hand looks unnatural.
+- The panda's head tilt.
+- The turtle is blurry in portrait.
+- The monkey's expressions.

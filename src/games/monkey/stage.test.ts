@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BRANCH, LOG_TOP, branchGeometry, hangRect, heldReach, logTopArt } from './stage.ts'
+import { BRANCH, LOG_TOP, branchGeometry, finaleFrame, hangRect, heldReach, logTopArt } from './stage.ts'
 
 describe('log seat', () => {
   it('interpolates the measured log top and clamps at the ends', () => {
@@ -11,37 +11,34 @@ describe('log seat', () => {
 })
 
 describe('finale tree', () => {
-  for (const [width, height] of [
-    [390, 844],
-    [844, 390],
-    [1440, 900],
+  for (const [width, height, boxW, boxH] of [
+    [390, 844, 109, 122],
+    [844, 390, 94, 105],
+    [1440, 900, 220, 247],
   ] as const) {
-    it(`keeps the branch on its trunk and beside the monkey at ${width}x${height}`, () => {
-      const box = { w: 110, h: 124, left: 16 }
-      const hang = hangRect(box.w, box.h)
-      const hangRight = box.left + hang.left + hang.w
-      const g = branchGeometry({
-        width,
-        height,
-        hangRight,
-        boxCentre: box.left + box.w / 2,
-        landY: height * 0.8,
-        scrollTotal: height * 0.9,
-        trunkFoot: height * 0.8,
-      })
-      // Tip clears the hanging monkey, so the branch can pass beside him.
+    it(`frames the finale the same way at ${width}x${height}`, () => {
+      const left = 16
+      const hang = hangRect(boxW, boxH)
+      const hangRight = left + hang.left + hang.w
+      const frame = finaleFrame({ height, boxW, boxH, hudAbove: 68, hudOverBranch: 68 })
+      const g = branchGeometry({ width, height, boxW, hangRight, landY: frame.landY, scrollTotal: frame.scrollTotal })
+      // Hanging, his feet are just above where the branch arrives; his bunch is on screen.
+      expect(frame.hangY + hang.top + hang.h).toBeLessThan(frame.landY)
+      expect(frame.hangY + hang.fistY).toBeGreaterThan(68)
+      expect(frame.landY).toBeLessThanOrEqual(height - 10)
+      // The branch is in view from the start, and its tip clears the hanging monkey.
+      expect(g.seatTop).toBeGreaterThan(0)
       expect(g.tipX).toBeGreaterThan(hangRight)
-      // The branch's cut end is inside the trunk's wood.
+      // The branch's cut end is inside the trunk's wood; the trunk runs off both screen edges.
       const root = g.branch.left + g.branch.width * (1 - BRANCH.cutEnd)
-      const woodLeft = g.trunk.left + g.trunk.width * (62 / 340)
-      const woodRight = g.trunk.left + g.trunk.width * (241 / 340)
-      expect(root).toBeGreaterThan(woodLeft)
-      expect(root).toBeLessThan(woodRight)
-      // Trunk runs from above the screen (after the full scroll) down to the ground.
-      expect(g.trunk.top + height * 0.9).toBeLessThan(0)
-      expect(g.trunk.top + g.trunk.height).toBeGreaterThanOrEqual(height * 0.8 - 1)
-      // The seat lands where asked.
-      expect(g.seatTop + height * 0.9).toBeCloseTo(height * 0.8)
+      expect(root).toBeGreaterThan(g.trunk.left + g.trunk.width * (62 / 340))
+      expect(root).toBeLessThan(g.trunk.left + g.trunk.width * (241 / 340))
+      expect(g.trunk.top + frame.scrollTotal).toBeLessThan(0)
+      expect(g.trunk.top + g.trunk.height).toBeGreaterThan(height)
+      // Branch thickness follows the monkey, not the screen.
+      expect(g.branch.height / boxW).toBeCloseTo(0.42, 1)
+      // End drift is the same share of his width in every orientation.
+      expect(frame.drift / boxW).toBeCloseTo(0.6)
     })
   }
 })

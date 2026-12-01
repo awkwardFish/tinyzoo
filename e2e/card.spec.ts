@@ -23,6 +23,8 @@ test('the level 1 target is a whole red balloon in his hand', async ({ page }) =
   await page.goto('/')
   await page.getByRole('button', { name: 'Play' }).tap({ force: true })
   await page.locator('[data-animal="monkey"]').tap({ force: true })
+  // The monkey opens the level map; start the unlocked level.
+  await page.locator('.level-node.current').click({ force: true })
   const hold = page.locator('.hold')
   await expect(hold).toBeVisible()
   await expect(hold).toHaveAttribute('data-rule', 'color')

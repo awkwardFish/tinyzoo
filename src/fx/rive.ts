@@ -1,4 +1,4 @@
-import { Alignment, Fit, Layout, Rive, RuntimeLoader, decodeImage, type FileAsset, type StateMachineInput } from '@rive-app/canvas'
+import { Alignment, Fit, Layout, Rive, RiveFile, RuntimeLoader, decodeImage, type FileAsset, type StateMachineInput } from '@rive-app/canvas'
 import riveWasm from '@rive-app/canvas/rive.wasm?url'
 import riveFallbackWasm from '@rive-app/canvas/rive_fallback.wasm?url'
 import type { AnimalId } from '../core/types.ts'
@@ -49,7 +49,42 @@ export const HELD = {
   fist: [850.6, 835.2] as const,
 }
 
-export type RigInput = 'tap' | 'happy' | 'greet'
+/** Triggers the delivered rigs have, plus ones Grok Bot is adding (fired only when the file has them). */
+export type RigInput = 'tap' | 'happy' | 'greet' | 'oops' | 'sad'
+
+/**
+ * One decoded file per animal for the whole session. Every rig of that animal (hub, game, celebration)
+ * is built from it, so after the first load a rig is on screen at once instead of re-fetching and
+ * re-decoding ~1 MB of parts. The cache keeps its own reference so a destroyed rig never frees the file.
+ */
+const files = new Map<AnimalId, Promise<RiveFile | null>>()
+let monkeyHeldAsset: FileAsset | null = null
+
+export function preloadRig(animal: AnimalId): Promise<RiveFile | null> {
+  let file = files.get(animal)
+  if (!file) {
+    const riveFile = new RiveFile({
+      src: rivUrl(animal),
+      assetLoader: (asset) => {
+        // The monkey's held balloon: the game replaces this image with its own balloon at runtime.
+        if (animal === 'monkey' && asset.name === HELD.asset) monkeyHeldAsset = asset
+        return false
+      },
+    })
+    file = riveFile
+      .init()
+      .then(() => {
+        riveFile.getInstance()
+        return riveFile
+      })
+      .catch(() => {
+        files.delete(animal)
+        return null
+      })
+    files.set(animal, file)
+  }
+  return file
+}
 
 export interface Rig {
   readonly animal: AnimalId
@@ -57,6 +92,8 @@ export interface Rig {
   readonly el: HTMLElement
   readonly ready: Promise<void>
   fire(input: RigInput): void
+  /** Whether the loaded file has this input (new triggers arrive with new art). */
+  has(input: RigInput): boolean
   setHold(on: boolean): void
   /** Replace the held balloon picture with a canvas drawn by `paintHeld` (monkey only). */
   setHeld(art: HTMLCanvasElement | null): Promise<void>
@@ -88,7 +125,6 @@ export function createRig(animal: AnimalId, options: { className?: string; label
 
   let rive: Rive | null = null
   let inputs: StateMachineInput[] = []
-  let heldAsset: FileAsset | null = null
   let pendingHold: boolean | null = null
   let pendingArt: HTMLCanvasElement | null | undefined
   let dead = false
@@ -121,6 +157,7 @@ export function createRig(animal: AnimalId, options: { className?: string; label
   observer?.observe(el)
 
   const applyArt = async (art: HTMLCanvasElement | null) => {
+    const heldAsset = monkeyHeldAsset
     if (!heldAsset || dead) return
     if (!art) return
     const blob = await new Promise<Blob | null>((resolve) => art.toBlob(resolve, 'image/png'))
@@ -134,54 +171,58 @@ export function createRig(animal: AnimalId, options: { className?: string; label
     image.unref()
   }
 
-  try {
-    rive = new Rive({
-      src: rivUrl(animal),
-      canvas,
-      artboard: meta.artboard,
-      stateMachine: animal,
-      autoplay: true,
-      shouldDisableRiveListeners: true,
-      isTouchScrollEnabled: true,
-      layout: new Layout({ fit: Fit.Contain, alignment: Alignment.Center }),
-      assetLoader: (asset) => {
-        if (animal === 'monkey' && asset.name === HELD.asset) {
-          heldAsset = asset
-          // Let the runtime decode the original too; we replace it once the game hands us its balloon.
-          return false
-        }
-        return false
-      },
-      onLoad: () => {
-        if (dead || !rive) return
-        inputs = rive.stateMachineInputs(animal) ?? []
-        loaded.add(animal)
-        fit()
-        el.dataset.ready = 'yes'
-        if (pendingHold != null) {
-          const hold = input('holdBalloon')
-          if (hold) hold.value = pendingHold
-        }
-        if (pendingArt !== undefined) void applyArt(pendingArt)
-        resolveReady()
-      },
-      onLoadError: () => {
-        el.dataset.ready = 'error'
-        resolveReady()
-      },
-    })
-  } catch {
+  const fail = () => {
     el.dataset.ready = 'error'
     resolveReady()
   }
+  void preloadRig(animal).then((file) => {
+    if (dead) return
+    if (!file) {
+      fail()
+      return
+    }
+    try {
+      rive = new Rive({
+        riveFile: file,
+        canvas,
+        artboard: meta.artboard,
+        stateMachine: animal,
+        autoplay: true,
+        shouldDisableRiveListeners: true,
+        isTouchScrollEnabled: true,
+        layout: new Layout({ fit: Fit.Contain, alignment: Alignment.Center }),
+        onLoad: () => {
+          if (dead || !rive) return
+          inputs = rive.stateMachineInputs(animal) ?? []
+          loaded.add(animal)
+          fit()
+          el.dataset.ready = 'yes'
+          if (pendingHold != null) {
+            const hold = input('holdBalloon')
+            if (hold) hold.value = pendingHold
+          }
+          if (pendingArt !== undefined) void applyArt(pendingArt)
+          resolveReady()
+        },
+        onLoadError: fail,
+      })
+    } catch {
+      fail()
+    }
+  })
 
   return {
     animal,
     el,
     ready,
     fire(name) {
-      input(name)?.fire()
+      const trigger = input(name)
+      if (!trigger) return
+      trigger.fire()
       el.dataset.last = name
+    },
+    has(name) {
+      return Boolean(input(name))
     },
     setHold(on) {
       pendingHold = on

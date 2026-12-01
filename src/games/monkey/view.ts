@@ -2,17 +2,19 @@ import floatArt from '../../assets/proto/proto-float.webp'
 import branchArt from '../../assets/proto/proto-branch.webp'
 import trunkArt from '../../assets/proto/proto-trunk.webp'
 import { createRig, type Rig } from '../../fx/rive.ts'
-import { behindMidSlot, mountLayeredScene, type LayeredScene } from '../../ui/layeredScene.ts'
+import { frontSlot, mountLayeredScene, type LayeredScene } from '../../ui/layeredScene.ts'
 import { iconLock } from '../../ui/icons.ts'
 import type { GameApi, RunningGame } from '../types.ts'
 import {
   COLORS,
+  CROWD,
   LEVEL_COUNT,
   SHAPE_INK,
   createRound,
   seedFlight,
   ensureAnchor,
   ensureDecoy,
+  fitLanes,
   makeTarget,
   matches,
   popBalloon,
@@ -32,7 +34,7 @@ import {
 import type { MonkeyProgress } from './progress.ts'
 import { bunchAngles, slotLayout } from './slots.ts'
 import { COLOR_HEX, balloonSvg, paintHeld } from './art.ts'
-import { HANG, TRUNK, branchGeometry, hangRect, heldReach, logTopArt } from './stage.ts'
+import { HANG, TRUNK, branchGeometry, finaleFrame, hangRect, heldReach, logTopArt } from './stage.ts'
 
 function buzz(pattern: number | number[]) {
   const vibrate = navigator.vibrate?.bind(navigator)
@@ -46,7 +48,20 @@ function buzz(pattern: number | number[]) {
 
 const iconLevels = `<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="16" cy="46" r="7" fill="#ff8a2a"/><circle cx="32" cy="30" r="7" fill="#3aa0ff"/><circle cx="48" cy="16" r="7" fill="#ffd23a"/><path d="M21 42c7-6 8-8 14-14s8-8 16-12" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>`
 
+/** Decode the finale trunk and branch once, so the tree is drawn with the monkey, never after him. */
+function decodeTree(): Promise<void> {
+  if (typeof Image === 'undefined') return Promise.resolve()
+  return Promise.all(
+    [trunkArt, branchArt, floatArt].map((src) => {
+      const image = new Image()
+      image.src = src
+      return image.decode().catch(() => undefined)
+    }),
+  ).then(() => undefined)
+}
+
 export function createMonkeyGame(api: GameApi): RunningGame {
+  let treeReady: Promise<void> = Promise.resolve()
   let progress: MonkeyProgress = api.loadMonkey()
   let level = progress.unlocked
   let state: RoundState = createRound(level, Math.random)
@@ -62,7 +77,6 @@ export function createMonkeyGame(api: GameApi): RunningGame {
   let heldKey = ''
   let holdTimer = 0
   let tree: HTMLElement | null = null
-  let rush = 0
   let panX = 0
   let caught: BalloonColor[] = []
   const nodes = new Map<number, HTMLDivElement>()
@@ -85,12 +99,11 @@ export function createMonkeyGame(api: GameApi): RunningGame {
   let riseV = 0
   let riseTarget = 0
   let dwellTimer = 0
-  let climbPhase: 'sit' | 'liftoff' | 'climb' | 'rush' | 'over' | 'settle' | 'landed' = 'sit'
+  let climbPhase: 'sit' | 'liftoff' | 'climb' | 'over' | 'settle' | 'landed' = 'sit'
   let phaseAt = 0
   let riderY = 0
   let riderX = 0
   let settleFrom = 0
-  let contactAt = 0
   let homeX: number | null = null
   let homeY: number | null = null
   let bunchCount = 2
@@ -380,6 +393,28 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     badge.classList.toggle('seated', !flying)
   }
 
+  /** Bottom of the HUD buttons that sit over a horizontal span (left..right), in host px. */
+  const hudOver = (left: number, right: number) => {
+    const host = root?.getBoundingClientRect()
+    if (!host) return 0
+    let bottom = 0
+    for (const node of Array.from(document.querySelectorAll('.home-back, .open-map, .finale-target, .slot-row'))) {
+      const box = node.getBoundingClientRect()
+      if (box.width < 4 || box.height < 4) continue
+      const l = box.left - host.left
+      const r = box.right - host.left
+      if (r < left || l > right) continue
+      bottom = Math.max(bottom, box.bottom - host.top)
+    }
+    return bottom
+  }
+
+  /**
+   * The finale. One framing rule for both orientations (finaleFrame): he hangs in one band, the
+   * branch is in view from the start, in front of the scene, and comes down beside him with every pop
+   * until it is just under his feet. Then he drifts over it (a short, size-relative distance; the
+   * camera pans the tree the rest of the way), the pose cuts to sitting, and he settles onto the bark.
+   */
   const placeClimb = () => {
     if (!badge || !tree || !root || !scene) return
     const now = performance.now()
@@ -396,27 +431,19 @@ export function createMonkeyGame(api: GameApi): RunningGame {
       homeX = seat.left
       homeY = seat.top
     }
-    const hud = hudBottom()
-    const bunchUp = H < 520 ? 70 : 110
-    // He hangs in one band: the bunch clears the HUD and his feet stay on screen.
-    const hangY = Math.min(Math.max(hud + bunchUp - hang.fistY, H * 0.36 - boxH * 0.5), H - (hang.top + hang.h) - 8)
-    const landY = Math.min(seat.top + boxH * 0.93, H * 0.8)
-    const scrollTotal = H * 0.9
-    const scrollPlay = H * 0.22
-    const trunkFoot = geo.midTop + geo.stripScale * 120
-    const g = branchGeometry({
-      width: W,
+    const hangLeft = homeX + hang.left
+    const hangRight = hangLeft + hang.w
+    const frame = finaleFrame({
       height: H,
-      hangRight: homeX + hang.left + hang.w,
-      boxCentre: homeX + boxW / 2,
-      landY,
-      scrollTotal,
-      trunkFoot,
+      boxW,
+      boxH,
+      hudAbove: hudOver(hangLeft, hangRight),
+      hudOverBranch: hudOver(hangRight, W),
     })
+    const g = branchGeometry({ width: W, height: H, boxW, hangRight, landY: frame.landY, scrollTotal: frame.scrollTotal })
     // Lay out the tree once per size: trunk and branch are one rigid group.
     const sizeKey = `${W}x${H}:${boxW}`
     if (tree.dataset.size !== sizeKey) {
-      tree.dataset.size = sizeKey
       const trunk = tree.querySelector<HTMLElement>('.climb-trunk')
       const branch = tree.querySelector<HTMLElement>('.climb-branch')
       if (trunk) {
@@ -445,66 +472,55 @@ export function createMonkeyGame(api: GameApi): RunningGame {
         branch.style.width = `${g.branch.width}px`
         branch.style.height = `${g.branch.height}px`
       }
+      tree.dataset.size = sizeKey
     }
     if (climbPhase === 'sit' && riseTarget > 0.08) {
       climbPhase = 'liftoff'
       phaseAt = now
       settleFrom = riderY || homeY
     }
-    if (climbPhase === 'liftoff' && now - phaseAt > 680) {
+    if (climbPhase === 'liftoff' && now - phaseAt > 560) {
       climbPhase = 'climb'
       phaseAt = now
     }
-    if (climbPhase === 'climb' && pendingWin && t > 0.97) {
-      climbPhase = 'rush'
+    if (climbPhase === 'climb' && pendingWin && t > 0.985) {
+      climbPhase = 'over'
       phaseAt = now
     }
-    let scroll = scrollPlay * t
+    const scroll = climbPhase === 'over' || climbPhase === 'settle' || climbPhase === 'landed' ? frame.scrollTotal : frame.scrollTotal * t
     if (climbPhase === 'sit') {
       riderY = homeY
       setFlying(false)
     } else if (climbPhase === 'liftoff') {
-      const u = Math.min(1, (now - phaseAt) / 680)
-      riderY = settleFrom + (hangY - settleFrom) * (1 - (1 - u) * (1 - u))
+      const u = Math.min(1, (now - phaseAt) / 560)
+      riderY = settleFrom + (frame.hangY - settleFrom) * (1 - (1 - u) * (1 - u))
       setFlying(true)
     } else if (climbPhase === 'climb') {
-      riderY += (hangY - riderY) * 0.08
+      riderY += (frame.hangY - riderY) * 0.12
       setFlying(true)
-    }
-    if (climbPhase === 'rush' || climbPhase === 'over' || climbPhase === 'settle' || climbPhase === 'landed') {
-      // The balloons carry him the rest of the way: the world keeps moving, the branch comes down beside him.
-      const u = climbPhase === 'rush' ? Math.min(1, (now - phaseAt) / 1900) : 1
-      rush = smooth(u)
-      scroll = scrollPlay + (scrollTotal - scrollPlay) * rush
-      if (climbPhase === 'rush') riderY += (hangY - riderY) * 0.1
-      if (climbPhase === 'rush' && u >= 1) {
-        climbPhase = 'over'
-        phaseAt = now
-      }
     }
     // Branch wood top on screen at this scroll.
     const woodTop = g.seatTop + scroll
     let driftX = 0
     if (climbPhase === 'over' || climbPhase === 'settle' || climbPhase === 'landed') {
-      // Drift over the branch. He floats toward the middle and the camera follows the rest of the way,
-      // so the tree (and only the tree: the sky is far away) pans under him. Trunk and branch never part.
+      // Drift over the branch: the same short, size-relative distance in both orientations; the camera
+      // pans the tree (and only the tree: the sky is far away) the rest of the way under him.
       const home = homeX + boxW / 2
-      const end = Math.max(home, W * 0.32)
-      const u = climbPhase === 'over' ? Math.min(1, (now - phaseAt) / 1300) : 1
-      driftX = (end - home) * smooth(u)
-      panX = (g.seatX - end) * smooth(u)
-    }
-    if (climbPhase === 'over') {
-      const u = Math.min(1, (now - phaseAt) / 1300)
-      // Come down until the hanging feet are just clear of the bark.
-      const hover = woodTop - (hang.top + hang.h) - 6
-      riderY += (hover - riderY) * 0.12
-      if (u >= 1 && Math.abs(riderY - hover) < 3) {
-        climbPhase = 'settle'
-        phaseAt = now
-        settleFrom = riderY
-        // Cut to the sitting pose before he touches down (the hang legs would go through the wood).
-        setFlying(false)
+      const u = climbPhase === 'over' ? Math.min(1, (now - phaseAt) / 1000) : 1
+      const drift = Math.min(frame.drift, Math.max(0, g.seatX - home))
+      driftX = drift * smooth(u)
+      panX = (g.seatX - home - drift) * smooth(u)
+      if (climbPhase === 'over') {
+        // Feet just clear of the bark while he drifts over it.
+        const hover = woodTop - (hang.top + hang.h) - 6
+        riderY += (hover - riderY) * 0.2
+        if (u >= 1) {
+          climbPhase = 'settle'
+          phaseAt = now
+          settleFrom = riderY
+          // Cut to the sitting pose before he touches down (the hang legs would go through the wood).
+          setFlying(false)
+        }
       }
     }
     if (climbPhase === 'settle') {
@@ -514,7 +530,6 @@ export function createMonkeyGame(api: GameApi): RunningGame {
       if (u >= 1) {
         climbPhase = 'landed'
         phaseAt = now
-        contactAt = now
         riderY = seatTop
         onLanded()
       }
@@ -523,14 +538,6 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     scene.scroll(scroll)
     tree.style.transform = panX ? `translate3d(${(-panX).toFixed(1)}px, 0, 0)` : ''
     badge.dataset.phase = climbPhase
-    let scaleY = 1
-    const squashAge = climbPhase === 'landed' ? now - contactAt : -1
-    if (squashAge >= 0 && squashAge < 320) {
-      const p = squashAge / 320
-      scaleY = p < 0.35 ? 1 - 0.07 * (p / 0.35) : p < 0.7 ? 0.93 + 0.1 * ((p - 0.35) / 0.35) : 1.03 - 0.03 * ((p - 0.7) / 0.3)
-    }
-    const poseEl = badge.querySelector<HTMLElement>('.mascot-pose')
-    if (poseEl) poseEl.style.transform = scaleY === 1 ? '' : `scale(1, ${scaleY.toFixed(3)})`
     riderX = homeX + driftX
     badge.style.top = `${riderY.toFixed(1)}px`
     badge.style.left = `${riderX.toFixed(1)}px`
@@ -580,15 +587,21 @@ export function createMonkeyGame(api: GameApi): RunningGame {
         left = Math.max(96, hold.left - host.left + hold.width * heldReach().right + 8)
       }
     }
-    // Every lane must be on screen at the smallest balloon (64px, step 1.45): on a narrow phone the band
-    // starts further left rather than pushing the last lane off the edge (it then overlaps the held
-    // balloon's column near the bottom, as the sprite layout did).
-    const lanes = Math.max(1, state.laneCount || specFor(state.level).cap)
-    const minRow = 64 * (1 + (lanes - 1) * 1.45)
-    if (width > 0) left = Math.max(10, Math.min(left, width - 10 - minRow))
     const right = Math.max(left + 80, width - 10)
     const free = Math.max(72, right - left)
     return { left, right, free, size: bodySize(width, height, free), width, height }
+  }
+
+  /**
+   * Lanes that fit right of the held balloon at full balloon size (64px, step 1.45): up to one more than
+   * the level's lane count on a wide screen (more balloons in view), fewer on a narrow phone, where
+   * balloons stack in the lanes instead. Never a lane over his balloon or off the edge.
+   */
+  const lanesThatFit = () => {
+    const cap = specFor(state.level).cap
+    const band = playBand()
+    if (!band.width) return cap
+    return Math.max(1, Math.min(cap + CROWD, 1 + Math.floor((band.right - band.left - 64) / (64 * 1.45))))
   }
 
   const sync = () => {
@@ -730,6 +743,7 @@ export function createMonkeyGame(api: GameApi): RunningGame {
       if (!dead && roundToken === token && mode === 'play') {
         api.onWin({
           stars,
+          hideStars: true,
           next: true,
           previewHtml: preview,
           sticker: finished !== 12,
@@ -760,6 +774,10 @@ export function createMonkeyGame(api: GameApi): RunningGame {
       api.play('boop')
       buzz(12)
       pose('oops')
+      // Emotion comes from the rig, never a scale effect. The sad/oops trigger is coming from Grok Bot
+      // (docs/art-requests.md); until the file has it, the monkey stays still.
+      if (rig?.has('oops')) rig.fire('oops')
+      else if (rig?.has('sad')) rig.fire('sad')
       button.classList.remove('wobble')
       void button.offsetWidth
       button.classList.add('wobble')
@@ -979,7 +997,16 @@ export function createMonkeyGame(api: GameApi): RunningGame {
       tree = document.createElement('div')
       tree.className = 'finale-tree'
       tree.innerHTML = `<span class="climb-trunk"></span><img class="climb-branch" alt="" src="${branchArt}" />`
-      behindMidSlot(scene).append(tree)
+      // In front of the scene, so the target branch reads as near and reachable.
+      frontSlot(scene).append(tree)
+      // Monkey and tree appear together: hold him back until the tree pictures are decoded and laid out.
+      badge.style.visibility = 'hidden'
+      const token = roundToken
+      void treeReady.then(() => {
+        if (dead || token !== roundToken || !badge) return
+        placeClimb()
+        badge.style.visibility = ''
+      })
     }
     applyScene(state.target.scene ?? sceneFor(state.level))
     root.append(field, badge, meter, mapButton)
@@ -1027,6 +1054,7 @@ export function createMonkeyGame(api: GameApi): RunningGame {
       return
     }
     rig?.setHold(true)
+    state = fitLanes(state, lanesThatFit())
     ready = true
     root.dataset.ready = 'yes'
     lastCorrect = performance.now()
@@ -1059,7 +1087,6 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     riderX = 0
     homeX = null
     homeY = null
-    rush = 0
     panX = 0
     window.clearTimeout(holdTimer)
     bunchCount = 2
@@ -1093,8 +1120,8 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     const speed = api.reducedMotion() ? 0.65 : 1
     const beforeBoss = state.boss
     const beforeFarewell = state.farewells ?? 0
-    const lanes = specFor(state.level).cap
-    state = ensureDecoy(ensureAnchor(tick(state, dt * speed, Math.random, lanes)))
+    const lanes = lanesThatFit()
+    state = ensureDecoy(ensureAnchor(tick(fitLanes(state, lanes), dt * speed, Math.random, lanes)))
     if (generation !== loop || mode !== 'play') return
     if ((state.farewells ?? 0) > beforeFarewell) {
       bye()
@@ -1124,7 +1151,11 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     mount(stage) {
       root = document.createElement('div')
       stage.append(root)
-      startLevel(progress.unlocked)
+      // Build the monkey and decode the finale tree now, so neither pops in after the level appears.
+      rig = createRig('monkey', { className: 'sit' })
+      treeReady = decodeTree()
+      // From the hub, the monkey opens the level map; the child picks a level.
+      renderMap()
     },
     unmount() {
       dead = true

@@ -38,6 +38,8 @@ async function enterMonkey(page: Page) {
   await page.goto('/')
   await page.getByRole('button', { name: 'Play' }).tap({ force: true })
   await page.locator('[data-animal="monkey"]').tap({ force: true })
+  // The monkey opens the level map; start the unlocked level.
+  await page.locator('.level-node.current').click({ force: true })
   await expect(page.locator('.monkey-game[data-mode="play"]')).toBeVisible()
 }
 

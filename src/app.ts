@@ -88,7 +88,8 @@ function installGuards() {
     'touchmove',
     (event) => {
       const target = event.target
-      if (target instanceof Element && target.closest('input, .settings-card')) return
+      // The level map scrolls by touch drag; everything else stays still.
+      if (target instanceof Element && target.closest('input, .settings-card, .level-map')) return
       event.preventDefault()
     },
     { passive: false },

@@ -7,6 +7,8 @@ import type { MonkeyProgress } from './monkey/progress.ts'
 export interface WinDetail {
   /** 1–3. Omitted means a full three stars. */
   stars?: number
+  /** Hide the star row over the animal (the monkey game: stars there tied to nothing the child did). */
+  hideStars?: boolean
   /** Show a Next button that returns to the game. */
   next?: boolean
   /** Short theme for the level that is about to start, such as "Shapes!". */

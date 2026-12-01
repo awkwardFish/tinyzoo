@@ -28,6 +28,8 @@ async function boot(page: Page, level: number, width: number, height: number) {
   const monkey = page.locator('[data-animal="monkey"]')
   if (width < 900) await monkey.tap({ force: true })
   else await monkey.click({ force: true })
+  // The monkey opens the level map; start the unlocked level.
+  await page.locator('.level-node.current').click({ force: true })
   await expect(page.locator('.hold')).toBeVisible()
 }
 

@@ -15,6 +15,9 @@ import {
   tick,
   type Balloon,
   type RoundState,
+  LANE_GAP,
+  TOP_SLOW,
+  riseFactor,
 } from './logic.ts'
 import { freshMonkey, recordWin } from './progress.ts'
 import { bunchAngles, slotLayout } from './slots.ts'
@@ -61,8 +64,8 @@ describe('balloon v3 levels', () => {
     expect(specFor(6).leaf).toBeUndefined()
     expect(specFor(7).glow).toBe(true)
     expect(specFor(12).climb).toBe(true)
-    expect(1 / (LEVELS[0]?.speed ?? 1)).toBe(14)
-    expect(1 / (LEVELS[11]?.speed ?? 1)).toBe(14)
+    expect(1 / (LEVELS[0]?.speed ?? 1)).toBe(12)
+    expect(1 / (LEVELS[11]?.speed ?? 1)).toBe(12)
   })
 
   it('teaches a red balloon on level 1 and finishes in six pops', () => {
@@ -144,8 +147,12 @@ describe('balloon v3 levels', () => {
       expect(item.x).toBe(homes.get(item.id))
       expect(item.lane).toBeGreaterThanOrEqual(0)
     }
-    const lanes = state.balloons.map((item) => item.lane)
-    expect(new Set(lanes).size).toBe(lanes.length)
+    // Two balloons may share a lane now (more on screen), but never closer than LANE_GAP.
+    for (const a of state.balloons) {
+      for (const b of state.balloons) {
+        if (a.id !== b.id && a.lane === b.lane) expect(Math.abs(a.y - b.y)).toBeGreaterThanOrEqual(LANE_GAP - 1e-9)
+      }
+    }
   })
 
   it('starts with a match and a decoy, and a wrong tap does not finish the level', () => {
@@ -218,3 +225,30 @@ describe('slot row and bunch', () => {
     expect(bunchAngles(1)).toEqual([0])
   })
 })
+
+describe('balloon pace', () => {
+  it('slows near the top and never lets two balloons in a lane overlap', () => {
+    expect(riseFactor(0.9)).toBe(1)
+    expect(riseFactor(0)).toBeCloseTo(TOP_SLOW)
+    let state = seedFlight(createRound(9, () => 0.4))
+    let rng = 0.13
+    const next = () => {
+      rng = (rng * 9301 + 49297) % 233280 / 233280
+      return rng
+    }
+    let most = 0
+    for (let i = 0; i < 60 * 40; i++) {
+      state = tick(state, 1 / 60, next)
+      const live = state.balloons.filter((balloon) => balloon.alive && !balloon.boss)
+      most = Math.max(most, live.filter((balloon) => balloon.y > 0 && balloon.y < 1).length)
+      for (const a of live) {
+        for (const b of live) {
+          if (a.id !== b.id && a.lane === b.lane) expect(Math.abs(a.y - b.y)).toBeGreaterThanOrEqual(LANE_GAP - 1e-9)
+        }
+      }
+    }
+    // More than one per lane can be on screen at once now.
+    expect(most).toBeGreaterThan(specFor(9).cap)
+  })
+})
+

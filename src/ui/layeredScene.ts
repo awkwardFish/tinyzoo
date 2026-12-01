@@ -91,7 +91,10 @@ export function mountLayeredScene(host: HTMLElement, scene: LayeredSceneId): Lay
   // Slots between layers so a game can put props (a tree, a log seat) at the right depth.
   const behindMid = document.createElement('div')
   behindMid.className = 'ls-slot ls-behind-mid'
-  el.append(skyP, skyL, far, behindMid, mid, fgL, fgR)
+  // In front of every layer, moving with the ground (a prop the child must read as near, like the finale tree).
+  const front = document.createElement('div')
+  front.className = 'ls-slot ls-front'
+  el.append(skyP, skyL, far, behindMid, mid, fgL, fgR, front)
   host.prepend(el)
 
   let geo: SceneGeometry = {
@@ -155,6 +158,7 @@ export function mountLayeredScene(host: HTMLElement, scene: LayeredSceneId): Lay
     const midShift = y ? `translate3d(0, ${(y * PARALLAX.mid).toFixed(1)}px, 0)` : ''
     mid.style.transform = midShift
     behindMid.style.transform = midShift
+    front.style.transform = midShift
     const fgShift = y ? `translate3d(0, ${(y * PARALLAX.fg).toFixed(1)}px, 0)` : ''
     fgL.style.transform = fgShift
     // fg-right.png is already the mirrored file.
@@ -188,3 +192,9 @@ export function mountLayeredScene(host: HTMLElement, scene: LayeredSceneId): Lay
 export function behindMidSlot(scene: LayeredScene): HTMLElement {
   return scene.el.querySelector<HTMLElement>('.ls-behind-mid')!
 }
+
+/** The slot drawn in front of every layer, scrolling with the ground. */
+export function frontSlot(scene: LayeredScene): HTMLElement {
+  return scene.el.querySelector<HTMLElement>('.ls-front')!
+}
+

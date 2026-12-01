@@ -26,6 +26,8 @@ test('play through jungle, beach, night, and the finale', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: 'Play' }).click({ force: true })
   await page.locator('[data-animal="monkey"]').click({ force: true })
+  // The monkey opens the level map; start the unlocked level.
+  await page.locator('.level-node.current').click({ force: true })
   await expect(page.locator('.hold')).toBeVisible()
   for (const level of [1, 4, 7, 12]) {
     await page.locator('button[aria-label="Levels"]').click({ force: true })

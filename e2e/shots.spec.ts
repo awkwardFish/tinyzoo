@@ -57,6 +57,8 @@ test('capture elephant, play, map, and hub', async ({ page }) => {
     await page.goto('/')
     await tap(page, 'button[aria-label="Play"]', size.width)
     await tap(page, '[data-animal="monkey"]', size.width)
+    // The monkey opens the level map; start the unlocked level.
+    await page.locator('.level-node.current').click({ force: true })
     await expect(page.locator('.hold')).toBeVisible()
     await page.waitForTimeout(500)
     await page.screenshot({ path: `${ARTIFACTS}/play-${size.name}.png`, animations: 'disabled' })
@@ -153,7 +155,6 @@ test('capture elephant, play, map, and hub', async ({ page }) => {
     await page.goto('/')
     await tap(page, 'button[aria-label="Play"]', size.width)
     await tap(page, '[data-animal="monkey"]', size.width)
-    await tap(page, 'button[aria-label="Levels"]', size.width)
     await expect(page.locator('.level-node.locked')).toHaveCount(11)
     await page.screenshot({ path: `${ARTIFACTS}/map-fresh-${size.name}.png`, animations: 'disabled' })
   }
@@ -179,7 +180,6 @@ test('capture elephant, play, map, and hub', async ({ page }) => {
     await page.goto('/')
     await tap(page, 'button[aria-label="Play"]', size.width)
     await tap(page, '[data-animal="monkey"]', size.width)
-    await tap(page, 'button[aria-label="Levels"]', size.width)
     await expect(page.locator('.level-node.done')).toHaveCount(3)
     await expect(page.locator('.level-node.locked')).toHaveCount(6)
     await page.screenshot({ path: `${ARTIFACTS}/map-partial-${size.name}.png`, animations: 'disabled' })

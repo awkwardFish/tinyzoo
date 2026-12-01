@@ -22,6 +22,8 @@ async function boot(page: Page, width: number, height: number) {
   const monkey = page.locator('[data-animal="monkey"]')
   if (width < 900) await monkey.tap({ force: true })
   else await monkey.click({ force: true })
+  // The monkey opens the level map; start the unlocked level.
+  await page.locator('.level-node.current').click({ force: true })
   await page.waitForSelector('.hold .rig')
   await page.waitForTimeout(300)
 }
@@ -128,6 +130,8 @@ test('finale sky balloons stay out of the monkey and the bunch', async ({ page }
   await page.goto('/')
   await page.getByRole('button', { name: 'Play' }).tap({ force: true })
   await page.locator('[data-animal="monkey"]').tap({ force: true })
+  // The monkey opens the level map; start the unlocked level.
+  await page.locator('.level-node.current').click({ force: true })
   await page.waitForSelector('.monkey-game.climb .bunch', { state: 'attached' })
   await page.waitForTimeout(400)
   const clear = await page.evaluate(() => {
@@ -151,7 +155,7 @@ test('finale sky balloons stay out of the monkey and the bunch', async ({ page }
   expect(clear).toEqual([])
 })
 
-test('every balloon lane is on screen on the three-lane levels', async ({ page }) => {
+test('every balloon lane is on screen and clear of the held balloon on the three-lane levels', async ({ page }) => {
   test.setTimeout(150_000)
   for (const [width, height] of [
     [390, 844],
@@ -168,17 +172,25 @@ test('every balloon lane is on screen on the three-lane levels', async ({ page }
       await page.goto('/')
       await page.getByRole('button', { name: 'Play' }).tap({ force: true })
       await page.locator('[data-animal="monkey"]').tap({ force: true })
+      // The monkey opens the level map; start the unlocked level.
+      await page.locator('.level-node.current').click({ force: true })
       await expect(page.locator('.monkey-game')).toHaveAttribute('data-level', String(level))
       await expect(page.locator('.monkey-game')).toHaveAttribute('data-ready', 'yes', { timeout: 15_000 })
       const outside: string[] = []
       for (let i = 0; i < 16; i++) {
-        const bad = await page.evaluate(() =>
-          [...document.querySelectorAll<HTMLElement>('.balloon')]
+        const bad = await page.evaluate(() => {
+          const rig = document.querySelector('.hold .rig')?.getBoundingClientRect()
+          // The balloon in his hand (rig geometry: body 0.9–1.48 box widths right, 0.68 box heights above to the knot).
+          const held = rig ? new DOMRect(rig.left + rig.width * 0.9, rig.top - rig.height * 0.68, rig.width * 0.58, rig.height * 0.72) : null
+          const hit = (a: DOMRect, b: DOMRect) =>
+            Math.min(a.right, b.right) - Math.max(a.left, b.left) > 2 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 2
+          return [...document.querySelectorAll<HTMLElement>('.balloon')]
+            .filter((node) => node.parentElement?.style.visibility !== 'hidden')
             .map((node) => node.getBoundingClientRect())
             .filter((box) => box.width > 4 && box.bottom > 0 && box.top < window.innerHeight)
-            .filter((box) => box.left < -1 || box.right > window.innerWidth + 1)
-            .map((box) => `${Math.round(box.left)}..${Math.round(box.right)}`),
-        )
+            .filter((box) => box.left < -1 || box.right > window.innerWidth + 1 || (held && hit(box, held)))
+            .map((box) => `${Math.round(box.left)}..${Math.round(box.right)} @${Math.round(box.top)}`)
+        })
         outside.push(...bad.map((item) => `L${level} ${width}: ${item}`))
         await page.waitForTimeout(400)
       }

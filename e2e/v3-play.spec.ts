@@ -30,6 +30,8 @@ async function boot(page: Page, level: number, width: number, height: number) {
   const monkey = page.locator('[data-animal="monkey"]')
   if (width < 900) await monkey.tap({ force: true })
   else await monkey.click({ force: true })
+  // The monkey opens the level map; start the unlocked level.
+  await page.locator('.level-node.current').click({ force: true })
   await expect(page.locator('.monkey-game')).toHaveAttribute('data-level', String(level))
   // The first level of a visit opens with the monkey's hello wave before the balloons rise.
   await expect(page.locator('.monkey-game')).toHaveAttribute('data-ready', 'yes', { timeout: 15_000 })
@@ -206,7 +208,6 @@ test('hub and elephant still open', async ({ page }) => {
   await expect(page.locator('.hub-screen')).toBeVisible()
   await page.screenshot({ path: `${ARTIFACTS}/still-v3-map-wait.png` })
   await page.locator('[data-animal="monkey"]').tap({ force: true })
-  await page.locator('button[aria-label="Levels"]').tap({ force: true })
   await expect(page.locator('.level-node')).toHaveCount(12)
   await expect(page.locator('.level-node.locked')).toHaveCount(11)
   await page.screenshot({ path: `${ARTIFACTS}/still-v3-map.png` })

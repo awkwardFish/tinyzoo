@@ -30,6 +30,8 @@ test('landscape wrong tap then a streak', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: 'Play' }).click({ force: true })
   await page.locator('[data-animal="monkey"]').click({ force: true })
+  // The monkey opens the level map; start the unlocked level.
+  await page.locator('.level-node.current').click({ force: true })
   await expect(page.locator('.hold')).toBeVisible()
   await page.waitForTimeout(600)
   const miss = page.locator('.balloon[data-match="no"]:not(.boss)').first()

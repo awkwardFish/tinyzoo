@@ -2141,7 +2141,7 @@ input[type="range"]::-webkit-slider-thumb {
 .play-monkey.layered::before { display: none; }
 .play-monkey.layered,
 .play-elephant.layered { background: #bfe6f5; }
-.monkey-game .level-map { position: relative; z-index: 2; }
+.monkey-game .level-map { position: absolute; z-index: 2; }
 
 /* Monkey on the log --------------------------------------------------------- */
 .monkey-game { --rig-w: clamp(96px, 28vmin, 220px); }
@@ -2218,3 +2218,39 @@ input[type="range"]::-webkit-slider-thumb {
 .elephant-game .mascot-wrap { pointer-events: auto; display: flex; align-items: flex-end; justify-content: center; }
 .elephant-game .mascot-wrap .mascot-rig { height: 100px; width: auto; }
 .cele-buddy.rig { width: auto; filter: none; }
+
+/* The monkey's emotion comes from the Rive rig only: no CSS grow/shrink, hop or tilt on him
+   (the pose classes stay as state markers). */
+.monkey-game .hold[class],
+.monkey-game .hold[class] .mascot-pose,
+.monkey-game .target-badge.remind { animation: none; }
+
+/* Level map: big tiles that scroll by touch drag when they do not all fit (both orientations). */
+.level-map {
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  grid-template-rows: repeat(6, minmax(132px, 1fr));
+  align-content: start;
+}
+.level-map .level-node { touch-action: pan-y; }
+@media (min-aspect-ratio: 1/1) {
+  .level-map { grid-template-rows: repeat(3, minmax(116px, 1fr)); }
+}
+@media (max-height: 520px) {
+  .level-map { grid-template-rows: repeat(6, minmax(104px, 1fr)); }
+}
+@media (max-height: 520px) and (min-aspect-ratio: 1/1) {
+  .level-map { grid-template-rows: repeat(3, minmax(104px, 1fr)); }
+}
+
+/* Hub, portrait: the sign back to the title sits by the gate, bottom-right above the home indicator
+   (layout.json safe area), clear of every pen. Top-left it dropped onto the hippo under a notch. */
+.hub-screen[data-layout='tall'] .hub-bar .book {
+  top: auto;
+  left: auto;
+  bottom: calc(var(--safe-b) + 14px);
+  right: calc(var(--safe-r, 0px) + 14px);
+}

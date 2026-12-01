@@ -44,6 +44,8 @@ async function boot(page: Page, level: number, width = 390, height = 844) {
   const monkey = page.locator('[data-animal="monkey"]')
   if (width < 900) await monkey.tap({ force: true })
   else await monkey.click({ force: true })
+  // The monkey opens the level map; start the unlocked level.
+  await page.locator('.level-node.current').click({ force: true })
   await expect(page.locator('.monkey-game')).toHaveAttribute('data-level', String(level))
   await expect(page.locator('.hold')).toBeVisible()
   // The first level of a visit opens with the monkey's hello wave before the balloons rise.
@@ -212,6 +214,8 @@ test('an old six-level save still opens and the map unlocks forward', async ({ p
   await page.goto('/')
   await page.getByRole('button', { name: 'Play' }).tap({ force: true })
   await page.locator('[data-animal="monkey"]').tap({ force: true })
+  // The monkey opens the level map; start the unlocked level.
+  await page.locator('.level-node.current').click({ force: true })
   await expect(page.locator('.monkey-game')).toHaveAttribute('data-level', '4')
   const migrated = await page.evaluate(() => {
     const raw = JSON.parse(localStorage.getItem('tinyzoo.save.v2') ?? '{}') as { monkey?: { unlocked?: number; stars?: number[] } }
@@ -263,5 +267,51 @@ test('all twelve levels can be finished', async ({ page }) => {
       await page.locator(`.level-node[data-level="${level + 1}"]`).click({ force: true })
       await expect(page.locator('.monkey-game')).toHaveAttribute('data-level', String(level + 1), { timeout: 8_000 })
     }
+  }
+})
+
+test('the monkey opens the level map, and the map scrolls by touch drag', async ({ page }) => {
+  test.setTimeout(90_000)
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      'tinyzoo.save.v2',
+      JSON.stringify({ v: 2, stickers: {}, sfx: 0, music: 0, voice: false, monkey: { unlocked: 12, stars: Array.from({ length: 12 }, () => 1) } }),
+    )
+  })
+  for (const [width, height] of [
+    [390, 844],
+    [844, 390],
+  ] as const) {
+    await page.setViewportSize({ width, height })
+    await page.goto('/')
+    await page.getByRole('button', { name: 'Play' }).tap({ force: true })
+    await page.locator('[data-animal="monkey"]').tap({ force: true })
+    // The map, not straight into a level.
+    await expect(page.locator('.level-map')).toBeVisible()
+    await expect(page.locator('.monkey-game')).toHaveAttribute('data-mode', 'map')
+    await expect(page.locator('.hold')).toHaveCount(0)
+    const map = page.locator('.level-map')
+    // Let the map finish fading in before the finger lands.
+    await page.waitForTimeout(900)
+    const room = await map.evaluate((node) => node.scrollHeight - node.clientHeight)
+    if (room > 4) {
+      // A real touch drag (the app blocks touchmove everywhere else).
+      const box = (await map.boundingBox())!
+      const cdp = await page.context().newCDPSession(page)
+      const x = box.x + box.width / 2
+      const from = box.y + box.height * 0.8
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y: from }] })
+      for (let i = 1; i <= 16; i++) {
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: from - i * 30 }] })
+        await page.waitForTimeout(16)
+      }
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+      await page.waitForTimeout(600)
+      expect(await map.evaluate((node) => node.scrollTop)).toBeGreaterThan(20)
+      await map.evaluate((node) => node.scrollTo(0, node.scrollHeight))
+    }
+    const last = await page.locator('.level-node[data-level="12"]').boundingBox()
+    expect(last && last.y + last.height <= height + 1, `${width}x${height}`).toBe(true)
+    expect(last && last.height >= 64, `${width}x${height}`).toBe(true)
   }
 })

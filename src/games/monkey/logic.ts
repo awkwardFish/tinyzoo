@@ -69,22 +69,24 @@ export interface LevelSpec {
 }
 
 /**
- * Speed is screen-heights per second, so a balloon takes the same time to
- * cross any viewport. The doc's crossing times are 8, 6, 5, 7, and 4.5 seconds.
+ * Speed is screen-heights per second at the bottom of the field, so a balloon takes the same time to
+ * cross any viewport. Balloons ease to TOP_SLOW of that speed near the top (see riseFactor), so each
+ * stays tappable longer before it fades under the HUD. `cap` is the number of lanes; one more balloon
+ * than that may be in the field (CROWD).
  */
 export const LEVELS: readonly LevelSpec[] = [
-  { level: 1, strikes: false, drift: false, boss: false, speed: 1 / 14, spawn: 2.2, cap: 2 },
-  { level: 2, strikes: false, drift: false, boss: false, speed: 1 / 13, spawn: 2, cap: 2 },
-  { level: 3, strikes: false, drift: false, boss: false, speed: 1 / 12, spawn: 1.9, cap: 2 },
-  { level: 4, strikes: false, drift: false, boss: false, speed: 1 / 13, spawn: 2, cap: 2 },
-  { level: 5, strikes: false, drift: false, boss: false, speed: 1 / 12, spawn: 1.8, cap: 2 },
-  { level: 6, strikes: false, drift: false, boss: false, speed: 1 / 11, spawn: 1.6, cap: 3 },
-  { level: 7, strikes: false, drift: false, boss: false, speed: 1 / 13, spawn: 2, cap: 2, glow: true },
-  { level: 8, strikes: false, drift: false, boss: false, speed: 1 / 12, spawn: 1.8, cap: 2, glow: true },
-  { level: 9, strikes: false, drift: false, boss: false, speed: 1 / 11, spawn: 1.6, cap: 3, glow: true },
-  { level: 10, strikes: false, drift: false, boss: false, speed: 1 / 12, spawn: 1.8, cap: 2, swapAt: 5 },
-  { level: 11, strikes: false, drift: false, boss: false, speed: 1 / 11, spawn: 1.6, cap: 3, swapAt: 5 },
-  { level: 12, strikes: false, drift: false, boss: false, speed: 1 / 14, spawn: 2.1, cap: 2, climb: true },
+  { level: 1, strikes: false, drift: false, boss: false, speed: 1 / 12, spawn: 1.9, cap: 2 },
+  { level: 2, strikes: false, drift: false, boss: false, speed: 1 / 11, spawn: 1.7, cap: 2 },
+  { level: 3, strikes: false, drift: false, boss: false, speed: 1 / 10, spawn: 1.6, cap: 2 },
+  { level: 4, strikes: false, drift: false, boss: false, speed: 1 / 11, spawn: 1.7, cap: 2 },
+  { level: 5, strikes: false, drift: false, boss: false, speed: 1 / 10, spawn: 1.5, cap: 2 },
+  { level: 6, strikes: false, drift: false, boss: false, speed: 1 / 9.5, spawn: 1.4, cap: 3 },
+  { level: 7, strikes: false, drift: false, boss: false, speed: 1 / 11, spawn: 1.7, cap: 2, glow: true },
+  { level: 8, strikes: false, drift: false, boss: false, speed: 1 / 10, spawn: 1.5, cap: 2, glow: true },
+  { level: 9, strikes: false, drift: false, boss: false, speed: 1 / 9.5, spawn: 1.4, cap: 3, glow: true },
+  { level: 10, strikes: false, drift: false, boss: false, speed: 1 / 10, spawn: 1.5, cap: 2, swapAt: 5 },
+  { level: 11, strikes: false, drift: false, boss: false, speed: 1 / 9.5, spawn: 1.4, cap: 3, swapAt: 5 },
+  { level: 12, strikes: false, drift: false, boss: false, speed: 1 / 12, spawn: 1.8, cap: 2, climb: true },
 ]
 
 /** How long a missed balloon stops rising so the shake can be seen. */
@@ -122,6 +124,56 @@ export interface Balloon {
 }
 
 const LANE_CLEAR = 0.36
+/** Balloons in the field at once, beyond one per lane. */
+export const CROWD = 1
+/** Where a new balloon starts: just under the bottom edge, so it is on screen almost at once. */
+export const SPAWN_Y = 1.08
+/** Rise speed near the top, as a share of the level speed, and where the slowing starts. */
+export const TOP_SLOW = 0.55
+export const TOP_BAND = 0.42
+/** Closest a balloon may come to the one above it in the same lane (screen heights). No overlaps. */
+export const LANE_GAP = 0.24
+
+/** Speed factor at height y: full speed low down, easing to TOP_SLOW at the top. */
+export function riseFactor(y: number): number {
+  if (y >= TOP_BAND) return 1
+  const u = Math.max(0, y) / TOP_BAND
+  return TOP_SLOW + (1 - TOP_SLOW) * u
+}
+
+/**
+ * Use only `lanes` lanes (a narrow phone fits fewer at full balloon size). Balloons in lanes that no
+ * longer exist move to the lanes that do, stacked at least LANE_GAP apart, never side by side.
+ */
+export function fitLanes(state: RoundState, lanes: number): RoundState {
+  const n = Math.max(1, Math.round(lanes))
+  if (state.laneCount === n && state.balloons.every((balloon) => balloon.boss || balloon.lane < n)) return state
+  const balloons = keepLaneGaps(state.balloons.map((balloon) => (balloon.boss || balloon.lane < n ? balloon : { ...balloon, lane: balloon.lane % n })))
+  return { ...state, laneCount: n, balloons }
+}
+
+/** In each lane, keep every balloon at least LANE_GAP below the one above it (the top ones slow down). */
+export function keepLaneGaps(balloons: readonly Balloon[]): Balloon[] {
+  const byLane = new Map<number, Balloon[]>()
+  for (const balloon of balloons) {
+    if (balloon.boss || !balloon.alive) continue
+    const list = byLane.get(balloon.lane) ?? []
+    list.push(balloon)
+    byLane.set(balloon.lane, list)
+  }
+  const fixed = new Map<number, number>()
+  for (const list of byLane.values()) {
+    list.sort((a, b) => a.y - b.y)
+    let above = -Infinity
+    for (const balloon of list) {
+      const y = Math.max(balloon.y, above + LANE_GAP)
+      if (y !== balloon.y) fixed.set(balloon.id, y)
+      above = y
+    }
+  }
+  if (fixed.size === 0) return balloons as Balloon[]
+  return balloons.map((balloon) => (fixed.has(balloon.id) ? { ...balloon, y: fixed.get(balloon.id)! } : balloon))
+}
 
 /** More lanes on a wide field, still three on a phone. */
 export function laneCountFor(width: number): number {
@@ -360,9 +412,9 @@ function centersFor(state: RoundState): number[] {
 }
 
 function spawnGap(level: number, rng: () => number): number {
-  if (level <= 2 || level === 7 || level === 12) return 1.6 + rng() * 0.6
-  if (level === 3 || level === 4 || level === 5) return 1.25 + rng() * 0.25
-  return 1.0 + rng() * 0.25
+  if (level <= 2 || level === 7 || level === 12) return 1.35 + rng() * 0.5
+  if (level === 3 || level === 4 || level === 5) return 1.05 + rng() * 0.2
+  return 0.85 + rng() * 0.2
 }
 
 function makeBalloon(state: RoundState, id: number, rng: () => number, spec: LevelSpec): Balloon | null {
@@ -386,7 +438,7 @@ function makeBalloon(state: RoundState, id: number, rng: () => number, spec: Lev
     boss: false,
     taps: 0,
     x: center,
-    y: 1.16,
+    y: SPAWN_Y,
     vx: 0,
     speed: spec.speed,
     sway: 0.035,
@@ -437,7 +489,7 @@ function move(balloon: Balloon, dt: number): Balloon {
       hold: 0,
       phase: balloon.phase + dt,
       x: home,
-      y: balloon.y - balloon.speed * dt,
+      y: balloon.y - balloon.speed * riseFactor(balloon.y) * dt,
     }
   }
   if (balloon.boss) {
@@ -455,7 +507,7 @@ function move(balloon: Balloon, dt: number): Balloon {
     ...balloon,
     hold: 0,
     x: home,
-    y: balloon.y - balloon.speed * dt,
+    y: balloon.y - balloon.speed * riseFactor(balloon.y) * dt,
     phase: balloon.phase + dt,
   }
 }
@@ -540,14 +592,16 @@ const EXIT_Y = -0.28
 export function tick(state: RoundState, dt: number, rng: () => number, laneCount = state.laneCount || 3): RoundState {
   const playing = { ...state, laneCount }
   let farewells = playing.farewells ?? 0
-  let balloons = playing.balloons
-    .map((balloon) => move(balloon, dt))
-    .filter((balloon) => {
-      if (!balloon.alive) return false
-      if (balloon.boss || balloon.y > EXIT_Y) return true
-      if (matches(balloon, playing.target)) farewells += 1
-      return false
-    })
+  let balloons = keepLaneGaps(
+    playing.balloons
+      .map((balloon) => move(balloon, dt))
+      .filter((balloon) => {
+        if (!balloon.alive) return false
+        if (balloon.boss || balloon.y > EXIT_Y) return true
+        if (matches(balloon, playing.target)) farewells += 1
+        return false
+      }),
+  )
   const time = playing.time + dt
   const visible = balloons.some(
     (balloon) => balloon.alive && !balloon.boss && matches(balloon, playing.target) && balloon.y >= 0.18 && balloon.y <= 0.82,
@@ -571,7 +625,7 @@ export function tick(state: RoundState, dt: number, rng: () => number, laneCount
   let nextId = playing.nextId
   const sinceMatch = covered ? playing.sinceMatch : Math.max(playing.sinceMatch, 1)
   const occupying = balloons.filter((balloon) => !balloon.boss && balloon.y > 0.3).length
-  if (spawnIn <= 0 && occupying < spec.cap && playing.popped < playing.target.goal) {
+  if (spawnIn <= 0 && occupying < spec.cap + CROWD && playing.popped < playing.target.goal) {
     const made = makeBalloon({ ...playing, balloons, sinceMatch, unseen }, nextId, rng, spec)
     if (made) {
       balloons = [...balloons, made]

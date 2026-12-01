@@ -108,17 +108,17 @@
    "file": "parts/head.png",
    "parent": "torso",
    "z": 40,
-   "x": 41,
+   "x": 138,
    "y": 50,
    "w": 678,
    "h": 586,
    "pivot": [
-    446.2,
-    582.4
+    473.5,
+    584.0
    ],
    "pivot_local": [
-    405.2,
-    532.4
+    335.5,
+    534.0
    ],
    "visible_at_rest": true
   },
@@ -127,12 +127,12 @@
    "file": "parts/eye_l_open.png",
    "parent": "head",
    "z": 50,
-   "x": 195,
+   "x": 292,
    "y": 332,
    "w": 106,
    "h": 111,
    "pivot": [
-    248.0,
+    345.0,
     387.5
    ],
    "pivot_local": [
@@ -147,12 +147,12 @@
    "file": "parts/eye_r_open.png",
    "parent": "head",
    "z": 50,
-   "x": 474,
+   "x": 571,
    "y": 328,
    "w": 107,
    "h": 112,
    "pivot": [
-    527.5,
+    624.5,
     384.0
    ],
    "pivot_local": [
@@ -167,12 +167,12 @@
    "file": "parts/mouth_neutral.png",
    "parent": "head",
    "z": 50,
-   "x": 339,
+   "x": 436,
    "y": 462,
    "w": 100,
    "h": 31,
    "pivot": [
-    389.0,
+    486.0,
     477.5
    ],
    "pivot_local": [
@@ -187,12 +187,12 @@
    "file": "parts/eye_l_closed.png",
    "parent": "head",
    "z": 51,
-   "x": 194,
+   "x": 292,
    "y": 374,
    "w": 107,
    "h": 39,
    "pivot": [
-    247.5,
+    345.5,
     393.5
    ],
    "pivot_local": [
@@ -207,12 +207,12 @@
    "file": "parts/eye_r_closed.png",
    "parent": "head",
    "z": 51,
-   "x": 474,
+   "x": 572,
    "y": 371,
    "w": 107,
    "h": 39,
    "pivot": [
-    527.5,
+    625.5,
     390.5
    ],
    "pivot_local": [
@@ -227,12 +227,12 @@
    "file": "parts/mouth_happy.png",
    "parent": "head",
    "z": 51,
-   "x": 350,
+   "x": 448,
    "y": 464,
    "w": 78,
    "h": 49,
    "pivot": [
-    389.0,
+    487.0,
     488.5
    ],
    "pivot_local": [
@@ -247,12 +247,12 @@
    "file": "parts/mouth_open.png",
    "parent": "head",
    "z": 51,
-   "x": 363,
+   "x": 460,
    "y": 462,
    "w": 52,
    "h": 58,
    "pivot": [
-    389.0,
+    486.0,
     491.0
    ],
    "pivot_local": [

@@ -1,0 +1,40 @@
+{
+ "N": 5,
+ "units": "body-box heights (RIGS.monkey.box height = 985 artboard px), seat line above the log top",
+ "feet_below_seat_when_hanging": 0.255,
+ "branch_top_above_log": 2.5,
+ "seat_height_by_count": {
+  "1": 0.355,
+  "2": 0.959,
+  "3": 1.562,
+  "4": 2.166,
+  "5": 2.77
+ },
+ "feet_above_log_by_count": {
+  "1": 0.1,
+  "2": 0.704,
+  "3": 1.307,
+  "4": 1.911,
+  "5": 2.515
+ },
+ "landing": "after balloon 5: hover with feet 0.015 above the branch, drift over it, flying=false, drop 0.3 s (u^2) to seat 2.5",
+ "sample_box_height_css_px": {
+  "portrait": 157.6,
+  "landscape": 118.2
+ },
+ "step_ease_s": 0.85,
+ "last_step_s": 1.4,
+ "timeline_s": {
+  "balloons": [
+   0.8,
+   3.0,
+   5.2,
+   7.4,
+   9.6
+  ],
+  "flying_on": 1.4,
+  "flying_off": 11.500000000000002,
+  "let_go": 13.100000000000003,
+  "happy": 14.050000000000002
+ }
+}

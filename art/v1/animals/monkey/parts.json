@@ -314,7 +314,81 @@
     702.0
    ],
    "z": 31,
-   "visible_at_rest": false
+   "visible_at_rest": false,
+   "note": "v2 only; kept in the file but never shown since v3 (holding uses the raised arm)"
+  },
+  "arm_up_fist": {
+   "file": "props/arm_up_fist.png",
+   "size": [
+    174,
+    168
+   ],
+   "grip": [
+    95.69676677489177,
+    71.0
+   ],
+   "cuff_from_grip": 83.0,
+   "visible_at_rest": false,
+   "note": "raised-arm fist: closed clay mitten seen from the back of the hand (no separate fingers), draws over the balloon string, whose end ('grip') is hidden inside it; used for hold, tap, happy, sad, fly, rise, landing. Drawn by work/monkey/fly/mitten.py"
+  },
+  "arm_up_tube": {
+   "file": "props/arm_up_tube.png",
+   "size": [
+    160,
+    322
+   ],
+   "centre_x": 88.32000000000001,
+   "length": 322,
+   "visible_at_rest": false,
+   "note": "raised-arm forearm/upper-arm tube, stretched along its length between shoulder and fist"
+  },
+  "arm_up_ball": {
+   "file": "props/arm_up_ball.png",
+   "size": [
+    174,
+    127
+   ],
+   "centre": [
+    76.5,
+    49.5
+   ],
+   "visible_at_rest": false,
+   "note": "raised-arm shoulder cap"
+  },
+  "leg_l_hang": {
+   "file": "props/leg_l_hang.png",
+   "size": [
+    177,
+    444
+   ],
+   "hip": [
+    90.0,
+    86.0
+   ],
+   "length": 444,
+   "visible_at_rest": false,
+   "note": "hanging left leg (flying)"
+  },
+  "leg_r_hang": {
+   "file": "props/leg_r_hang.png",
+   "size": [
+    178,
+    444
+   ],
+   "hip": [
+    86.0,
+    86.0
+   ],
+   "length": 444,
+   "visible_at_rest": false,
+   "note": "hanging right leg (flying)"
+  },
+  "mouth_sad": {
+   "file": "props/mouth_sad.png",
+   "swap_group": "mouth",
+   "parent": "head",
+   "visible_at_rest": false,
+   "note": "mouth_neutral flipped (frown), 10px lower; sad / hold_sad"
   }
  }
 }

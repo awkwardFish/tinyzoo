@@ -3,6 +3,7 @@ import type { AnimalId } from '../core/types.ts'
 import type { SfxName } from '../audio/engine.ts'
 import type { Particles } from '../fx/particles.ts'
 import type { MonkeyProgress } from './monkey/progress.ts'
+import type { LayeredSceneId } from '../ui/layeredScene.ts'
 
 export interface WinDetail {
   /** 1–3. Omitted means a full three stars. */
@@ -60,5 +61,7 @@ export interface GameModule {
   intro: LineId
   hint: LineId
   win: LineId
+  /** The layered scene the game draws, loaded before the game shows so scene and animal appear together. */
+  scene?: LayeredSceneId
   create?: (api: GameApi) => RunningGame
 }

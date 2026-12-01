@@ -2170,23 +2170,6 @@ input[type="range"]::-webkit-slider-thumb {
   transform-origin: 50% 100%;
 }
 .monkey-game .hold .rig { width: 100%; }
-.monkey-game .hold .hang-rig { position: absolute; display: none; pointer-events: none; }
-.monkey-game .hold .hang-rig .buddy.hang {
-  display: block;
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  max-width: none;
-  animation: none;
-}
-/* One-frame cut between the Rive monkey and the hang sprite: never both at partial opacity. */
-.monkey-game .hold.flying .hang-rig { display: block; }
-.monkey-game .hold.flying .rig { visibility: hidden; }
-.monkey-game .hang-rig .bunch { left: 69%; top: 6.5%; }
-.monkey-game.climb .hold.flying .bunch,
-.monkey-game.climb .hold.seated .bunch { left: 69%; top: 6.5%; }
-
 /* Finale tree: trunk and branch are one group ------------------------------ */
 .finale-tree { position: absolute; inset: 0; pointer-events: none; will-change: transform; }
 .finale-tree:not([data-size]) { visibility: hidden; }

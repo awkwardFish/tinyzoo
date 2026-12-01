@@ -111,7 +111,7 @@ test('sky balloons fade out before the HUD band', async ({ page }) => {
   expect(offenders).toEqual([])
 })
 
-test('finale sky balloons stay out of the monkey and the bunch', async ({ page }) => {
+test('finale sky balloons stay out of the monkey', async ({ page }) => {
   test.setTimeout(40_000)
   await page.setViewportSize({ width: 390, height: 844 })
   await page.addInitScript(() => {
@@ -132,17 +132,13 @@ test('finale sky balloons stay out of the monkey and the bunch', async ({ page }
   await page.locator('[data-animal="monkey"]').tap({ force: true })
   // The monkey opens the level map; start the unlocked level.
   await page.locator('.level-node.current').click({ force: true })
-  await page.waitForSelector('.monkey-game.climb .bunch', { state: 'attached' })
+  await page.waitForSelector('.monkey-game.climb[data-ready="yes"]', { state: 'attached', timeout: 15_000 })
   await page.waitForTimeout(400)
   const clear = await page.evaluate(() => {
     const overlaps = (a: DOMRect, b: DOMRect) =>
       Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 &&
       Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1
-    const zones = [
-      document.querySelector('.hold .rig'),
-      document.querySelector('.hold .hang-rig'),
-      ...document.querySelectorAll('.bunch-balloon'),
-    ].filter((node): node is Element => Boolean(node))
+    const zones = [document.querySelector('.hold .rig')].filter((node): node is Element => Boolean(node))
     const hits: string[] = []
     for (const balloon of document.querySelectorAll('.balloon')) {
       const box = balloon.getBoundingClientRect()

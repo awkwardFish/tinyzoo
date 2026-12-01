@@ -2,6 +2,7 @@ import { Alignment, Fit, Layout, Rive, RiveFile, RuntimeLoader, decodeImage, typ
 import riveWasm from '@rive-app/canvas/rive.wasm?url'
 import riveFallbackWasm from '@rive-app/canvas/rive_fallback.wasm?url'
 import type { AnimalId } from '../core/types.ts'
+import { HOLD_FIST } from './monkeyRig.ts'
 
 // The runtime would otherwise fetch its wasm from a CDN. Bundle it so the PWA works offline.
 RuntimeLoader.setWasmUrl(riveWasm)
@@ -26,10 +27,12 @@ export const RIGS: Record<AnimalId, { artboard: string; w: number; h: number; bo
   elephant: { artboard: 'Elephant', w: 1450, h: 1380, box: [175, 263, 1168, 1229] },
   penguin: { artboard: 'Penguin', w: 1400, h: 1400, box: [301, 200, 1167, 1283] },
   lion: { artboard: 'Lion', w: 1420, h: 1400, box: [220, 173, 1091, 1226] },
-  // Headroom above and to the right so the held balloon can float clear of his head (the runtime does not clip to the artboard).
-  monkey: { artboard: 'Monkey', w: 1500, h: 1500, box: [217, 305, 1093, 1290], pad: [0, 420, 90, 0] },
+  // Headroom above and to the right so the held balloon and the flying bunch (top ~710 px above the artboard)
+  // stay drawn (the runtime does not clip to the artboard, but the canvas does).
+  monkey: { artboard: 'Monkey', w: 1500, h: 1500, box: [217, 305, 1093, 1290], pad: [0, 760, 90, 0] },
   giraffe: { artboard: 'Giraffe', w: 1180, h: 1440, box: [246, 167, 928, 1339] },
-  panda: { artboard: 'Panda', w: 1500, h: 1330, box: [284, 193, 1108, 1165] },
+  // v3.1: head recentred, so the body box starts further right.
+  panda: { artboard: 'Panda', w: 1500, h: 1330, box: [380, 193, 1108, 1165] },
   hippo: { artboard: 'Hippo', w: 1500, h: 1320, box: [203, 209, 1201, 1214] },
   turtle: { artboard: 'Turtle', w: 1500, h: 1260, box: [245, 242, 1238, 1157] },
 }
@@ -38,19 +41,18 @@ export const RIGS: Record<AnimalId, { artboard: string; w: number; h: number; bo
  * The monkey's held balloon. In monkey.riv the image `balloon_img` (248x622) hangs from the fist with
  * its string end at (123.2, 620.2). The runtime draws a swapped image at its own size, centred where
  * the original centre was, so the fist sits at (centre.x - 0.8, centre.y + 309.2) in any canvas we hand
- * it. While held, the image is turned about 36–44 degrees clockwise (arm_r + balloon rotation), so we
- * draw it turned back by 40 degrees: the balloon floats upright and the string hangs straight into the fist.
+ * it. Since v3 the balloon node is upright (no tilt) and keyed to the fist in every pose.
  */
 export const HELD = {
   asset: 'balloon_img',
   fistFromCentre: [-0.8, 309.2] as const,
-  heldTilt: 40,
-  /** Fist position in artboard px while holding (arm_r pivot plus the rotated hand offset). */
-  fist: [850.6, 835.2] as const,
+  heldTilt: 0,
+  /** Fist position in artboard px while holding (see FLY_FIST in monkeyRig.ts for the hang). */
+  fist: HOLD_FIST,
 }
 
-/** Triggers the delivered rigs have, plus ones Grok Bot is adding (fired only when the file has them). */
-export type RigInput = 'tap' | 'happy' | 'greet' | 'oops' | 'sad'
+/** Triggers the rigs have (fired only when the file has them; `sad` and `rise` are the monkey's, v3). */
+export type RigInput = 'tap' | 'happy' | 'greet' | 'sad' | 'rise'
 
 /**
  * One decoded file per animal for the whole session. Every rig of that animal (hub, game, celebration)
@@ -95,6 +97,8 @@ export interface Rig {
   /** Whether the loaded file has this input (new triggers arrive with new art). */
   has(input: RigInput): boolean
   setHold(on: boolean): void
+  /** Monkey: hang from the bunch (needs setHold(true) first). */
+  setFlying(on: boolean): void
   /** Replace the held balloon picture with a canvas drawn by `paintHeld` (monkey only). */
   setHeld(art: HTMLCanvasElement | null): Promise<void>
   destroy(): void
@@ -126,6 +130,7 @@ export function createRig(animal: AnimalId, options: { className?: string; label
   let rive: Rive | null = null
   let inputs: StateMachineInput[] = []
   let pendingHold: boolean | null = null
+  let pendingFly: boolean | null = null
   let pendingArt: HTMLCanvasElement | null | undefined
   let dead = false
   let resolveReady: () => void = () => {}
@@ -139,8 +144,8 @@ export function createRig(animal: AnimalId, options: { className?: string; label
     if (!rive || dead) return
     const box = canvas.getBoundingClientRect()
     if (box.width < 2 || box.height < 2) return
-    // Cap the drawing surface: 8 animals on the hub at 3x would be a lot of pixels for a phone.
-    const dpr = Math.min(window.devicePixelRatio || 1, box.width > 500 ? 1.5 : 2)
+    // Cap the drawing surface: full 3x on phone-sized rigs (sharp on 3x phones), less for big ones.
+    const dpr = Math.min(window.devicePixelRatio || 1, box.width > 500 ? 1.5 : 3)
     rive.resizeDrawingSurfaceToCanvas(dpr)
     // Draw the artboard into its exact rect inside the padded canvas.
     const k = canvas.width / viewW
@@ -201,6 +206,10 @@ export function createRig(animal: AnimalId, options: { className?: string; label
             const hold = input('holdBalloon')
             if (hold) hold.value = pendingHold
           }
+          if (pendingFly != null) {
+            const fly = input('flying')
+            if (fly) fly.value = pendingFly
+          }
           if (pendingArt !== undefined) void applyArt(pendingArt)
           resolveReady()
         },
@@ -229,6 +238,12 @@ export function createRig(animal: AnimalId, options: { className?: string; label
       el.dataset.hold = on ? 'yes' : 'no'
       const hold = input('holdBalloon')
       if (hold) hold.value = on
+    },
+    setFlying(on) {
+      pendingFly = on
+      el.dataset.flying = on ? 'yes' : 'no'
+      const fly = input('flying')
+      if (fly) fly.value = on
     },
     async setHeld(art) {
       pendingArt = art

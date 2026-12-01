@@ -1,6 +1,7 @@
 /**
  * Stage geometry for the monkey game on the layered clearing (art/v1/scenes/monkey). No DOM here.
  */
+import { FLY_BUNCH_TOP, FLY_FIST, HOLD_FIST, MONKEY_BOX, SEAT_LINE } from '../../fx/monkeyRig.ts'
 
 /**
  * Top edge of the log in mid.png (2560x576 art px), sampled every 64 px from x = 0.
@@ -22,38 +23,15 @@ export function logTopArt(artX: number): number {
 }
 
 /**
- * Hang sprite (proto-float.webp, 615x947) placed against the Rive body box so the heads match at the cut.
- * Rive head (with ears) is ~95% of the box width; the sprite's head is ~65% of its width.
- * Head centre: box (0.48, 0.33), sprite (0.34, 0.41). Fist in the sprite: (0.69, 0.06).
- */
-export const HANG = {
-  aspect: 947 / 615,
-  widthPerBox: 0.95 / 0.65,
-  headBox: [0.48, 0.33] as const,
-  headSprite: [0.34, 0.41] as const,
-  fist: [0.69, 0.065] as const,
-}
-
-export function hangRect(boxW: number, boxH: number) {
-  const w = boxW * HANG.widthPerBox
-  const h = w * HANG.aspect
-  const left = boxW * HANG.headBox[0] - w * HANG.headSprite[0]
-  const top = boxH * HANG.headBox[1] - h * HANG.headSprite[1]
-  return { left, top, w, h, fistX: left + w * HANG.fist[0], fistY: top + h * HANG.fist[1] }
-}
-
-/**
  * How far the held balloon reaches past the body box, in box widths (right edge) and box heights (top),
- * from the rig geometry in art.ts / rive.ts: fist (850.6, 835.2), reach 640 at 40°, body 500 wide.
+ * from the rig geometry in art.ts / rive.ts: fist HOLD_FIST, string 640 straight up (v3 is upright),
+ * body 500 wide.
  */
 export function heldReach(): { right: number; top: number } {
-  const box = { x: 217, y: 305, w: 876, h: 985 }
-  const fist = { x: 850.6, y: 835.2 }
-  const rad = (40 * Math.PI) / 180
-  const knotX = fist.x + Math.sin(rad) * 640
-  const knotY = fist.y - Math.cos(rad) * 640
+  const box = MONKEY_BOX
+  const knotY = HOLD_FIST[1] - 640
   const bodyTop = knotY - 500 * (130 / 88)
-  return { right: (knotX + 250 - box.x) / box.w, top: (bodyTop - box.y) / box.h }
+  return { right: (HOLD_FIST[0] + 250 - box.x) / box.w, top: (bodyTop - box.y) / box.h }
 }
 
 /** proto-branch.webp is 1178x268. The cut end is on the left in the file; the wood is rows ~67–138. */
@@ -76,7 +54,7 @@ export interface TreeGeometry {
  * The finale tree: one trunk with one branch growing out of it to the left, standing in front of the
  * scene, running off the top and bottom edges. It does not move while he climbs: the branch waits near
  * the top with its wood top at `landY`. Sizes follow the monkey (box width). The tip ends just right of
- * the hanging monkey, so he rises beside it and never through it.
+ * the hanging monkey and his bunch, so he rises beside it and never through it (it comes in from the side).
  */
 export function branchGeometry(opts: {
   width: number
@@ -100,7 +78,8 @@ export function branchGeometry(opts: {
   const seatX = tipX + branchW * 0.42
   const seatTop = opts.landY
   const branchTop = seatTop - branchH * BRANCH.woodTop
-  const trunkTop = -Math.max(40, height * 0.1)
+  // A full screen above the top edge, so it still runs off the top when the camera lifts with him.
+  const trunkTop = -height - 40
   const trunkFoot = height + 40
   void width
   return {
@@ -112,79 +91,92 @@ export function branchGeometry(opts: {
   }
 }
 
-/** The bunch he flies with, in body box widths: string length, balloon size, and sideways reach from the fist. */
-export const BUNCH = { len: 0.42, w: 0.42, h: 0.51, reach: 0.4 }
-
 /**
- * The hanging figure, bunch top to feet, relative to the body box top-left (px): what has to fit
- * between the top of the screen and the branch.
+ * The finale climb, from art/v1/rive/monkey/rise-heights.json. Heights are body-box heights (985 artboard
+ * px), measured from the log top to the seat line (box top + SEAT_LINE box heights).
  */
-export function figureSpan(boxW: number, boxH: number) {
-  const hang = hangRect(boxW, boxH)
-  const top = hang.fistY - (BUNCH.len + BUNCH.h) * boxW
-  const bottom = hang.top + hang.h
-  return { top, bottom, height: bottom - top, left: hang.fistX - BUNCH.reach * boxW, right: hang.fistX + BUNCH.reach * boxW }
+export interface RisePlan {
+  /** Balloons to the branch: one balloon, one step. */
+  n: number
+  /** Hanging feet below the seat line. */
+  hangFeet: number
+  /** Feet above the log after the first balloon. */
+  firstFeet: number
+  /** Feet above the branch top on the last step (hover before landing). */
+  hoverGap: number
+  /** Branch top above the log (the art's sample height; the build may put it higher, never lower). */
+  branch: number
+  /** Ease per step and for the last step (which includes the drift over the branch), seconds. */
+  stepS: number
+  lastS: number
 }
 
-/** Share of the screen height the hanging figure takes on the finale, the same in both orientations. */
+export const RISE_DEFAULT: RisePlan = { n: 5, hangFeet: 0.255, firstFeet: 0.1, hoverGap: 0.015, branch: 2.5, stepS: 0.85, lastS: 1.4 }
+
+/** Reads rise-heights.json; any missing or odd field falls back to the README's numbers. */
+export function parseRise(raw: unknown): RisePlan {
+  const src = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {}
+  const num = (value: unknown, fallback: number, min = 0) => (typeof value === 'number' && Number.isFinite(value) && value >= min ? value : fallback)
+  const n = Math.round(num(src.N, RISE_DEFAULT.n, 1))
+  const feet = src.feet_above_log_by_count && typeof src.feet_above_log_by_count === 'object' ? (src.feet_above_log_by_count as Record<string, unknown>) : {}
+  const branch = num(src.branch_top_above_log, RISE_DEFAULT.branch, 0.5)
+  const lastFeet = num(feet[String(n)], -1)
+  return {
+    n,
+    hangFeet: num(src.feet_below_seat_when_hanging, RISE_DEFAULT.hangFeet),
+    firstFeet: num(feet['1'], RISE_DEFAULT.firstFeet),
+    hoverGap: lastFeet >= 0 ? Math.max(0, lastFeet - branch) : RISE_DEFAULT.hoverGap,
+    branch,
+    stepS: num(src.step_ease_s, RISE_DEFAULT.stepS, 0.1),
+    lastS: num(src.last_step_s, RISE_DEFAULT.lastS, 0.1),
+  }
+}
+
+/**
+ * The hanging monkey, in body-box units from the box top-left: bunch top above the box (box heights),
+ * feet below it, and the horizontal span of body plus bunch (box widths).
+ */
+export function flyFigure(plan: RisePlan) {
+  const bunchAbove = (MONKEY_BOX.y - FLY_BUNCH_TOP) / MONKEY_BOX.h
+  const feetBelow = SEAT_LINE + plan.hangFeet
+  const fist = (FLY_FIST[0] - MONKEY_BOX.x) / MONKEY_BOX.w
+  const bunchLeft = fist - 0.31
+  const bunchRight = fist + 0.33
+  return { bunchAbove, feetBelow, height: bunchAbove + feetBelow, bunchLeft, bunchRight, left: Math.min(0, bunchLeft), right: Math.max(1, bunchRight) }
+}
+
+/** Share of the screen height the hanging figure (bunch top to feet) may take, the same in both orientations. */
 export const FINALE_FIGURE = 0.4
 
-/** Rig width on the finale: the figure is FINALE_FIGURE of the height, never bigger than on other levels. */
-export function finaleRigW(height: number, normalW: number, aspect: number): number {
-  const perBoxW = figureSpan(1, aspect).height
-  return Math.round(Math.min(normalW, (FINALE_FIGURE * height) / perBoxW))
+/** Rig width on the finale: never bigger than on other levels; smaller on short screens so the climb fits. */
+export function finaleRigW(height: number, normalW: number, aspect: number, plan: RisePlan = RISE_DEFAULT): number {
+  return Math.round(Math.min(normalW, (FINALE_FIGURE * height) / (flyFigure(plan).height * aspect)))
 }
 
 /**
- * Climb steps until art/v1/rive/monkey/rise-heights.json lands: five, evenly spaced, as a share of the
- * climb (0 = feet just above the log, 1 = feet at the branch top). One step per added balloon.
+ * Seat heights for balloons 1..N (box heights above the log), the branch top, and the hover height.
+ * The branch goes as high as the screen allows (bunch at `topClear` while hovering over it), never lower
+ * than the art's height; when it cannot fit, the camera lifts with him (cameraLift).
+ * seat(n) = S1 + (SN - S1)(n - 1)/(N - 1), S1 = hangFeet + firstFeet, SN = branch + hangFeet + hoverGap.
  */
-export const RISE_STEPS_DEFAULT = [0, 0.25, 0.5, 0.75, 1]
-
-/**
- * Reads rise-heights.json: a list of numbers, or { heights | steps: [...] }, one per added balloon, low to
- * high. Shares of the climb (0..1) are used as they are; any other units are scaled so the lowest is 0
- * and the highest is 1. Returns null for anything unreadable.
- */
-export function parseRiseHeights(raw: unknown): number[] | null {
-  const list = Array.isArray(raw)
-    ? raw
-    : raw && typeof raw === 'object'
-      ? ((raw as Record<string, unknown>).heights ?? (raw as Record<string, unknown>).steps)
-      : null
-  if (!Array.isArray(list) || list.length < 1) return null
-  const nums = list.map((value) => (typeof value === 'object' && value ? (value as Record<string, unknown>).y ?? (value as Record<string, unknown>).height : value))
-  if (!nums.every((value): value is number => typeof value === 'number' && Number.isFinite(value))) return null
-  const sorted = [...nums].sort((a, b) => a - b)
-  if (sorted.every((value) => value >= 0 && value <= 1)) return sorted
-  const lo = sorted[0]!
-  const hi = sorted[sorted.length - 1]!
-  if (hi - lo <= 0) return null
-  return sorted.map((value) => (value - lo) / (hi - lo))
+export function climbPlan(opts: { boxH: number; logTop: number; topClear: number; plan: RisePlan }) {
+  const { plan } = opts
+  const fig = flyFigure(plan)
+  const fitHover = (opts.logTop - opts.topClear) / opts.boxH - SEAT_LINE - fig.bunchAbove
+  const branch = Math.max(plan.branch, fitHover - plan.hangFeet - plan.hoverGap)
+  const s1 = plan.hangFeet + plan.firstFeet
+  const hover = branch + plan.hangFeet + plan.hoverGap
+  const seats = Array.from({ length: plan.n }, (_, i) => (plan.n < 2 ? hover : s1 + ((hover - s1) * i) / (plan.n - 1)))
+  return { branch, hover, seats }
 }
 
-/**
- * Finale framing, the same rule in both orientations: he starts on the log, low on screen, and each
- * added balloon lifts him one step toward a branch near the top. The last step puts his bunch at
- * `topClear` and his feet just over the branch.
- * Returns the body box top for each step (one per balloon), where the branch wood is, and the end drift.
- */
-export function finaleFrame(opts: { height: number; boxW: number; boxH: number; topClear: number; logFeet: number; steps: number[] }) {
-  const span = figureSpan(opts.boxW, opts.boxH)
-  const startTop = opts.logFeet - Math.max(6, opts.boxW * 0.08) - span.bottom
-  const endTop = Math.min(startTop, opts.topClear - span.top)
-  const stepTops = opts.steps.map((share) => startTop + (endTop - startTop) * share)
-  const landY = endTop + span.bottom + 8
-  return { stepTops, landY, drift: opts.boxW * 0.6 }
+/** Body box top (screen px, before the camera lift) at a seat height above the log. */
+export function boxTopAt(seat: number, logTop: number, boxH: number): number {
+  return logTop - (seat + SEAT_LINE) * boxH
 }
 
-/** Body box top at rise r (0 = seated at `seatTop`, k = after the k-th balloon). */
-export function riseTop(r: number, seatTop: number, stepTops: number[]): number {
-  if (stepTops.length === 0) return seatTop
-  const clamped = Math.min(Math.max(r, 0), stepTops.length)
-  if (clamped <= 1) return seatTop + (stepTops[0]! - seatTop) * clamped
-  const i = Math.min(stepTops.length - 1, Math.floor(clamped))
-  const a = stepTops[i - 1]!
-  const b = stepTops[i] ?? a
-  return a + (b - a) * (clamped - i)
+/** How far the world must move down so his bunch (or his head when not flying) stays below `topClear`. */
+export function cameraLift(boxTop: number, boxH: number, topClear: number, flying: boolean, plan: RisePlan = RISE_DEFAULT): number {
+  const top = boxTop - (flying ? flyFigure(plan).bunchAbove : 0) * boxH
+  return Math.max(0, topClear - top)
 }

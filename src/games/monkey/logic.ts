@@ -1,4 +1,4 @@
-import { RISE_STEPS } from './rise.ts'
+import { RISE } from './rise.ts'
 
 export const LEVEL_COUNT = 12
 export const MAX_STRIKES = 3
@@ -328,7 +328,7 @@ export function makeTarget(level: number, _rng: () => number): Target {
   if (level === 10) return { ...blank, mode: 'color', color: 'red', pendingColor: 'blue', goal: 10 }
   if (level === 11) return { ...blank, mode: 'shape', shape: 'star', uniform: SHAPE_INK, pendingShape: 'heart', goal: 10 }
   // The finale: one balloon per climb step (art/v1/rive/monkey/rise-heights.json, else five).
-  return { ...blank, mode: 'color', color: 'red', goal: RISE_STEPS.length }
+  return { ...blank, mode: 'color', color: 'red', goal: RISE.n }
 }
 
 export function createRound(level: number, rng: () => number, keep?: Target): RoundState {

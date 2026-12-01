@@ -1,4 +1,3 @@
-import floatArt from '../../assets/proto/proto-float.webp'
 import branchArt from '../../assets/proto/proto-branch.webp'
 import trunkArt from '../../assets/proto/proto-trunk.webp'
 import { createRig, type Rig } from '../../fx/rive.ts'
@@ -32,10 +31,10 @@ import {
   type Target,
 } from './logic.ts'
 import type { MonkeyProgress } from './progress.ts'
-import { bunchAngles, slotLayout } from './slots.ts'
+import { slotLayout } from './slots.ts'
 import { COLOR_HEX, balloonSvg, paintHeld } from './art.ts'
-import { BUNCH, HANG, TRUNK, branchGeometry, figureSpan, finaleFrame, finaleRigW, hangRect, heldReach, logTopArt, riseTop } from './stage.ts'
-import { RISE_STEPS } from './rise.ts'
+import { TRUNK, boxTopAt, branchGeometry, cameraLift, climbPlan, finaleRigW, flyFigure, heldReach, logTopArt } from './stage.ts'
+import { RISE } from './rise.ts'
 
 function buzz(pattern: number | number[]) {
   const vibrate = navigator.vibrate?.bind(navigator)
@@ -53,7 +52,7 @@ const iconLevels = `<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="16" 
 function decodeTree(): Promise<void> {
   if (typeof Image === 'undefined') return Promise.resolve()
   return Promise.all(
-    [trunkArt, branchArt, floatArt].map((src) => {
+    [trunkArt, branchArt].map((src) => {
       const image = new Image()
       image.src = src
       return image.decode().catch(() => undefined)
@@ -96,18 +95,22 @@ export function createMonkeyGame(api: GameApi): RunningGame {
   let lastCorrect = 0
   let lastSpoken = 0
   let shownFilled = 0
-  let rise = 0
-  let riseV = 0
-  let riseTarget = 0
+  /** Finale: his seat height above the log (body-box heights), eased one step per balloon. */
+  let seatNow = 0
+  let easeFrom = 0
+  let easeStep = 0
+  let easeAt = 0
+  let easeDur = 0
+  let camLift = 0
+  let liftTimer = 0
   let dwellTimer = 0
   let climbPhase: 'sit' | 'liftoff' | 'climb' | 'over' | 'settle' | 'landed' = 'sit'
   let phaseAt = 0
   let riderY = 0
   let riderX = 0
-  let settleFrom = 0
   let homeX: number | null = null
   let homeY: number | null = null
-  let bunchCount = 2
+  let bunchCount = 0
   let pendingWin = false
   let slotsReady = false
   let finaleReady = false
@@ -171,49 +174,6 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     }
   }
 
-  /** The bunch he flies with: one node on the hang sprite's fist, rebuilt only when its contents change. */
-  const paintBunch = () => {
-    const hang = badge?.querySelector<HTMLElement>('.hang-rig')
-    if (!hang || !specFor(state.level).climb) return
-    let bunch = hang.querySelector<HTMLElement>('.bunch')
-    if (!bunch) {
-      bunch = document.createElement('div')
-      bunch.className = 'bunch'
-      hang.append(bunch)
-    }
-    const color = state.target.color ?? 'red'
-    const shape = state.target.mode === 'shape' ? state.target.shape ?? 'star' : 'circle'
-    const boxW = badge?.offsetWidth || 110
-    const key = `${bunchCount}:${color}:${shape}:${boxW}`
-    if (bunch.dataset.key === key) return
-    bunch.dataset.key = key
-    bunch.dataset.count = String(bunchCount)
-    const angles = bunchAngles(bunchCount)
-    bunch.replaceChildren()
-    angles.forEach((deg, index) => {
-      const rad = (deg * Math.PI) / 180
-      // Sized from his body, so the bunch scales with him (figureSpan in stage.ts counts on it).
-      const len = BUNCH.len * boxW + (index % 2) * 2
-      const x = Math.sin(rad) * len
-      const y = -Math.cos(rad) * len
-      const string = document.createElement('div')
-      string.className = 'bunch-string'
-      string.dataset.angle = String(deg)
-      string.style.cssText = `position:absolute;left:0;top:0;width:3px;height:${len}px;background:#7a4a28;border-radius:2px;transform-origin:50% 100%;transform:translate(-50%, -100%) rotate(${deg}deg)`
-      const balloon = document.createElement('div')
-      balloon.className = 'bunch-balloon'
-      balloon.dataset.angle = String(deg)
-      balloon.style.left = `${x}px`
-      balloon.style.top = `${y}px`
-      balloon.style.width = `${(BUNCH.w * boxW).toFixed(1)}px`
-      balloon.style.height = `${(BUNCH.h * boxW).toFixed(1)}px`
-      balloon.style.color = COLOR_HEX[color]
-      // Upright: the body does not turn with the string; its knot sits on the string end.
-      balloon.innerHTML = balloonSvg(shape, { clip: `bunch${roundToken}${index}` })
-      bunch?.append(string, balloon)
-    })
-  }
-
   /** What the Rive monkey holds: the target balloon on sitting levels, the bunch on the finale perches. */
   const paintHeldArt = () => {
     if (!rig) return
@@ -233,12 +193,14 @@ export function createMonkeyGame(api: GameApi): RunningGame {
         ? '#ffe14a'
         : COLOR_HEX[target.color ?? (climb ? 'red' : SHAPE_INK)]
     const glow = specFor(state.level).glow ? color : target.goldRule === 'bonus' || target.goldRule === 'required' ? '#ffe14a' : null
-    const count = climb ? bunchCount : 1
-    const key = `${shape}:${color}:${rainbow}:${glow}:${count}`
+    // The finale: one balloon per pop so far (he starts with none).
+    const count = climb ? Math.max(1, bunchCount) : 1
+    const key = `${shape}:${color}:${rainbow}:${glow}:${count}${climb ? ":bunch" : ""}`
     if (key === heldKey) return
     heldKey = key
     const token = roundToken
-    void paintHeld({ shape, color, rainbow, glow, count }).then((art) => {
+    // The finale bunch uses bunch-size balloons from the first one (what the rig's headroom is sized for).
+    void paintHeld({ shape, color, rainbow, glow, count, bunch: climb }).then((art) => {
       if (!rig || token !== roundToken || heldKey !== key) return
       void rig.setHeld(art).then(() => {
         if (badge && heldKey === key) badge.dataset.heldArt = key
@@ -271,7 +233,6 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     paintHold(badge, state.target)
     paintHeldArt()
     layoutMeter()
-    if (finale) paintBunch()
   }
 
   const maybeFinish = () => {
@@ -371,27 +332,11 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     badge.style.top = `${seat.top.toFixed(1)}px`
   }
 
-  /** Sizes the hang sprite and its fist against the rig box. */
-  const fitHang = () => {
-    const hang = badge?.querySelector<HTMLElement>('.hang-rig')
-    if (!hang || !badge) return null
-    const r = hangRect(badge.offsetWidth || 110, badge.offsetHeight || 124)
-    hang.style.left = `${r.left}px`
-    hang.style.top = `${r.top}px`
-    hang.style.width = `${r.w}px`
-    hang.style.height = `${r.h}px`
-    const bunch = hang.querySelector<HTMLElement>('.bunch')
-    if (bunch) {
-      bunch.style.left = `${HANG.fist[0] * 100}%`
-      bunch.style.top = `${HANG.fist[1] * 100}%`
-    }
-    return r
-  }
-
   const setFlying = (flying: boolean) => {
     if (!badge) return
     if (badge.classList.contains('flying') === flying) return
-    // One-frame cut at lift-off and at touchdown: never two monkeys at partial opacity.
+    // The rig has both poses (monkey.riv v3): fly_up / fly_land play inside it.
+    rig?.setFlying(flying)
     badge.classList.toggle('flying', flying)
     badge.classList.toggle('seated', !flying)
   }
@@ -416,12 +361,53 @@ export function createMonkeyGame(api: GameApi): RunningGame {
   const normalRigW = (width: number, height: number) =>
     width > height ? Math.min(220, Math.max(84, height * 0.24)) : Math.min(220, Math.max(96, Math.min(width, height) * 0.28))
 
+  const easeInOut = (u: number) => (u < 0.5 ? 2 * u * u : 1 - (-2 * u + 2) ** 2 / 2)
+
+  /** Ease him to the seat for `n` balloons (the last one also drifts him over the branch). */
+  const easeTo = (n: number) => {
+    easeFrom = seatNow
+    easeStep = n
+    easeAt = performance.now()
+    const last = n >= state.target.goal
+    easeDur = (last ? RISE.lastS : RISE.stepS) * 1000
+    climbPhase = last ? 'over' : 'climb'
+    phaseAt = easeAt
+  }
+
   /**
-   * The finale. One framing rule for both orientations (finaleFrame): the hanging figure is a fixed
-   * share of the screen height, he starts on the log, and each added balloon lifts him one step toward
-   * a branch that waits near the top. The camera does not move while he climbs. After the last step he
-   * drifts over the branch (a short, size-relative distance; the tree pans the rest of the way), the pose
-   * cuts to sitting, and he settles onto the bark.
+   * A balloon added on the finale (art/v1/rive/monkey/README.md, "Game sequence per balloon"): the first
+   * one puts a balloon in his hand and, 0.6 s later, he lifts off to seat(1); each further one fires `rise`
+   * and eases him up one step. No threshold: every balloon moves him.
+   */
+  const climbStep = (n: number) => {
+    if (!rig) return
+    const token = roundToken
+    if (climbPhase === 'sit') {
+      climbPhase = 'liftoff'
+      phaseAt = performance.now()
+      rig.setHold(true)
+      window.clearTimeout(liftTimer)
+      liftTimer = window.setTimeout(() => {
+        if (dead || token !== roundToken || climbPhase !== 'liftoff') return
+        setFlying(true)
+        easeTo(Math.max(1, bunchCount))
+      }, 600)
+      return
+    }
+    // During the 0.6 s hold-in the lift-off eases to the latest count.
+    if (climbPhase === 'liftoff') return
+    if (climbPhase === 'climb' || climbPhase === 'over') {
+      rig.fire('rise')
+      if (n > easeStep) easeTo(n)
+    }
+  }
+
+  /**
+   * The finale, one framing rule for both orientations (climbPlan). He starts on the log, low on screen.
+   * Each balloon lifts him one step toward a branch that comes in from the side; the branch is as high as
+   * the screen allows (his bunch reaches the top margin on the last step), never lower than the art's
+   * height, and when it cannot fit the camera lifts with him. On the last step he drifts over the branch
+   * (a short, size-relative distance; the tree pans the rest), `flying` goes false and he drops onto it.
    */
   const placeClimb = () => {
     if (!badge || !tree || !root || !scene) return
@@ -429,33 +415,33 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     const geo = scene.geometry()
     const W = geo.width
     const H = geo.height
-    const goal = Math.max(1, state.target.goal)
     const normal = normalRigW(W, H)
-    const rigW = finaleRigW(H, normal, (badge.offsetHeight || 124) / (badge.offsetWidth || 110))
+    const rigW = finaleRigW(H, normal, (badge.offsetHeight || 124) / (badge.offsetWidth || 110), RISE)
     if (root.dataset.rigW !== String(rigW)) {
       root.dataset.rigW = String(rigW)
       root.style.setProperty('--rig-w', `${rigW}px`)
     }
     const boxW = badge.offsetWidth || rigW
-    const boxH = badge.offsetHeight || rigW * 1.13
-    const hang = fitHang() ?? hangRect(boxW, boxH)
-    const span = figureSpan(boxW, boxH)
+    const boxH = badge.offsetHeight || rigW * 1.124
+    const fig = flyFigure(RISE)
     if (homeX == null || homeY == null || climbPhase === 'sit') {
       // Far enough right that his bunch never rises under the back button.
       const host = root.getBoundingClientRect()
       const back = document.querySelector('.home-back')?.getBoundingClientRect()
-      const clearBack = back && back.width > 4 ? back.right - host.left + 8 - span.left : 0
+      const clearBack = back && back.width > 4 ? back.right - host.left + 8 - fig.bunchLeft * boxW : 0
       const seat = logSeat(clearBack)
       homeX = seat.left
       homeY = seat.top
     }
+    const logTop = homeY + boxH * 0.93
     const safeT = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--safe-t')) || 0
-    const topClear = Math.max(H * 0.03, safeT + 6, hudOver(homeX + span.left, homeX + span.right))
-    const frame = finaleFrame({ height: H, boxW, boxH, topClear, logFeet: homeY + boxH * 0.93, steps: RISE_STEPS.slice(0, goal) })
-    const hangRight = homeX + hang.left + hang.w
-    const g = branchGeometry({ width: W, height: H, boxW, hangRight, landY: frame.landY })
+    const topClear = Math.max(H * 0.03, safeT + 6, hudOver(homeX + fig.bunchLeft * boxW, homeX + fig.bunchRight * boxW))
+    const plan = climbPlan({ boxH, logTop, topClear, plan: RISE })
+    const landY = logTop - plan.branch * boxH
+    const hangRight = homeX + fig.right * boxW
+    const g = branchGeometry({ width: W, height: H, boxW, hangRight, landY })
     // Lay out the tree once per size: trunk and branch are one rigid group.
-    const sizeKey = `${W}x${H}:${boxW}:${Math.round(frame.landY)}:${Math.round(hangRight)}`
+    const sizeKey = `${W}x${H}:${boxW}:${Math.round(landY)}:${Math.round(hangRight)}`
     if (tree.dataset.size !== sizeKey) {
       const trunk = tree.querySelector<HTMLElement>('.climb-trunk')
       const branch = tree.querySelector<HTMLElement>('.climb-branch')
@@ -487,68 +473,55 @@ export function createMonkeyGame(api: GameApi): RunningGame {
       }
       tree.dataset.size = sizeKey
     }
-    if (climbPhase === 'sit' && riseTarget > 0) {
-      climbPhase = 'liftoff'
-      phaseAt = now
-    }
-    if (climbPhase === 'liftoff' && rise > 0.97) {
-      climbPhase = 'climb'
-      phaseAt = now
-    }
-    if ((climbPhase === 'climb' || climbPhase === 'liftoff') && pendingWin && rise > goal - 0.03) {
-      climbPhase = 'over'
-      phaseAt = now
-    }
-    if (climbPhase === 'sit') {
-      riderY = homeY
-      setFlying(false)
-    } else if (climbPhase === 'liftoff' || climbPhase === 'climb') {
-      // One step per balloon; the spring on `rise` eases each step.
-      riderY = riseTop(rise, homeY, frame.stepTops)
-      setFlying(true)
-    }
-    const woodTop = g.seatTop
-    let driftX = 0
-    if (climbPhase === 'over' || climbPhase === 'settle' || climbPhase === 'landed') {
-      // Drift over the branch: the same short, size-relative distance in both orientations; the tree
-      // pans (and only the tree: the sky is far away) the rest of the way under him.
-      const home = homeX + boxW / 2
-      const u = climbPhase === 'over' ? Math.min(1, (now - phaseAt) / 1000) : 1
-      const drift = Math.min(frame.drift, Math.max(0, g.seatX - home))
-      driftX = drift * smooth(u)
-      panX = (g.seatX - home - drift) * smooth(u)
-      if (climbPhase === 'over') {
-        // Feet just clear of the bark while he drifts over it.
-        const hover = woodTop - (hang.top + hang.h) - 6
-        riderY += (hover - riderY) * 0.2
-        if (u >= 1) {
-          climbPhase = 'settle'
-          phaseAt = now
-          settleFrom = riderY
-          // Cut to the sitting pose before he touches down (the hang legs would go through the wood).
-          setFlying(false)
-        }
+    const u = easeDur > 0 ? Math.min(1, (now - easeAt) / easeDur) : 1
+    let driftU = 0
+    if (climbPhase === 'sit' || climbPhase === 'liftoff') {
+      seatNow = 0
+      if (climbPhase === 'sit') setFlying(false)
+    } else if (climbPhase === 'climb') {
+      const target = plan.seats[Math.min(easeStep, plan.seats.length) - 1] ?? 0
+      seatNow = easeFrom + (target - easeFrom) * easeInOut(u)
+    } else if (climbPhase === 'over') {
+      // Up to the hover first (feet just clear of the bark), then over the branch.
+      seatNow = easeFrom + (plan.hover - easeFrom) * easeInOut(Math.min(1, u / 0.6))
+      driftU = smooth(Math.max(0, (u - 0.6) / 0.4))
+      if (u >= 1) {
+        climbPhase = 'settle'
+        phaseAt = now
+        setFlying(false)
       }
     }
     if (climbPhase === 'settle') {
-      const u = Math.min(1, (now - phaseAt) / 300)
-      const seatTop = woodTop - boxH * 0.93
-      riderY = settleFrom + (seatTop - settleFrom) * (u * u)
-      if (u >= 1) {
+      driftU = 1
+      const k = Math.min(1, (now - phaseAt) / 300)
+      seatNow = plan.hover + (plan.branch - plan.hover) * k * k
+      if (k >= 1) {
         climbPhase = 'landed'
         phaseAt = now
-        riderY = seatTop
         onLanded()
       }
     }
-    if (climbPhase === 'landed') riderY = woodTop - boxH * 0.93
+    if (climbPhase === 'landed') {
+      driftU = 1
+      seatNow = plan.branch
+    }
+    const home = homeX + boxW / 2
+    const drift = Math.min(boxW * 0.6, Math.max(0, g.seatX - home))
+    const driftX = drift * driftU
+    panX = (g.seatX - home - drift) * driftU
+    const worldTop = boxTopAt(seatNow, logTop, boxH)
+    const flying = climbPhase === 'climb' || climbPhase === 'over'
+    // The camera only ever lifts (no bounce back while he drops onto the branch).
+    camLift = Math.max(camLift, cameraLift(worldTop, boxH, topClear, flying, RISE))
+    scene.scroll(camLift)
+    // The tree sits in the scene's front layer, which scroll() already lifts with the camera: pan only.
     tree.style.transform = panX ? `translate3d(${(-panX).toFixed(1)}px, 0, 0)` : ''
     badge.dataset.phase = climbPhase
-    badge.dataset.step = String(Math.round(rise))
+    badge.dataset.step = String(easeStep)
+    riderY = worldTop + camLift
     riderX = homeX + driftX
     badge.style.top = `${riderY.toFixed(1)}px`
     badge.style.left = `${riderX.toFixed(1)}px`
-    paintBunch()
   }
 
   /** Touchdown on the high branch: he still holds the bunch, then lets it go and cheers. */
@@ -586,9 +559,8 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     let left = 96
     if (hold && host && hold.width > 4) {
       if (climb) {
-        // Right of the hanging monkey (the branch only arrives after the last pop).
-        const r = hangRect(hold.width, hold.height)
-        left = Math.max(120, (homeX ?? hold.left - host.left) + r.left + r.w + 10)
+        // Right of the hanging monkey and his bunch.
+        left = Math.max(120, (homeX ?? hold.left - host.left) + flyFigure(RISE).right * hold.width + 10)
       } else {
         // Right of the balloon in his hand.
         left = Math.max(96, hold.left - host.left + hold.width * heldReach().right + 8)
@@ -781,10 +753,8 @@ export function createMonkeyGame(api: GameApi): RunningGame {
       api.play('boop')
       buzz(12)
       pose('oops')
-      // Emotion comes from the rig, never a scale effect. The sad/oops trigger is coming from Grok Bot
-      // (docs/art-requests.md); until the file has it, the monkey stays still.
-      if (rig?.has('oops')) rig.fire('oops')
-      else if (rig?.has('sad')) rig.fire('sad')
+      // Emotion comes from the rig, never a scale effect: a gentle "oops" (hold_sad keeps the balloon).
+      rig?.fire('sad')
       button.classList.remove('wobble')
       void button.offsetWidth
       button.classList.add('wobble')
@@ -817,6 +787,8 @@ export function createMonkeyGame(api: GameApi): RunningGame {
       lastCorrect = performance.now()
       pose(cheers[cheerStep % cheers.length] ?? 'happy')
       cheerStep += 1
+      // hold_happy while he holds the balloon; on the finale the climb (rise) is the reaction.
+      if (!specFor(state.level).climb) rig?.fire('happy')
       if (field) {
         const ghost = button.cloneNode(true) as HTMLElement
         ghost.classList.add('squashing')
@@ -836,9 +808,8 @@ export function createMonkeyGame(api: GameApi): RunningGame {
       pendingWin = result.done
       if (!specFor(state.level).climb) finaleReady = true
       else {
-        bunchCount = 2 + state.popped
-        riseTarget = Math.min(state.popped, state.target.goal)
-        paintBunch()
+        bunchCount = state.popped
+        climbStep(state.popped)
         if (meter) meter.dataset.filled = String(state.popped)
         if (result.done) {
           slotsReady = true
@@ -963,20 +934,12 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     pose.className = 'mascot-pose'
     if (!rig) rig = createRig('monkey', { className: 'sit' })
     pose.append(rig.el)
-    if (climbing) {
-      const hang = document.createElement('span')
-      hang.className = 'hang-rig'
-      hang.innerHTML = `<img class="buddy hang" alt="" src="${floatArt}" />`
-      pose.append(hang)
-    }
     badge.append(pose)
     badge.addEventListener('click', () => {
       api.play('ui')
       api.say(promptLine(state.target))
-      // While he holds the balloon the rig's tap would drop it (see docs/art-requests.md), so wiggle instead.
-      if (rig && rig.el.dataset.hold !== 'yes' && !badge?.classList.contains('flying')) rig.fire('tap')
-      badge?.classList.add('remind')
-      window.setTimeout(() => badge?.classList.remove('remind'), 600)
+      // hold_tap keeps the balloon in his fist (monkey.riv v3); the rig ignores it while he flies.
+      rig?.fire('tap')
     })
     meter = document.createElement('div')
     meter.className = 'slot-meter meter'
@@ -1056,7 +1019,8 @@ export function createMonkeyGame(api: GameApi): RunningGame {
         window.clearTimeout(holdTimer)
         holdTimer = window.setTimeout(() => {
           if (dead || token !== roundToken) return
-          rig?.setHold(true)
+          // The finale starts empty-handed: the first balloon goes into his hand.
+          if (!specFor(state.level).climb) rig?.setHold(true)
           window.setTimeout(() => {
             if (!dead && token === roundToken && mode === 'play') beginPlay()
           }, 650)
@@ -1064,7 +1028,10 @@ export function createMonkeyGame(api: GameApi): RunningGame {
       })
       return
     }
-    rig?.setHold(true)
+    if (specFor(state.level).climb) {
+      rig?.setFlying(false)
+      rig?.setHold(false)
+    } else rig?.setHold(true)
     state = fitLanes(state, lanesThatFit())
     ready = true
     root.dataset.ready = 'yes'
@@ -1090,9 +1057,12 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     advancing = false
     ready = false
     shownFilled = 0
-    rise = 0
-    riseV = 0
-    riseTarget = 0
+    seatNow = 0
+    easeFrom = 0
+    easeStep = 0
+    easeDur = 0
+    camLift = 0
+    window.clearTimeout(liftTimer)
     climbPhase = 'sit'
     riderY = 0
     riderX = 0
@@ -1100,7 +1070,7 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     homeY = null
     panX = 0
     window.clearTimeout(holdTimer)
-    bunchCount = 2
+    bunchCount = 0
     pendingWin = false
     window.clearTimeout(dwellTimer)
     slotsReady = false
@@ -1143,10 +1113,6 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     }
     if (state.boss && !beforeBoss) paintChrome()
     if (specFor(state.level).climb) {
-      const err = riseTarget - rise
-      const omega = 5.2
-      riseV += (omega * omega * err - 2 * omega * riseV) * dt
-      rise += riseV * dt
       placeClimb()
     }
     sweepFx()

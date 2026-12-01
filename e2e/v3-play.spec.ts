@@ -122,16 +122,16 @@ test('the held balloon stays in his fist through pops and misses', async ({ page
   const rig = page.locator('.hold .rig')
   await expect(rig).toHaveAttribute('data-hold', 'yes')
   await expect(page.locator('.hold')).toHaveAttribute('data-held-art', /^circle:#ff4b5c:/)
-  // monkey.riv drops the balloon on tap/happy while holding (docs/art-requests.md), so the game must not fire them.
+  // monkey.riv v3 plays hold_happy / hold_sad / hold_tap and keeps the balloon in his fist.
   expect(await tapKind(page, 'yes')).toBe(true)
+  await expect(rig).toHaveAttribute('data-last', 'happy')
   await page.waitForTimeout(300)
   expect(await tapKind(page, 'no')).toBe(true)
+  await expect(rig).toHaveAttribute('data-last', 'sad')
   await page.waitForTimeout(300)
   await page.locator('.hold').click({ force: true })
-  await page.waitForTimeout(300)
+  await expect(rig).toHaveAttribute('data-last', 'tap')
   await expect(rig).toHaveAttribute('data-hold', 'yes')
-  const last = await rig.getAttribute('data-last')
-  expect(['tap', 'happy']).not.toContain(last)
   await expect(page.locator('.hold .rig')).toHaveCount(1)
   await page.screenshot({ path: `${ARTIFACTS}/still-v3-hold.png` })
 })
@@ -157,8 +157,8 @@ test(`finale climbs step by step to a branch near the top at ${W}x${H}`, async (
         rider: { left: rider.left, right: rider.right, top: rider.top, bottom: rider.bottom },
         branch: { left: branch.left, right: branch.right, top: branch.top, bottom: branch.bottom },
         phase: (document.querySelector('.hold') as HTMLElement).dataset.phase ?? '',
-        bunch: document.querySelector('.bunch')?.getAttribute('data-count'),
-        angles: [...document.querySelectorAll('.bunch-string')].map((node) => Number(node.getAttribute('data-angle'))),
+        held: (document.querySelector('.hold') as HTMLElement).dataset.heldArt ?? '',
+        rig: { ...(document.querySelector('.hold .rig') as HTMLElement).dataset },
         target: document.querySelector('.finale-target')?.getBoundingClientRect().width ?? 0,
       }
     })
@@ -168,33 +168,33 @@ test(`finale climbs step by step to a branch near the top at ${W}x${H}`, async (
   expect(start!.rider.bottom / H).toBeGreaterThan(0.7)
   // The branch waits in the upper half from the start, and does not move while he climbs.
   expect(start!.branch.top / H).toBeLessThan(0.5)
-  expect(Number(start?.bunch)).toBeGreaterThanOrEqual(2)
-  expect(start?.angles.every((angle) => Math.abs(angle) <= 25)).toBe(true)
+  // He starts empty-handed: the first balloon goes into his hand.
+  expect(start?.rig.hold).not.toBe('yes')
   expect(start?.target).toBeGreaterThanOrEqual(88)
   if (W > H) await page.screenshot({ path: `${ARTIFACTS}/still-v3-finale-start-land.png` })
   await page.screenshot({ path: `${ARTIFACTS}/still-v3-finale-start.png` })
 
-  // Each balloon lifts him one step: always up, the same step each time.
-  const tops: number[] = []
+  // Each balloon lifts him one step (no threshold: the first one already lifts him), the same step each
+  // time after the first. Heights are measured against the branch, so a camera lift does not count.
+  const heights: number[] = []
   for (let i = 0; i < 3; i++) {
     expect(await tapKind(page, 'yes')).toBe(true)
-    await page.waitForTimeout(1300)
-    tops.push((await tree())!.rider.top)
+    await page.waitForTimeout(1900)
+    const now = (await tree())!
+    heights.push(now.branch.top - now.rider.top)
+    expect(now.held).toMatch(new RegExp(`:${i + 1}:bunch$`))
   }
-  expect(tops[1]!).toBeLessThan(tops[0]! - H * 0.04)
-  expect(tops[2]!).toBeLessThan(tops[1]! - H * 0.04)
-  expect(Math.abs(tops[0]! - tops[1]! - (tops[1]! - tops[2]!))).toBeLessThan(H * 0.02)
-  const still = await tree()
-  expect(Math.abs(still!.branch.top - start!.branch.top)).toBeLessThan(1)
+  const seated = start!.branch.top - start!.rider.top
+  expect(heights[0]!).toBeGreaterThan(seated + H * 0.02)
+  expect(heights[1]!).toBeGreaterThan(heights[0]! + H * 0.04)
+  expect(heights[2]!).toBeGreaterThan(heights[1]! + H * 0.04)
+  expect(Math.abs(heights[1]! - heights[0]! - (heights[2]! - heights[1]!))).toBeLessThan(H * 0.02)
   await page.screenshot({ path: `${ARTIFACTS}/still-v3-finale-rise-${W}x${H}.png` })
-  const rising = await page.evaluate(() => ({
-    flying: document.querySelector('.hold')?.classList.contains('flying'),
-    bunch: Number(document.querySelector('.bunch')?.getAttribute('data-count') ?? 0),
-    angles: [...document.querySelectorAll('.bunch-string')].map((node) => Number(node.getAttribute('data-angle'))),
-  }))
-  expect(rising.flying).toBe(true)
-  expect(rising.bunch).toBeGreaterThanOrEqual(5)
-  expect(rising.angles.every((angle) => Math.abs(angle) <= 25)).toBe(true)
+  // The rig's own hang pose (monkey.riv v3): holding, flying, and the step reaction fired.
+  const rising = (await tree())!
+  expect(rising.rig.hold).toBe('yes')
+  expect(rising.rig.flying).toBe('yes')
+  expect(rising.rig.last).toBe('rise')
   const during = await tree()
   expect(during?.attached).toBe(true)
 
@@ -202,6 +202,7 @@ test(`finale climbs step by step to a branch near the top at ${W}x${H}`, async (
   await expect(page.locator('.celebrate')).toBeVisible()
   const end = await tree()
   expect(end?.phase).toBe('landed')
+  expect(end?.rig.flying).toBe('no')
   expect(end?.attached).toBe(true)
   // Seated on the branch: over it, and his bottom at the wood.
   expect(end!.rider.right).toBeGreaterThan(end!.branch.left + 10)

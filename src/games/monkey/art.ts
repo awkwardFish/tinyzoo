@@ -89,17 +89,18 @@ export interface HeldArt {
   glow?: string | null
   /** More than one fans out as a bunch (finale). */
   count?: number
+  /** Draw even a single balloon at bunch size (the finale's flying bunch). */
+  bunch?: boolean
 }
 
 /** Size of the held balloon in Rive artboard px (the rig's head is ~830 px wide with ears). */
-export const HELD_SIZE = { body: 500, reach: 640, tilt: 40 }
+export const HELD_SIZE = { body: 500, reach: 640 }
 
 /**
  * Draw the balloon (or bunch) the monkey holds, as the replacement for `balloon_img` in monkey.riv.
- * Coordinates are artboard px. The fist sits at a fixed point relative to the canvas centre (HELD),
- * and the rig turns this image by about HELD.heldTilt degrees while he holds it, so everything here is
- * drawn turned back by that angle: on screen the balloon body is upright and its string runs straight
- * down from the knot into the fist, out to the side of his head like the approved sample.
+ * Coordinates are artboard px. The fist sits at a fixed point relative to the canvas centre (HELD).
+ * Since monkey.riv v3 the rig keeps this image upright (HELD.heldTilt is 0), so the string goes
+ * straight up from the fist to the knot and the balloon floats above it.
  */
 export async function paintHeld(art: HeldArt): Promise<HTMLCanvasElement> {
   const canvas = document.createElement('canvas')
@@ -118,15 +119,15 @@ export async function paintHeld(art: HeldArt): Promise<HTMLCanvasElement> {
   const shape = art.shape
   const image = await svgImage(balloonSvg(shape, { rainbow: art.rainbow, clip: 'held' }), art.color)
   const knot = knotIn(shape)
-  const body = count > 1 ? HELD_SIZE.body * 0.5 : HELD_SIZE.body
+  const body = count > 1 || art.bunch ? HELD_SIZE.body * 0.5 : HELD_SIZE.body
   const scale = body / (knot.w * 0.88)
-  // A bunch is a tight upright cluster leaning away from his head, like the one he flies with.
+  // A bunch is a tight upright cluster fanned evenly about the string line (no lean since v3).
   const spread = count > 1 ? Math.min(20, 6 + count * 1.6) : 0
-  const lean = count > 1 ? 30 : HELD_SIZE.tilt
+  const lean = 0
   for (let i = 0; i < count; i++) {
     const f = count === 1 ? 0 : i / (count - 1) - 0.5
     const angle = ((lean + f * spread * 2) * Math.PI) / 180
-    const reach = HELD_SIZE.reach * (count > 1 ? 0.86 + (i % 3) * 0.07 : 1)
+    const reach = HELD_SIZE.reach * (count > 1 ? 0.86 + (i % 3) * 0.07 : art.bunch ? 0.93 : 1)
     const kx = Math.sin(angle) * reach
     const ky = -Math.cos(angle) * reach
     g.save()

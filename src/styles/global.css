@@ -2253,3 +2253,95 @@ input[type="range"]::-webkit-slider-thumb {
     mask-image: linear-gradient(to top, transparent var(--log-band), #000 calc(var(--log-band) + 28px));
   }
 }
+
+/* Hippo Toy Slide (src/games/hippo, games/hippo-blockout/DESIGN.md) ------------------------------ */
+.hippo-game { position: absolute; inset: 0; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+.hippo-game .hp-layer, .hippo-game .hp-hippo { position: absolute; inset: 0; pointer-events: none; }
+.hippo-game .hp-rig { position: absolute; pointer-events: auto; }
+/* She sits in the water: below the waterline (artboard y 880 of 1320) the body shows faintly. */
+.hippo-game .hp-rig .rig-canvas {
+  -webkit-mask-image: linear-gradient(to bottom, #000 66.67%, rgba(0, 0, 0, 0.24) 66.67%);
+  mask-image: linear-gradient(to bottom, #000 66.67%, rgba(0, 0, 0, 0.24) 66.67%);
+}
+.hp-ripples { position: absolute; height: 0; transform: translateX(-50%); }
+.hp-ripples span, .hp-ripples i {
+  position: absolute; left: 0; right: 0; top: -7px; height: 14px; border-radius: 50%;
+  border: 2.5px solid rgba(255, 255, 255, 0.55); animation: hp-ripple 1.67s linear infinite;
+}
+.hp-ripples span:nth-child(2) { animation-delay: -0.56s; }
+.hp-ripples span:nth-child(3) { animation-delay: -1.11s; }
+.hp-ripples i { border: 0; top: -4px; height: 9px; left: 3%; right: 3%; background: rgba(255, 255, 255, 0.33); animation: none; }
+@keyframes hp-ripple {
+  from { transform: scale(1, 1); opacity: 1; }
+  to { transform: scale(1.35, 1.9); opacity: 0; }
+}
+.hp-tray { position: absolute; will-change: transform; }
+.hp-tray-img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; filter: drop-shadow(0 10px 9px rgba(40, 60, 20, 0.3)); }
+.hp-floor { position: absolute; }
+.hp-rock { position: absolute; display: block; }
+.hp-door { position: absolute; display: block; z-index: 1; }
+.hp-door.wobble { animation: hp-wobble 0.52s ease-out; }
+.hp-door.glow { animation: hp-glow 0.5s ease-in-out 3; }
+@keyframes hp-wobble {
+  0%, 100% { translate: 0 0; }
+  20% { translate: 4px 0; }
+  40% { translate: -3px 0; }
+  60% { translate: 2px 0; }
+  80% { translate: -1px 0; }
+}
+@keyframes hp-glow {
+  0%, 100% { filter: drop-shadow(0 0 0 rgba(255, 250, 200, 0)); scale: 1; }
+  50% { filter: drop-shadow(0 0 7px #fffbd0) drop-shadow(0 0 14px #fff6a8) brightness(1.15); scale: 1.12; }
+}
+.hp-toy { position: absolute; padding: 0; margin: 0; border: 0; background: none; display: block; touch-action: none; transform-origin: 50% 50%; }
+.hp-toy img { display: block; width: 100%; height: 100%; pointer-events: none; }
+.hp-toy.lift { z-index: 3; }
+.hp-toy.lift img { filter: drop-shadow(0 7px 6px rgba(70, 45, 20, 0.32)); }
+.hp-toy.settle { transition: transform 0.16s ease-out; }
+.hp-toy.leaving { z-index: 4; }
+.hp-toy img.squash { animation: hp-squash 0.3s ease-out; }
+@keyframes hp-squash {
+  0%, 100% { scale: 1 1; }
+  40% { scale: 0.9 1.08; }
+}
+.hp-toy.hint::after {
+  content: ''; position: absolute; inset: -6px; border-radius: 26%;
+  border: 5px solid rgba(255, 255, 255, 0.9); animation: hp-ring 1.2s ease-out infinite; pointer-events: none;
+}
+@keyframes hp-ring {
+  from { transform: scale(1); opacity: 0.95; }
+  to { transform: scale(1.22); opacity: 0; }
+}
+.hp-flyer { position: absolute; left: 0; top: 0; display: block; will-change: transform; }
+.hp-floater { position: absolute; overflow: hidden; transform: translate(-50%, -100%); }
+.hp-floater img { display: block; animation: hp-bob 2.4s ease-in-out infinite; }
+.hp-floater::after { content: none; }
+@keyframes hp-bob {
+  0%, 100% { transform: translateY(1px); }
+  50% { transform: translateY(-3px); }
+}
+.hp-splash { position: absolute; width: var(--hp-splash); height: var(--hp-splash); pointer-events: none; animation: hp-splash 0.8s ease-out forwards; }
+@keyframes hp-splash {
+  from { transform: translate(-50%, -62%) scale(0.3); opacity: 0.95; }
+  to { transform: translate(-50%, -62%) scale(1); opacity: 0; }
+}
+.hp-splash-ring { position: absolute; width: 20px; height: 8px; margin: -4px 0 0 -10px; border-radius: 50%; border: 3px solid rgba(255, 255, 255, 0.8); animation: hp-sring 0.8s ease-out forwards; }
+@keyframes hp-sring {
+  to { transform: scale(4.4, 3.2); opacity: 0; }
+}
+.hp-bubble {
+  position: absolute; margin: -6px 0 0 -6px; border-radius: 50%; opacity: 0;
+  border: 2px solid rgba(255, 255, 255, 0.85); background: radial-gradient(circle at 32% 30%, #fff 0 14%, rgba(200, 240, 255, 0.25) 18%);
+  animation-name: hp-bubble; animation-timing-function: ease-out; animation-fill-mode: forwards;
+}
+@keyframes hp-bubble {
+  0% { transform: translate(0, 0); opacity: 0.95; }
+  35% { transform: translate(5px, calc(var(--rise) * 0.35)); }
+  70% { transform: translate(-5px, calc(var(--rise) * 0.7)); opacity: 0.7; }
+  100% { transform: translate(3px, var(--rise)); opacity: 0; }
+}
+.hp-ghost { position: absolute; pointer-events: none; opacity: 0; }
+.hp-ghost-toy { display: block; opacity: 0.55; }
+.hp-ghost-hand { position: absolute; left: 40%; top: 35%; width: 66px; height: 76px; filter: drop-shadow(0 5px 0 rgba(80, 50, 20, 0.18)); }
+.hp-ghost-hand svg { width: 100%; height: 100%; }
+.reduce-motion .hp-ripples span, .reduce-motion .hp-floater img { animation: none; }

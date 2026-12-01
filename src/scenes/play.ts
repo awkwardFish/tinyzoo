@@ -48,6 +48,8 @@ export function mountPlay(screen: HTMLElement, ctx: AppContext, animal: AnimalId
     awardSticker: () => ctx.save.award(animal),
     loadMonkey: () => ctx.save.monkeyProgress(),
     saveMonkeyWin: (level, stars) => ctx.save.completeMonkey(level, stars),
+    hippoTray: () => ctx.save.data.hippo,
+    saveHippoTray: (tray) => ctx.save.setHippoTray(tray),
   }
 
   const start = () => {
@@ -146,7 +148,7 @@ export function mountPlay(screen: HTMLElement, ctx: AppContext, animal: AnimalId
   })
 
   const stopIdle =
-    animal === 'monkey'
+    animal === 'monkey' || animal === 'hippo'
       ? () => {}
       : idleWatch(
           ctx.hand,

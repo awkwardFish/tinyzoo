@@ -16,10 +16,12 @@ export interface SaveData {
   music: number
   voice: boolean
   monkey: MonkeyProgress
+  /** Hippo Toy Slide: the tray to play next (1–12). */
+  hippo: number
 }
 
 export function defaultSave(): SaveData {
-  return { v: 2, stickers: {}, sfx: 0.85, music: 0.32, voice: true, monkey: freshMonkey() }
+  return { v: 2, stickers: {}, sfx: 0.85, music: 0.32, voice: true, monkey: freshMonkey(), hippo: 1 }
 }
 
 function clamp01(value: number, fallback: number): number {
@@ -38,6 +40,12 @@ function readStickers(value: unknown): SaveData['stickers'] {
   return stickers
 }
 
+/** Hippo trays run 1–12; anything else starts at the first tray. */
+export function readTray(value: unknown): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return 1
+  return Math.min(12, Math.max(1, Math.floor(value)))
+}
+
 export function parseSave(raw: string | null): SaveData {
   if (!raw) return defaultSave()
   try {
@@ -48,6 +56,7 @@ export function parseSave(raw: string | null): SaveData {
       music?: unknown
       voice?: unknown
       monkey?: unknown
+      hippo?: unknown
     } | null
     if (!data || (data.v !== 1 && data.v !== 2)) return defaultSave()
     const base = defaultSave()
@@ -58,6 +67,7 @@ export function parseSave(raw: string | null): SaveData {
       music: clamp01(typeof data.music === 'number' ? data.music : base.music, base.music),
       voice: typeof data.voice === 'boolean' ? data.voice : true,
       monkey: data.v === 2 ? normalizeMonkey(data.monkey) : freshMonkey(),
+      hippo: readTray(data.hippo),
     }
   } catch {
     return defaultSave()
@@ -121,6 +131,13 @@ export class SaveStore {
   resetProgress() {
     this.data.stickers = {}
     this.data.monkey = freshMonkey()
+    this.data.hippo = 1
+    this.persist()
+  }
+
+  /** Remember which hippo tray comes next. */
+  setHippoTray(tray: number) {
+    this.data.hippo = readTray(tray)
     this.persist()
   }
 

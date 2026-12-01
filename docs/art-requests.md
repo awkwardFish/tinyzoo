@@ -96,3 +96,19 @@ These were in progress with Grok Bot from the same playtest; Erez approved the s
 
 - Netlify's plan adds a "Powered by Netlify" badge (bottom-right, about 200x64 px) that cannot be turned off. Accepted for test builds; hosting without a badge is to be picked before launch.
 - Meanwhile, in portrait nothing that can be tapped sits under it: balloons rise into view above a 72 px strip over the log (plus the home-indicator inset), the hub's sign is bottom-left, and the level map has room underneath its last row.
+
+## Hippo Toy Slide (`hippo-toyslide`)
+
+The game uses `art/v1/games/hippo/` exactly as delivered: bank tray `tray/bank/assembled_{3x3,3x4,4x4}.png`, toys, relit doors, rock and splash. The raft tray (`tray/raft/`) and `alternates/` are not used. These are the open asks from DESIGN.md §11, plus what wiring showed:
+
+### 9. Hippo "in water" overlay (DESIGN A4) — open
+- The game fakes the waterline with a CSS mask on the rig canvas: opaque above artboard y 880 (parts-canvas y 720), 24% below, plus three CSS ripple rings. A real waterline mask and ripple sprite sheet would look better where her chest meets the water.
+
+### 10. Rubber-duck sticker (DESIGN A6) — open
+- The end-of-game sticker still uses the hippo's normal sticker. A duck (or Hippo with all her toys) is the planned reward after tray 12.
+
+### 11. Lighter copies of the tray and toy PNGs — open (pipeline, not drawing)
+- The production PNGs are large: about 4.5 MB for toys, 4 MB for doors, and 2–2.5 MB for each assembled tray. A phone downloads them as each tray appears. WebP copies at about 2x the largest on-screen size (a cell is at most 84 pt, so about 512 px per cell is plenty, and smaller is fine) would cut this a lot. The build will switch as soon as they land; nothing in the code depends on the file format.
+
+### 12. Assembled trays: thin seam on the right rim — open
+- `assembled_3x3.png`, `3x4` and `4x4` show a faint vertical line near the inside of the right (east) rim at phone size, plus a small nick at the top-right corner. It is in the PNGs (the crop from the 4x4 photograph), not drawn by the game.

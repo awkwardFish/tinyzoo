@@ -601,7 +601,9 @@ Colours: red, blue, yellow, green, orange, purple, pink. Shapes: heart, star, mo
 
 ### 7.7 Hippo — Toy Slide (easy Block Out / Colour Out)
 
-#### Status: **IN PROGRESS** (2026-12-01). Erez asked for an easy kids' Block Out / Colour Out game and picked the hippo to host it (t103u/t104u). Design sheet, generator/solver, 12 verified levels and moving mockup are in `games/hippo-blockout/` (`DESIGN.md`, `design-overview.png`, `levels.json`, `mockup/*.mp4`). Clay production art is in `art/v1/games/hippo/`. The earlier "bath bubbles" idea is in the backlog (§10.5).
+#### Status: **BUILT, in preview** on branch `hippo-toyslide` (2026-12-01; not on `main` until Erez OKs it). Code: `src/games/hippo/` (rules + live BFS in `logic.ts`, layout in `layout.ts`, game in `view.ts`). Not built yet, still open: tap-to-move fallback and bonus trays (see OPEN QUESTIONS).
+
+Earlier status: **IN PROGRESS** (2026-12-01). Erez asked for an easy kids' Block Out / Colour Out game and picked the hippo to host it (t103u/t104u). Design sheet, generator/solver, 12 verified levels and moving mockup are in `games/hippo-blockout/` (`DESIGN.md`, `design-overview.png`, `levels.json`, `mockup/*.mp4`). Clay production art is in `art/v1/games/hippo/`. The earlier "bath bubbles" idea is in the backlog (§10.5).
 
 **Decisions (Erez, t106u + t111u, 2026-12-01):** (1) theme approved — bath toys slide out into the pond; (2) keep the last levels at 6–7 min drags, no cap; (3) **bank tray** — Erez delegated the placement pick (t111u); the tray stands on the bank. A floating raft was explored and dropped (art under `art/v1/games/hippo/tray/raft/` and comparison stills under `art/v1/games/hippo/alternates/`); (4) no sad face — wrong moves use Hippo's existing surprised "oh" (`tap`).
 

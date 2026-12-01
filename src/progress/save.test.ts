@@ -90,4 +90,14 @@ describe('progress', () => {
     expect(stored.monkey.unlocked).toBe(4)
     expect(stored.stickers).toEqual({ monkey: 1 })
   })
+
+  it('remembers the next hippo tray and clamps junk to 1–12', () => {
+    const kv = memoryStorage()
+    const save = new SaveStore(kv)
+    expect(save.data.hippo).toBe(1)
+    save.setHippoTray(7)
+    expect(new SaveStore(kv).data.hippo).toBe(7)
+    expect(parseSave(JSON.stringify({ ...defaultSave(), hippo: 99 })).hippo).toBe(12)
+    expect(parseSave(JSON.stringify({ ...defaultSave(), hippo: 'x' })).hippo).toBe(1)
+  })
 })

@@ -14,6 +14,10 @@ export const LINES = {
   monkeyHint: 'Tap a balloon.',
   monkeyWin: 'Hooray! The monkey loved that. Here is a sticker.',
   monkeyRetry: "Let's try again!",
+  hippoIntro: 'Help Hippo! Slide the toys out!',
+  hippoHint: 'Each toy to its door!',
+  hippoClear: 'Splash! All in the pond!',
+  hippoWin: 'Hooray! Hippo has all her toys. Here is a sticker.',
 } as const
 
 export type LineId = keyof typeof LINES

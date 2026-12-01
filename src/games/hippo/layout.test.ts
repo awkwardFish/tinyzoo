@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { layoutFor, pondSpot } from './layout.ts'
+import { layoutFor } from './layout.ts'
 
 // The layered scene's strip rule: scale = max(1, 3W / 2560) / 3, mid strip 691 art px tall, bottom-anchored.
 const scene = (w: number, h: number) => {
@@ -20,10 +20,15 @@ describe('hippo layout', () => {
       { w: 3, h: 3 },
       { w: 3, h: 4 },
       { w: 4, h: 4 },
+      { w: 5, h: 5 },
+      { w: 5, h: 6 },
+      { w: 6, h: 6 },
+      { w: 6, h: 7 },
     ]) {
-      it(`${board.w}x${board.h} at ${w}x${h}: big cells, on screen, clear of Hippo and the back button`, () => {
+      it(`${board.w}x${board.h} at ${w}x${h}: cells at least 44 pt, on screen, clear of Hippo and the back button`, () => {
         const l = layoutFor(w, h, board, scene(w, h), safe)
-        expect(l.cell).toBeGreaterThanOrEqual(h < 400 || w < 380 ? 60 : 64)
+        // Tap targets stay at least ~44 pt (DESIGN.md §4); a 375x667 landscape phone is the one tight case.
+        expect(l.cell).toBeGreaterThanOrEqual(w === 667 && board.h === 7 ? 40 : 44)
         expect(l.cell).toBeLessThanOrEqual(84)
         expect(l.tray.x).toBeGreaterThanOrEqual(0)
         expect(l.tray.y).toBeGreaterThanOrEqual(0)
@@ -43,8 +48,24 @@ describe('hippo layout', () => {
         // Hippo's waterline is in the pond and on screen.
         expect(l.hippo.waterline).toBeGreaterThan(l.waterTop)
         expect(l.hippo.waterline).toBeLessThan(h)
-        expect(pondSpot(l, 0, 4).y).toBeLessThan(h)
       })
     }
+  }
+
+  // DESIGN.md §4 table (iPhone 14 safe areas): the game never draws smaller cells than these.
+  const table: Array<[number, number, number, number]> = [
+    [3, 3, 84, 84],
+    [3, 4, 83, 72],
+    [4, 4, 77, 71],
+    [5, 5, 63, 58],
+    [5, 6, 58, 51],
+    [6, 6, 54, 50],
+    [6, 7, 51, 44],
+  ]
+  for (const [bw, bh, portrait, landscape] of table) {
+    it(`${bw}x${bh}: at least the design cell size (${portrait} / ${landscape} pt) on an iPhone 14`, () => {
+      expect(layoutFor(390, 844, { w: bw, h: bh }, scene(390, 844), { t: 47, b: 34, l: 0, r: 0 }).cell).toBeGreaterThanOrEqual(portrait)
+      expect(layoutFor(844, 390, { w: bw, h: bh }, scene(844, 390), { t: 0, b: 21, l: 47, r: 47 }).cell).toBeGreaterThanOrEqual(landscape)
+    })
   }
 })

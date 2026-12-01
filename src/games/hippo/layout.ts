@@ -105,11 +105,3 @@ export function layoutFor(width: number, height: number, board: { w: number; h: 
     waterTop,
   }
 }
-
-/** Landing spots in front of Hippo, half under water (k-th toy of n). */
-export function pondSpot(layout: Layout, k: number, n: number): { x: number; y: number } {
-  const { hippo } = layout
-  const span = Math.min(hippo.w * 0.78, 64 * n)
-  const step = n > 1 ? span / (n - 1) : 0
-  return { x: hippo.cx + (k - (n - 1) / 2) * step, y: hippo.waterline + 16 + (k % 2) * 10 }
-}

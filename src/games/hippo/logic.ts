@@ -3,7 +3,7 @@
  * Board W x H, x right, y down. A toy follows the finger along one axis, stops at toys, rocks and the
  * rim, and leaves only when its whole leading face lines up with doors of its own colour.
  */
-import raw from '../../../games/hippo-blockout/levels.json'
+import raw from '../../../games/hippo-blockout/levels.json' with { type: 'json' }
 
 export type Colour = 'R' | 'B' | 'Y' | 'G'
 export type Shape = '1x1' | '2x1' | '1x2'
@@ -53,8 +53,8 @@ const SHAPES: Record<Shape, Array<[number, number]>> = {
     [0, 1],
   ],
 }
+/** Colour alone identifies toys and doors (DESIGN.md §9, no symbols). */
 export const COLOUR_NAME: Record<Colour, string> = { R: 'red', B: 'blue', Y: 'yellow', G: 'green' }
-export const SYMBOL_NAME: Record<Colour, string> = { R: 'heart', B: 'drop', Y: 'star', G: 'leaf' }
 
 interface RawLevel {
   level: number
@@ -216,13 +216,17 @@ export function canon(level: Level, pos: Pos): Pos {
   return out
 }
 
+/** Boards this size or smaller get the full search on the phone (DESIGN.md §5: up to 4x4). */
+export const FULL_SEARCH_CELLS = 16
+
 /**
- * Breadth-first search from the current position over bitmask states (boards are at most 4x4,
- * ~22k states, a few ms). Returns a shortest line of drags; among equally short first steps it
+ * Breadth-first search from the current position over bitmask states (only for boards of at most
+ * FULL_SEARCH_CELLS cells: ~22k states, a few ms; the masks are 32-bit). Returns a shortest line of drags; among equally short first steps it
  * prefers one that sends a toy out (the most obvious thing to show a child).
  */
 export function solve(level: Level, pos: Pos, limit = 80000): Move[] | null {
   if (cleared(pos)) return []
+  if (level.w * level.h > FULL_SEARCH_CELLS) return null
   const { w, h } = level
   const n = level.toys.length
   const GONE = 255
@@ -325,7 +329,203 @@ export function solve(level: Level, pos: Pos, limit = 80000): Move[] | null {
   return null
 }
 
-/** The next useful drag from here (the hint and the ghost-hand demo). */
+/** A position as a string with same-kind toys sorted (so equal boards compare equal). */
+export function keyOf(level: Level, pos: Pos): string {
+  return canon(level, pos)
+    .map((p) => (p ? `${p[0]},${p[1]}` : '-'))
+    .join(' ')
+}
+
+/**
+ * For each toy alone on the board (rocks only), the fewest drags from each top-left cell to leaving
+ * (1 = it can leave in one drag). A port of solver.py `_isolated_exit_table`; the A* heuristic.
+ */
+function exitTables(level: Level): Array<Map<number, number>> {
+  const { w, h } = level
+  const rocks = new Set(level.rocks.map(([x, y]) => y * w + x))
+  return level.toys.map((toy, i) => {
+    const [sw, sh] = size(toy.shape)
+    const fits = (x: number, y: number) => x >= 0 && y >= 0 && x + sw <= w && y + sh <= h && cellsAt(toy.shape, x, y).every(([cx, cy]) => !rocks.has(cy * w + cx))
+    const cells: number[] = []
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (fits(x, y)) cells.push(y * w + x)
+    const alone = (c: number): Pos => level.toys.map((_, j) => (j === i ? [c % w, Math.floor(c / w)] : null))
+    const out = new Map<number, number>()
+    const queue: number[] = []
+    const next = new Map<number, number[]>()
+    for (const c of cells) {
+      const reach: number[] = []
+      for (const d of ['N', 'E', 'S', 'W'] as Side[]) {
+        const r = run(level, alone(c), i, d)
+        if (r.stop.kind === 'exit' && !out.has(c)) {
+          out.set(c, 1)
+          queue.push(c)
+        }
+        const [dx, dy] = DIRS[d]
+        for (let k = 1; k <= r.cells; k++) reach.push(c + (dy * w + dx) * k)
+      }
+      next.set(c, reach)
+    }
+    // Backwards: a cell is one more drag than any cell it can slide to.
+    const back = new Map<number, number[]>()
+    for (const [c, list] of next) for (const t of list) back.set(t, [...(back.get(t) ?? []), c])
+    for (let q = 0; q < queue.length; q++) {
+      const c = queue[q]!
+      for (const r of back.get(c) ?? []) {
+        if (out.has(r)) continue
+        out.set(r, out.get(c)! + 1)
+        queue.push(r)
+      }
+    }
+    return out
+  })
+}
+
+/**
+ * Capped A* to an empty tray (solver.py `solve_to_goal`), for boards too big for the full search.
+ * Stops after `cap` expanded positions and returns null, so a phone never stalls on a 6x7 board.
+ */
+export function searchToGoal(level: Level, pos: Pos, cap = 2500): Move[] | null {
+  if (cleared(pos)) return []
+  const tables = exitTables(level)
+  const { w } = level
+  const heuristic = (p: Pos) => p.reduce((sum, at, i) => sum + (at ? (tables[i]!.get(at[1] * w + at[0]) ?? 6) : 0), 0)
+  interface Node {
+    pos: Pos
+    g: number
+    f: number
+    key: string
+    from: Node | null
+    move: Move | null
+  }
+  const heap: Node[] = []
+  const push = (node: Node) => {
+    heap.push(node)
+    let i = heap.length - 1
+    while (i > 0) {
+      const up = (i - 1) >> 1
+      if (heap[up]!.f <= node.f) break
+      heap[i] = heap[up]!
+      i = up
+    }
+    heap[i] = node
+  }
+  const pop = (): Node => {
+    const top = heap[0]!
+    const last = heap.pop()!
+    if (heap.length) {
+      let i = 0
+      for (;;) {
+        const a = 2 * i + 1
+        const b = a + 1
+        let m = i
+        const at = (k: number) => (k === i ? last : heap[k]!)
+        if (a < heap.length && heap[a]!.f < at(m).f) m = a
+        if (b < heap.length && heap[b]!.f < at(m).f) m = b
+        if (m === i) break
+        heap[i] = heap[m]!
+        i = m
+      }
+      heap[i] = last
+    }
+    return top
+  }
+  const best = new Map<string, number>()
+  const startKey = keyOf(level, pos)
+  best.set(startKey, 0)
+  push({ pos, g: 0, f: heuristic(pos), key: startKey, from: null, move: null })
+  let expanded = 0
+  while (heap.length) {
+    const node = pop()
+    if (node.g !== best.get(node.key)) continue
+    if (cleared(node.pos)) {
+      const line: Move[] = []
+      for (let at: Node | null = node; at && at.move; at = at.from) line.unshift(at.move)
+      return line
+    }
+    if (++expanded > cap) return null
+    for (const move of moves(level, node.pos)) {
+      const next = apply(level, node.pos, move)
+      const key = keyOf(level, next)
+      const g = node.g + 1
+      if (g >= (best.get(key) ?? Infinity)) continue
+      best.set(key, g)
+      push({ pos: next, g, f: g + heuristic(next), key, from: node, move })
+    }
+  }
+  return null
+}
+
+/** Turn a move from the solver's canonical numbering into the toy that is really there. */
+function realMove(level: Level, pos: Pos, move: Move): Move | null {
+  const at = canon(level, pos)[move.toy]
+  const kind = level.toys[move.toy]
+  if (!at || !kind) return null
+  const toy = pos.findIndex((p, i) => p && p[0] === at[0] && p[1] === at[1] && level.toys[i]!.colour === kind.colour && level.toys[i]!.shape === kind.shape)
+  return toy < 0 ? null : { ...move, toy }
+}
+
+export interface Hint {
+  move: Move
+  /** Where it came from: the stored line, a search, or (cap hit) just a toy that can move. */
+  source: 'line' | 'search' | 'any'
+}
+
+/**
+ * Hints for one tray (DESIGN.md §5). While the child is on a known line (the level's stored solution,
+ * or the last line a search found) the hint is its next step, with no search at all. Off the line:
+ * a full search on small boards, a capped A* on big ones; if that cap is hit, any toy that can move
+ * (one that can leave first).
+ */
+export class Hinter {
+  private readonly level: Level
+  private readonly cap: number
+  /** Position key -> the step to take there, numbered like the solver (canonical). */
+  private readonly line = new Map<string, Move>()
+
+  constructor(level: Level, cap = 2500) {
+    this.level = level
+    this.cap = cap
+    this.learn(startPos(level), level.solution, true)
+  }
+
+  /** Remember each position along a line. `canonical`: the line numbers toys like the solver does. */
+  private learn(from: Pos, line: Move[], canonical: boolean) {
+    let at = from
+    for (const step of line) {
+      const real = canonical ? realMove(this.level, at, step) : step
+      if (!real || !legal(this.level, at, real)) return
+      this.line.set(keyOf(this.level, at), canonical ? step : this.toCanonical(at, real))
+      at = apply(this.level, at, real)
+    }
+  }
+
+  private toCanonical(pos: Pos, move: Move): Move {
+    const p = pos[move.toy]!
+    const kind = this.level.toys[move.toy]!
+    const toy = canon(this.level, pos).findIndex(
+      (c, i) => c !== null && c[0] === p[0] && c[1] === p[1] && this.level.toys[i]!.colour === kind.colour && this.level.toys[i]!.shape === kind.shape,
+    )
+    return { ...move, toy }
+  }
+
+  next(pos: Pos): Hint | null {
+    if (cleared(pos)) return null
+    const known = this.line.get(keyOf(this.level, pos))
+    const onLine = known && realMove(this.level, pos, known)
+    if (onLine && legal(this.level, pos, onLine)) return { move: onLine, source: 'line' }
+    const small = this.level.w * this.level.h <= FULL_SEARCH_CELLS
+    const found = small ? solve(this.level, pos) : searchToGoal(this.level, pos, this.cap)
+    if (found && found.length) {
+      this.learn(pos, found, false)
+      return { move: found[0]!, source: 'search' }
+    }
+    const all = moves(this.level, pos)
+    const any = all.find((m) => m.cells < 0) ?? all[0]
+    return any ? { move: any, source: 'any' } : null
+  }
+}
+
+/** The next useful drag from here, from a fresh search (tests; the game keeps a Hinter per tray). */
 export function hint(level: Level, pos: Pos): Move | null {
-  return solve(level, pos)?.[0] ?? null
+  return new Hinter(level).next(pos)?.move ?? null
 }

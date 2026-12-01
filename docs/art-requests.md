@@ -111,16 +111,16 @@ These were in progress with Grok Bot from the same playtest; Erez approved the s
 
 ## Hippo Toy Slide (`hippo-toyslide`)
 
-The game uses `art/v1/games/hippo/` exactly as delivered: bank tray `tray/bank/assembled_{3x3,3x4,4x4}.png`, toys, relit doors, rock and splash. The raft tray (`tray/raft/`) and `alternates/` are not used. These are the open asks from DESIGN.md §11, plus what wiring showed:
+v2 uses `art/v1/games/hippo/` as delivered on Dec 2 (`320a014`): Duplo bricks, baseplate bank trays 3×3–6×7, v4 rim doors (`doors.json`), rock, poof, waterline and ripples, rubber duck — all from the WebP copies. Not used: `tray/raft/`, `alternates/`, `fx/splash.png`.
 
-### 10. Hippo "in water" overlay (DESIGN A4) — open
-- The game fakes the waterline with a CSS mask on the rig canvas: opaque above artboard y 880 (parts-canvas y 720), 24% below, plus three CSS ripple rings. A real waterline mask and ripple sprite sheet would look better where her chest meets the water.
+### 10. Hippo "in water" overlay (DESIGN A4) — DELIVERED (Dec 2, 2026), wired
+- `fx/waterline` (lip at y 160 on her waterline, 1.15× her width; the code softens its two ends so the strip's sides never show over the reeds) and `fx/ripples` (4 frames at 8 fps, drawn as a flat ellipse). The ~24% body fade below artboard y 880 stays.
 
-### 11. Rubber-duck sticker (DESIGN A6) — open
-- The end-of-game sticker still uses the hippo's normal sticker. A duck (or Hippo with all her toys) is the planned reward after tray 12.
+### 11. Rubber-duck sticker (DESIGN A6) — DELIVERED (Dec 2, 2026), wired
+- `sticker/rubber-duck.webp` shows on the celebration after tray 15.
 
-### 12. Lighter copies of the tray and toy PNGs — open (pipeline, not drawing)
-- The production PNGs are large: about 4.5 MB for toys, 4 MB for doors, and 2–2.5 MB for each assembled tray. A phone downloads them as each tray appears. WebP copies at about 2x the largest on-screen size (a cell is at most 84 pt, so about 512 px per cell is plenty, and smaller is fine) would cut this a lot. The build will switch as soon as they land; nothing in the code depends on the file format.
+### 12. Lighter copies of the tray and toy PNGs — DELIVERED (Dec 2, 2026), wired
+- The game loads only the WebP copies (toys, trays, doors, rock, FX, sticker).
 
-### 13. Assembled trays: thin seam on the right rim — open
-- `assembled_3x3.png`, `3x4` and `4x4` show a faint vertical line near the inside of the right (east) rim at phone size, plus a small nick at the top-right corner. It is in the PNGs (the crop from the 4x4 photograph), not drawn by the game.
+### 13. Assembled trays: thin seam on the right rim — DELIVERED (Dec 2, 2026)
+- Fixed in `assembled_{3x3,3x4,4x4}` and their WebPs.

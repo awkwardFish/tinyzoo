@@ -16,7 +16,7 @@ export interface SaveData {
   music: number
   voice: boolean
   monkey: MonkeyProgress
-  /** Hippo Toy Slide: the tray to play next (1–12). */
+  /** Hippo Toy Slide: the tray to play next (1–15). */
   hippo: number
 }
 
@@ -40,10 +40,13 @@ function readStickers(value: unknown): SaveData['stickers'] {
   return stickers
 }
 
-/** Hippo trays run 1–12; anything else starts at the first tray. */
+/** Hippo trays run 1–15; anything else starts at the first tray. */
+/** How many hippo trays there are (games/hippo-blockout/levels.json). */
+export const HIPPO_TRAYS = 15
+
 export function readTray(value: unknown): number {
   if (typeof value !== 'number' || !Number.isFinite(value)) return 1
-  return Math.min(12, Math.max(1, Math.floor(value)))
+  return Math.min(HIPPO_TRAYS, Math.max(1, Math.floor(value)))
 }
 
 export function parseSave(raw: string | null): SaveData {

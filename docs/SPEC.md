@@ -601,59 +601,67 @@ Colours: red, blue, yellow, green, orange, purple, pink. Shapes: heart, star, mo
 
 ### 7.7 Hippo — Toy Slide (easy Block Out / Colour Out)
 
-#### Status: **BUILT, in preview** on branch `hippo-toyslide` (2026-12-01; not on `main` until Erez OKs it). Code: `src/games/hippo/` (rules + live BFS in `logic.ts`, layout in `layout.ts`, game in `view.ts`). Not built yet, still open: tap-to-move fallback and bonus trays (see OPEN QUESTIONS).
+#### Status: **v2 BUILT, in preview** on branch `hippo-toyslide` (2026-12-02; not on `main` until Erez OKs it). Follows `games/hippo-blockout/DESIGN.md` v2. Code: `src/games/hippo/` (rules and hints in `logic.ts`, layout in `layout.ts`, game in `view.ts`). Not built, still open: tap-to-move fallback, bonus trays, and whether colour alone is enough for colour-blind play (see OPEN QUESTIONS).
 
-Earlier status: **IN PROGRESS** (2026-12-01). Erez asked for an easy kids' Block Out / Colour Out game and picked the hippo to host it (t103u/t104u). Design sheet, generator/solver, 12 verified levels and moving mockup are in `games/hippo-blockout/` (`DESIGN.md`, `design-overview.png`, `levels.json`, `mockup/*.mp4`). Clay production art is in `art/v1/games/hippo/`. The earlier "bath bubbles" idea is in the backlog (§10.5).
+History: v1 (2026-12-01) had symbol toys, 12 levels on 3×3–4×4 trays and a splash into the pond. Erez's playtest (t116u, t119u) and look-dev approval (t120s858), then the door fixes (t121u, t122u), led to v2. The earlier "bath bubbles" idea is in the backlog (§10.5).
 
-**Decisions (Erez, t106u + t111u, 2026-12-01):** (1) theme approved — bath toys slide out into the pond; (2) keep the last levels at 6–7 min drags, no cap; (3) **bank tray** — Erez delegated the placement pick (t111u); the tray stands on the bank. A floating raft was explored and dropped (art under `art/v1/games/hippo/tray/raft/` and comparison stills under `art/v1/games/hippo/alternates/`); (4) no sad face — wrong moves use Hippo's existing surprised "oh" (`tap`).
+**Decisions (Erez):**
+- t106u: theme approved; a rising finale, not capped at 5 drags; no sad face — wrong moves use Hippo's existing surprised "oh" (`tap`).
+- t111u: the **bank tray** (Erez delegated the pick). The floating raft is a dropped alternative (`art/v1/games/hippo/tray/raft/`, comparison stills in `alternates/`).
+- t116u: toy-sized doors; toys slide out and vanish (no fall into the pond); harder levels with more rocks; a bigger board whose toys don't start next to their own door.
+- t119u: liked the v2 levels; doors are openings built into the wooden rim (not mini football goals on the board); touching a toy shows no white circle — it just moves.
+- t120s858: colour-only IDs (no symbols), chunky Duplo-style clay bricks, cream Lego baseplate floor.
+- t121u / t122u: doors are a thick, uniform, saturated clay frame in the brick's colour with a dark opaque opening, snapped to the exact cell span the level gives (not centred on the side); never cut through to the grass.
 
-**Goal:** Hippo's bath toys are stuck in a wooden toy tray on the bank. Slide each toy out through the door of **its colour + symbol**, and it flies into the pond with a splash next to Hippo. The tray is empty → all her toys bob around her → big yawn hello (`greet`).
+**Goal:** Hippo's bath toys (clay bricks) are stuck in a wooden toy tray on the bank. Slide each brick out through the rim door of **its colour**; it slides into the opening, vanishes with a small poof, and Hippo cheers (`happy`). When the tray is empty, bubbles rise, she does her big yawn hello (`greet`), and the next tray slides in.
 
-**Core rule (PROPOSED) — FREE slide:**
-- A toy follows the finger along one axis, snaps to cells, and stops at toys, rocks or the rim. One straight drag = one move.
-- It leaves only if its whole leading face lines up with doors of its own colour (a 2-cell toy goes lengthwise through a 1-cell door; sideways it needs a tall door). A wrong door is shut: bonk, door wobble, Hippo `tap`, its own door glows, *"Oops! Find the {colour} door!"*.
-- Every drag can be undone by dragging back, so a board **can never get stuck**: no reset or undo button. All 12 levels are verified to have 0 dead-end states.
-- The classic ice-slide rule was modelled too. It gave 17–94 % dead-end states on the same boards (2 unsolvable), so it was **rejected for ages 3–5**.
-- Tap-a-toy-then-tap-a-target fallback: PROPOSED, settings or default is OPEN.
+**Core rule — FREE slide:**
+- A brick follows the finger along one axis, snaps to cells, and stops at bricks, rocks or the rim. It lifts a touch (scale 1.06) with **no ring, circle, outline or highlight**. One straight drag = one move; an L-shaped finger path is two moves.
+- It leaves only if its whole leading face lines up with doors of its own colour (a 2-cell brick goes lengthwise through a 1-cell door; sideways it needs a door as tall as it is). A wrong door is shut: bonk, door wobble, Hippo `tap`, its own door glows, *"Oops! Find the {colour} door!"*.
+- While a brick is dragged, its own door pulses with a soft glow in its colour.
+- Every drag can be undone by dragging back, so a board **can never get stuck**: no reset or undo button. All 15 levels are solvable with 0 dead ends. The classic ice-slide rule was rejected for ages 3–5 (many dead-end states).
+- Tap-a-brick-then-tap-a-target fallback: PROPOSED; default or settings-only is OPEN.
 
 **Screen:**
-- Scene: the art v1 pond.
-- Hippo: the Rive rig, **sitting in the water** (waterline at her shoulders, ripple ring, body below the line faint). Portrait: centre-bottom. Landscape: right third.
-- Tray: a wooden tray with coloured doors that carry a symbol. Portrait: centred above the pond, resting on the grass line. Landscape: left-centre.
-- Cells 64–84 pt. Max board 4×4, which fits 844×390 at ≥ 64 pt.
-- Toys arc into the pond. Toys from top doors fall **behind** the standing tray and never cross the board.
-- Between levels the whole tray slides out and the next slides in; nothing pops in.
+- Scene: the art v1 pond. Hippo: the Rive rig, **sitting in the water** — about 24 % opacity below artboard y 880, with the painted waterline lip (`fx/waterline`) and a flat ripple ring (`fx/ripples`). Portrait: centre-bottom. Landscape: right third.
+- Tray: the bank tray with a cream baseplate floor (`tray/bank/assembled_WxH`), standing on the grass in portrait (a clear gap above Hippo's head), left-centre in landscape. Doors are the v4 rim frames (`doors/`, anchors in `doors.json`), overlaid on the rim at their cell span; they never cover a cell.
+- Cells (iPhone 14 safe areas, 390×844 / 844×390), never smaller than: 3×3 84/84, 3×4 83/72, 4×4 77/71, 5×5 63/58, 5×6 58/51, 6×6 54/50, 6×7 51/44. No 7-wide boards (landscape would drop under 44 pt).
+- Exit: the brick slides into the dark opening, is clipped there, vanishes, and the clay poof plays (`fx/poof`). No arc, splash or bobbing toys.
+- Between trays the whole tray slides out left while the next slides in (crossfade with reduced motion); nothing pops in.
 
-**Rive mapping:** tray in → `greet` (first level); toy leaves → `happy`; wrong door / tap Hippo → `tap`; tray empty → `greet`. There is no sad state and Erez declined adding one (t106u); `tap` (surprised "oh") is the approved wrong-move face.
+**Rive mapping:** first tray in → `greet`; brick leaves → `happy`; wrong door / tap Hippo → `tap`; tray empty → `greet`. There is no sad state (declined, t106u).
 
-**Voice (PROPOSED):** *"Help Hippo! Slide the toys out!"* · *"Each toy to its door!"* · *"Oops! Find the {colour} door!"* · *"Splash! All in the pond!"*. Hint after 5 s idle: a soft ring on the next useful toy, from a live BFS in TS (boards ≤ 22k states). After 12 s: a ghost hand demos the drag once.
+**Voice (PROPOSED):** *"Help Hippo! Slide the toys out!"* · *"Each toy to its door!"* · *"Oops! Find the {colour} door!"* · *"All out! The tray is empty!"* · after tray 15 *"Hooray! Hippo has all her toys. Here is a rubber duck!"*. Also proposed: *"Too small! Find the big {colour} door!"* when a long brick meets its own colour's door sideways and the door is too short.
 
-**Accessibility:** every toy and door carries a symbol: red ♥ heart, blue drop, yellow ★ star, green leaf. It works in greyscale and for red-green colour blindness.
+**Hints:** after 5 s idle, a soft warm glow on the next useful brick itself (no white ring), and the cue once; after 12 s, a ghost hand demos that drag once (a see-through brick and the hand icon, no circle). The hint follows the level's stored solution while the child is on it. Off it, boards up to 4×4 use a live full search; from 5×5 up the phone never runs a full search: a capped A* (port of `solver.solve_to_goal`, at most 2,500 positions), and if the cap is hit, a glow on any brick that can still move. In tests, every off-line hint on 5×5–6×7 came from the capped search within 51 ms on a laptop.
 
-**Levels (generated by `generate.py`, all solvable, 0 dead ends).** Erez (t106u) kept this ramp — the last levels stay at 6 and 7 min drags, not capped at 5:
-| Lv | Name | Introduces | Board | Toys (long) | Colours | Rock | Min drags | Setup drags |
+**Accessibility:** colour alone identifies bricks and doors (no symbols, t120u): distinct hues and a shape-safe palette (red and green also differ in lightness; blue is a cyan-blue, yellow a strong gold). Whether that is enough for red-green colour blindness, or a second cue should come back, is OPEN. Cells stay ≥ 44 pt; a drag starts anywhere on the brick plus an 8 pt margin. Screen-reader labels: "red toy", "red door".
+
+**Levels (v2, 15, generated and verified; Erez liked them, t119u — do not change):**
+| Lv | Name | Introduces | Board | Toys (long) | Colours | Rocks | Min drags | Setup |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | First slide | drag one toy through its door | 3×3 | 1 | 1 | – | 1 | 0 |
-| 2 | Two colours | colour + symbol matching | 3×3 | 2 | 2 | – | 2 | 0 |
-| 3 | Long brick | 2-cell toy lengthwise through a door | 3×3 | 2 (1) | 2 | – | 2 | 0 |
-| 4 | Around the corner | two drags for one toy | 3×3 | 1 | 1 | – | 2 | 1 |
-| 5 | Who goes first | the toy in the way can leave first | 3×3 | 3 | 2 | – | 3 | 0 |
-| 6 | Step aside | move a toy that can't leave yet | 3×3 | 2 | 2 | – | 3 | 1 |
-| 7 | Three colours | a third door | 3×4 | 3 | 3 | – | 4 | 1 |
-| 8 | Tall brick, wide door | tall toy sideways needs a tall door | 3×4 | 3 (1) | 3 | – | 4 | 1 |
-| 9 | The rock | a stump that never moves (it must matter) | 3×4 | 2 (1) | 2 | 1 | 4 | 2 |
-| 10 | Busy pond | 4 toys, 2 long | 4×4 | 4 (2) | 3 | – | 5 | 1 |
-| 11 | Two steps aside | two toys must step aside | 4×4 | 4 (2) | 3 | – | 6 | 2 |
-| 12 | Big bath | finale: 4 colours + rock | 4×4 | 4 (2) | 4 | 1 | 7 | 3 |
-Full metrics (optimal lines, state count, branching, toddler simulation, difficulty score) and the hint/demo solution for each level: `games/hippo-blockout/levels.json` / `levels.txt`.
+| 2 | Two colours | colour matching; a wrong door is shut | 3×3 | 2 | 2 | – | 3 | 1 |
+| 3 | Who goes first | the toy in the way must leave first | 3×3 | 3 | 3 | – | 4 | 1 |
+| 4 | The rock | a fixed stump | 3×4 | 2 (1) | 2 | 1 | 4 | 2 |
+| 5 | Step aside | move a toy that cannot leave yet | 4×4 | 3 | 3 | 1 | 5 | 2 |
+| 6 | Tall door | a tall toy leaves sideways only through a tall door | 4×4 | 3 (1) | 3 | 1 | 6 | 3 |
+| 7 | Busy bank | four toys and a rock | 4×4 | 4 (2) | 4 | 1 | 7 | 3 |
+| 8 | Bigger tray | a 5×5 tray | 5×5 | 4 (2) | 4 | 2 | 8 | 4 |
+| 9 | Two stumps | two rocks force a detour | 5×5 | 5 (2) | 4 | 2 | 9 | 4 |
+| 10 | Wide bank | a 5×6 tray | 5×6 | 5 (3) | 4 | 2 | 10 | 5 |
+| 11 | Traffic | paths cross | 5×6 | 5 (3) | 4 | 2 | 10 | 5 |
+| 12 | The yard | a 6×6 tray | 6×6 | 6 (4) | 4 | 3 | 11 | 5 |
+| 13 | Tight corners | three rocks, long toys | 6×6 | 6 (3) | 4 | 3 | 12 | 6 |
+| 14 | Deep bank | a 6×7 tray | 6×7 | 6 (4) | 4 | 3 | 12 | 6 |
+| 15 | Big bath | finale: plan several moves ahead | 6×7 | 6 (4) | 4 | 3 | 12 | 6 |
+No toy can leave at the start from level 5 on. Full metrics and one solution per level: `games/hippo-blockout/levels.json` / `levels.txt`; the difficulty model is DESIGN.md §7.
 
-**Difficulty knobs:** board size, number of toys, colours, long toys, rocks, min drags, setup drags, how many toys can leave at the start, door length and sides. A DP over the generated pools keeps difficulty strictly rising and picks the best-looking board (doors on different sides, not in corners, toys spread out).
+**Rewards:** a slide-out poof and a cheer on every brick; Hippo's yawn hello at the end of each tray; after tray 15 the celebration shows the **rubber-duck sticker** (`sticker/rubber-duck`). **Replay (PROPOSED):** bonus trays drawn from the generator pools.
 
-**Rewards:** toys in the pond on every drag; Hippo's yawn hello at the end of each tray; sticker = rubber duck after level 12. **Replay (PROPOSED):** "bonus trays" drawn from the 30–60 verified alternatives per level.
+**Art (`art/v1/games/hippo/`, the game loads the WebP copies):** Duplo-style bricks (`toys/`, 4 colours × 1×1, 2×1, 1×2), bank trays 3×3–6×7 with the baseplate floor, v4 doors, rock, poof, waterline and ripples, rubber duck. Not used: `tray/raft/`, `alternates/` (old doors, symbol toys, checker floor, splash). Bubbles are procedural. A sad face was declined.
 
-**Art:** clay toys, bank tray (assembled 3×3 / 3×4 / 4×4 plus 9-slice), coloured doors with symbols (south painted; N/E/W relit so the highlight stays upper-left), rock and splash are in `art/v1/games/hippo/` (2026-12-01). The raft tray is a dropped alternative. Still open: a hippo waterline/ripple overlay, bubbles, a rubber-duck sticker. A sad face was declined (t106u).
-
-**OPEN QUESTIONS (also §11):** tap-to-move fallback default? · bonus trays for replay? Tray placement is decided: bank (t111u).
+**OPEN QUESTIONS (also §11):** tap-to-move fallback on by default or settings-only? · bonus trays for replay? · colour-only IDs enough for colour-blind play, or bring back a second cue?
 
 ---
 
@@ -781,7 +789,7 @@ From `docs/jungle-twist-options.md` after the leaf twist was rejected: (1) **Pat
 4. **Turtle:** shape-to-area + pattern shells combined ("fix the turtle's shell"), or another mix? Does the star path stay as the finale? (Scene is dusk beach.)
 5. **Elephant expansion:** approve ~10 levels with zoo friends / shadows / baby-and-parent? Longer preview for 5–6 pairs?
 6. **Next new game** after elephant + monkey are perfect: lion jigsaw (already approved as an idea) or another?
-7. **Hippo Toy Slide (§7.7):** theme, 6–7-drag finale and "oh" face are decided (t106u). **Bank tray** chosen (t111u, Erez delegated the pick); the raft is a dropped alternative. Still open: tap-to-move fallback on by default, or only in settings? Bonus trays for replay? Approve the clay art and bank mockup so Claude can wire it in?
+7. **Hippo Toy Slide (§7.7):** v2 is built and in preview (15 levels, Duplo bricks, baseplate tray, v4 rim doors, slide-out-and-vanish). Decided: theme and "oh" face (t106u), bank tray (t111u), v2 levels and look (t119u, t120s858), doors (t121u, t122u). Still open: tap-to-move fallback on by default, or only in settings? Bonus trays for replay? Colour alone enough for colour-blind play, or bring back a second cue?
 8. **Monkey finale poses:** new hanging/flying parts (art request) or keep current sprites for level 12 only?
 9. **Voice:** stay with device Web Speech or record a fixed voice?
 10. **New game ideas (A) ring tower and (B) early addition (§10.5):** which animal hosts each, and do they replace a game in §7 or come as extra games?

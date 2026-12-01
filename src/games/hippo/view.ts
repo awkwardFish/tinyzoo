@@ -1,22 +1,22 @@
 /**
- * Hippo "Toy Slide" (games/hippo-blockout/DESIGN.md, SPEC §7.7). Drag each toy out of the bank tray
- * through the door of its colour and symbol; it splashes into the pond next to Hippo.
- * Rive: first tray in → greet · toy leaves → happy · wrong door / tap Hippo → tap · tray empty → greet.
+ * Hippo "Toy Slide" v2 (games/hippo-blockout/DESIGN.md, SPEC §7.7). Drag each clay brick off the
+ * baseplate tray through the rim door of its colour (colour alone, no symbols); it slides into the
+ * opening, vanishes and poofs. Rive: first tray in → greet · toy leaves → happy · wrong door / tap
+ * Hippo → tap · tray empty → greet.
  */
 import { createRig, type Rig } from '../../fx/rive.ts'
 import { iconHand } from '../../ui/icons.ts'
 import { mountLayeredScene, type LayeredScene } from '../../ui/layeredScene.ts'
 import type { GameApi, RunningGame } from '../types.ts'
-import { HIPPO_ART, TRAY_ART, layoutFor, pondSpot, type Insets, type Layout } from './layout.ts'
+import { HIPPO_ART, TRAY_ART, layoutFor, type Insets, type Layout } from './layout.ts'
 import {
   COLOUR_NAME,
   DIRS,
+  Hinter,
   LEVELS,
-  SYMBOL_NAME,
   TRAY_COUNT,
   apply,
   cleared,
-  hint,
   run,
   size,
   startPos,
@@ -27,11 +27,11 @@ import {
   type Side,
 } from './logic.ts'
 
-const ART = import.meta.glob('../../../art/v1/games/hippo/{toys/*.png,doors/*.png,rock.png,fx/splash.png,tray/bank/assembled_*.png}', {
-  eager: true,
-  query: '?url',
-  import: 'default',
-}) as Record<string, string>
+// The WebP copies (the PNGs are the masters): about 0.6 MB instead of about 13 MB.
+const ART = import.meta.glob(
+  '../../../art/v1/games/hippo/{toys/*.webp,doors/*.webp,rock.webp,fx/poof.webp,fx/waterline.webp,fx/ripples.webp,tray/bank/assembled_*.webp,sticker/rubber-duck.webp}',
+  { eager: true, query: '?url', import: 'default' },
+) as Record<string, string>
 
 function art(rel: string): string {
   const key = Object.keys(ART).find((path) => path.endsWith(`/games/hippo/${rel}`))
@@ -39,8 +39,14 @@ function art(rel: string): string {
   return ART[key]!
 }
 
-const toyArt = (colour: string, shape: string) => art(`toys/toy_${COLOUR_NAME[colour as 'R']}_${shape}.png`)
-const trayArt = (level: Level) => art(`tray/bank/assembled_${level.w}x${level.h}.png`)
+const toyArt = (colour: string, shape: string) => art(`toys/toy_${COLOUR_NAME[colour as 'R']}_${shape}.webp`)
+const trayArt = (level: Level) => art(`tray/bank/assembled_${level.w}x${level.h}.webp`)
+const doorArt = (d: Level['doors'][number]) => art(`doors/door_${COLOUR_NAME[d.colour]}_${d.length}_${d.side.toLowerCase()}.webp`)
+
+/** Door sprites (doors/doors.json v4): overhang on the rim each side, pride past the outer edge. */
+const DOOR = { overhang: 56, pride: 44 } as const
+/** Waterline strip (fx/waterline.json): 2048x512, the water's top edge at y 160; drawn 1.15x Hippo's width. */
+const WATERLINE = { w: 2048, h: 512, lip: 160, scale: 1.15 } as const
 
 const HINT_MS = 5000
 const DEMO_MS = 12000
@@ -61,11 +67,6 @@ interface TrayView {
   doors: DoorView[]
   rocks: HTMLImageElement[]
 }
-interface Floater {
-  el: HTMLElement
-  k: number
-  n: number
-}
 interface Drag {
   pointer: number
   toy: number
@@ -82,7 +83,6 @@ interface Drag {
 }
 
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
-const easeOut = (t: number) => 1 - Math.pow(1 - t, 3)
 
 function readInsets(host: HTMLElement): Insets {
   const probe = document.createElement('div')
@@ -107,18 +107,17 @@ export function createHippoGame(api: GameApi): RunningGame {
   let scene: LayeredScene | null = null
   let rig: Rig | null = null
   let hippoWrap: HTMLElement | null = null
+  let waterline: HTMLImageElement | null = null
   let ripples: HTMLElement | null = null
-  let pondLayer: HTMLElement | null = null
-  let flyBack: HTMLElement | null = null
   let trayLayer: HTMLElement | null = null
-  let flyFront: HTMLElement | null = null
   let fxLayer: HTMLElement | null = null
   let tray: TrayView | null = null
   let lay: Layout | null = null
-  let floaters: Floater[] = []
   let drag: Drag | null = null
-  let flights = 0
-  let landed = 0
+  let hinter: Hinter | null = null
+  /** Toys still sliding out (the tray is done once the last poof has played). */
+  let leaving = 0
+  let gone = 0
   let moveCount = 0
   let accepting = false
   let dead = false
@@ -167,36 +166,42 @@ export function createHippoGame(api: GameApi): RunningGame {
   }
 
   const placeHippo = (l: Layout) => {
-    if (!hippoWrap || !rig || !ripples) return
+    if (!hippoWrap || !rig || !ripples || !waterline) return
     const { hippo } = l
     const [bx, by, bx2] = HIPPO_ART.box
     rig.el.style.width = `${(((bx2 - bx) / HIPPO_ART.w) * hippo.w).toFixed(1)}px`
     rig.el.style.left = `${(hippo.x + (bx / HIPPO_ART.w) * hippo.w).toFixed(1)}px`
     rig.el.style.top = `${(hippo.y + (by / HIPPO_ART.h) * hippo.h).toFixed(1)}px`
-    ripples.style.left = `${(hippo.cx - hippo.w * 0.02).toFixed(1)}px`
-    ripples.style.top = `${hippo.waterline.toFixed(1)}px`
-    ripples.style.width = `${(hippo.w * 0.74).toFixed(1)}px`
+    // The painted water lip: its top edge (y 160 of 512) on her waterline, centred on her.
+    const ww = hippo.w * WATERLINE.scale
+    const wh = (ww * WATERLINE.h) / WATERLINE.w
+    waterline.style.width = `${ww.toFixed(1)}px`
+    waterline.style.height = `${wh.toFixed(1)}px`
+    waterline.style.left = `${(hippo.cx - ww / 2).toFixed(1)}px`
+    waterline.style.top = `${(hippo.waterline - (WATERLINE.lip / WATERLINE.h) * wh).toFixed(1)}px`
+    // Ripples: a flat ellipse (0.74 x her width, 0.2 as tall) centred on her at the waterline.
+    const rw = hippo.w * 0.74
+    ripples.style.width = `${rw.toFixed(1)}px`
+    ripples.style.height = `${(rw * 0.2).toFixed(1)}px`
+    ripples.style.left = `${(hippo.cx - rw / 2).toFixed(1)}px`
+    ripples.style.top = `${(hippo.waterline - rw * 0.1).toFixed(1)}px`
     root?.style.setProperty('--hp-waterline', `${hippo.waterline}px`)
   }
 
+  /**
+   * A door sprite in floor coordinates (doors/doors.json v4): snapped to its cell span on that side,
+   * the inner edge flush with the floor, the overhang on neighbouring rim wood, the pride past the rim.
+   */
   const doorRect = (l: Layout, lv: Level, d: Level['doors'][number]) => {
     const c = l.cell
-    let w: number
-    let h: number
-    let x: number
-    let y: number
-    if (d.side === 'N' || d.side === 'S') {
-      w = d.length * c * 0.9
-      h = (w * 240) / (512 * d.length)
-      x = d.start * c + (d.length * c - w) / 2
-      y = d.side === 'N' ? -h * 0.58 : lv.h * c - h * 0.42
-    } else {
-      h = d.length * c * 0.9
-      w = (h * 240) / (512 * d.length)
-      y = d.start * c + (d.length * c - h) / 2
-      x = d.side === 'W' ? -w * 0.58 : lv.w * c - w * 0.42
-    }
-    return { x, y, w, h }
+    const k = c / TRAY_ART.cell
+    const along = d.length * c + 2 * DOOR.overhang * k
+    const thick = (TRAY_ART.rim[d.side.toLowerCase() as 'n'] + DOOR.pride) * k
+    const at = d.start * c - DOOR.overhang * k
+    if (d.side === 'N') return { x: at, y: -thick, w: along, h: thick }
+    if (d.side === 'S') return { x: at, y: lv.h * c, w: along, h: thick }
+    if (d.side === 'W') return { x: -thick, y: at, w: thick, h: along }
+    return { x: lv.w * c, y: at, w: thick, h: along }
   }
 
   const placeToy = (view: ToyView, i: number, l: Layout, at: [number, number], lv: Level = level) => {
@@ -238,14 +243,6 @@ export function createHippoGame(api: GameApi): RunningGame {
     else view.toys.forEach((toy, i) => placeToy(toy, i, l, [view.level.toys[i]!.x, view.level.toys[i]!.y], view.level))
   }
 
-  const placeFloaters = (l: Layout) => {
-    for (const f of floaters) {
-      const spot = pondSpot(l, f.k, f.n)
-      f.el.style.left = `${spot.x.toFixed(1)}px`
-      f.el.style.top = `${spot.y.toFixed(1)}px`
-    }
-  }
-
   const relayout = () => {
     if (!root || !tray) return
     const l = computeLayout(tray.level)
@@ -255,7 +252,6 @@ export function createHippoGame(api: GameApi): RunningGame {
     root.style.setProperty('--hp-cell', `${l.cell}px`)
     placeHippo(l)
     placeTray(tray, l)
-    placeFloaters(l)
   }
 
   // ---------- building ----------
@@ -274,11 +270,11 @@ export function createHippoGame(api: GameApi): RunningGame {
     const doors = lv.doors.map((d) => {
       const door = document.createElement('img')
       door.className = 'hp-door'
-      door.alt = `${COLOUR_NAME[d.colour]} ${SYMBOL_NAME[d.colour]} door`
+      door.alt = `${COLOUR_NAME[d.colour]} door`
       door.draggable = false
       door.dataset.side = d.side
       door.dataset.colour = d.colour
-      door.src = art(`doors/door_${COLOUR_NAME[d.colour]}_${d.length}_${d.side.toLowerCase()}.png`)
+      door.src = doorArt(d)
       return { el: door }
     })
     const rocks = lv.rocks.map(() => {
@@ -286,7 +282,7 @@ export function createHippoGame(api: GameApi): RunningGame {
       rock.className = 'hp-rock'
       rock.alt = 'rock'
       rock.draggable = false
-      rock.src = art('rock.png')
+      rock.src = art('rock.webp')
       return rock
     })
     const toys = lv.toys.map((toy, i) => {
@@ -296,7 +292,7 @@ export function createHippoGame(api: GameApi): RunningGame {
       button.dataset.i = String(i)
       button.dataset.colour = toy.colour
       button.dataset.shape = toy.shape
-      button.setAttribute('aria-label', `${COLOUR_NAME[toy.colour]} ${SYMBOL_NAME[toy.colour]} toy`)
+      button.setAttribute('aria-label', `${COLOUR_NAME[toy.colour]} toy`)
       const pic = document.createElement('img')
       pic.alt = ''
       pic.draggable = false
@@ -304,7 +300,7 @@ export function createHippoGame(api: GameApi): RunningGame {
       button.append(pic)
       return { el: button, img: pic }
     })
-    // Doors sit on the rim in floor coordinates, under the toys (a leaving toy slides over its door).
+    // Doors sit on the rim in floor coordinates, under the toys (they never cover a cell).
     floor.append(...doors.map((d) => d.el), ...rocks, ...toys.map((t) => t.el))
     el.append(img, floor)
     return { level: lv, el, floor, toys, doors, rocks }
@@ -312,7 +308,7 @@ export function createHippoGame(api: GameApi): RunningGame {
 
   const preload = (lv: Level | undefined) => {
     if (!lv) return
-    for (const src of [trayArt(lv), ...lv.toys.map((t) => toyArt(t.colour, t.shape))]) {
+    for (const src of [trayArt(lv), ...lv.toys.map((t) => toyArt(t.colour, t.shape)), ...lv.doors.map(doorArt)]) {
       const image = new Image()
       image.src = src
     }
@@ -330,7 +326,7 @@ export function createHippoGame(api: GameApi): RunningGame {
   }
 
   const refreshHint = () => {
-    nextHint = accepting && !cleared(pos) ? hint(level, pos) : null
+    nextHint = accepting && !cleared(pos) && hinter ? (hinter.next(pos)?.move ?? null) : null
     if (root) root.dataset.hint = nextHint ? `${nextHint.toy},${nextHint.dir},${nextHint.cells}` : ''
   }
 
@@ -390,6 +386,13 @@ export function createHippoGame(api: GameApi): RunningGame {
 
   // ---------- feedback ----------
 
+  /** While a brick is dragged, its own door(s) pulse with a soft glow in their colour. */
+  const setDoorPulse = (toyIndex: number | null) => {
+    if (!tray) return
+    const colour = toyIndex === null ? null : level.toys[toyIndex]!.colour
+    tray.doors.forEach((door, d) => door.el.classList.toggle('pulse', colour !== null && level.doors[d]!.colour === colour))
+  }
+
   const flash = (el: Element, cls: string, ms: number) => {
     el.classList.remove(cls)
     void (el as HTMLElement).offsetWidth
@@ -436,133 +439,94 @@ export function createHippoGame(api: GameApi): RunningGame {
     }
   }
 
-  const splash = (x: number, y: number) => {
+  /** The clay poof (fx/poof.webp, 4 frames) where a toy went out. */
+  const poof = (x: number, y: number) => {
     if (!fxLayer || !lay) return
-    const s = document.createElement('img')
-    s.className = 'hp-splash'
-    s.src = art('fx/splash.png')
-    s.alt = ''
-    const unit = lay.cell / 76
-    s.style.left = `${x}px`
-    s.style.top = `${y}px`
-    s.style.setProperty('--hp-splash', `${(260 * unit).toFixed(0)}px`)
-    fxLayer.append(s)
-    const ring = document.createElement('span')
-    ring.className = 'hp-splash-ring'
-    ring.style.left = `${x}px`
-    ring.style.top = `${y}px`
-    fxLayer.append(ring)
-    later(900, () => {
-      s.remove()
-      ring.remove()
-    })
+    const p = document.createElement('span')
+    p.className = 'hp-poof'
+    p.style.backgroundImage = `url("${art('fx/poof.webp')}")`
+    const size = lay.cell * 1.5
+    p.style.width = p.style.height = `${size.toFixed(1)}px`
+    p.style.left = `${(x - size / 2).toFixed(1)}px`
+    p.style.top = `${(y - size / 2).toFixed(1)}px`
+    fxLayer.append(p)
+    later(reduced() ? 260 : 420, () => p.remove())
   }
 
   // ---------- leaving ----------
 
+  /**
+   * The toy slides on through its door into the dark opening, is clipped there (it never goes over
+   * the frame or the grass), vanishes, and the door poofs. No pond: DESIGN.md v2.
+   */
   const leave = (toyIndex: number, dir: Side, shownCells: number) => {
-    if (!tray || !lay || !root) return
+    if (!tray || !lay || !root || !fxLayer) return
     const view = tray.toys[toyIndex]!
     const toy = level.toys[toyIndex]!
-    const total = level.toys.length
-    const order = level.toys.length - pos.filter(Boolean).length
+    const start = pos[toyIndex]!
     pos = apply(level, pos, { toy: toyIndex, dir, cells: -1 })
     moveCount++
     root.dataset.moves = String(moveCount)
-    flights++
+    leaving++
     refreshHint()
     armIdle()
     const l = lay
+    const lv = level
     const [dx, dy] = DIRS[dir]
+    const [sw, sh] = size(toy.shape)
     view.el.classList.remove('lift', 'hint')
     view.el.classList.add('leaving')
     view.el.disabled = true
+    setDoorPulse(null)
     api.play('tap')
-    // 1) squash through the door.
+    // Where the toy stops being visible: a little way into the opening (half the rim), floor coordinates.
+    const rim = TRAY_ART.rim[dir.toLowerCase() as 'n'] * (l.cell / TRAY_ART.cell)
+    const sill = rim * 0.5
+    const inset = l.cell * TOY_INSET
+    const boxW = sw * l.cell - 2 * inset
+    const boxH = sh * l.cell - 2 * inset
+    // The toy's box at rest (floor coordinates), before the slide offset.
+    const left = start[0] * l.cell + inset
+    const top = start[1] * l.cell + inset
+    const limit = dir === 'N' ? -sill : dir === 'S' ? lv.h * l.cell + sill : dir === 'W' ? -sill : lv.w * l.cell + sill
+    // Slide until the whole toy is past the limit.
+    const travelCells = (dir === 'N' ? top + boxH - limit : dir === 'S' ? limit - top : dir === 'W' ? left + boxW - limit : limit - left) / l.cell
     const from = shownCells
-    const through = from + 1.15
+    const to = Math.max(from + 0.2, travelCells)
+    const clip = (offset: number) => {
+      // How much of the toy (its own px) lies past the limit, measured from its leading side.
+      const shift = offset * l.cell
+      if (dir === 'S') return `inset(0 0 ${Math.max(0, top + shift + boxH - limit).toFixed(1)}px 0)`
+      if (dir === 'N') return `inset(${Math.max(0, limit - (top - shift)).toFixed(1)}px 0 0 0)`
+      if (dir === 'E') return `inset(0 ${Math.max(0, left + shift + boxW - limit).toFixed(1)}px 0 0)`
+      return `inset(0 0 0 ${Math.max(0, limit - (left - shift)).toFixed(1)}px)`
+    }
     frames(
-      reduced() ? 120 : 230,
+      reduced() ? 160 : 300,
       (t) => {
-        const e = t * t
-        const along = from + (through - from) * e
-        const sx = dx ? 1 + 0.1 * e : 1 - 0.12 * e
-        const sy = dy ? 1 + 0.1 * e : 1 - 0.12 * e
-        view.el.style.transform = `translate(${(dx * along * l.cell).toFixed(1)}px, ${(dy * along * l.cell).toFixed(1)}px) scale(${sx.toFixed(3)}, ${sy.toFixed(3)})`
-      },
-      () => fly(view, toy, dir, order, total),
-    )
-  }
-
-  const fly = (view: ToyView, toy: Level['toys'][number], dir: Side, k: number, n: number) => {
-    if (!root || !lay || !flyFront || !flyBack || !pondLayer) return
-    const host = root.getBoundingClientRect()
-    const box = view.img.getBoundingClientRect()
-    const w = box.width
-    const h = box.height
-    const x0 = box.left - host.left + w / 2
-    const y0 = box.top - host.top + h / 2
-    view.el.remove()
-    const behind = dir === 'N'
-    const flyer = document.createElement('img')
-    flyer.className = 'hp-flyer'
-    flyer.src = view.img.src
-    flyer.alt = ''
-    flyer.style.width = `${w}px`
-    flyer.style.height = `${h}px`
-    ;(behind ? flyBack : flyFront).append(flyer)
-    const l = lay
-    const spot = pondSpot(l, k, n)
-    const x1 = spot.x
-    const y1 = spot.y - 6
-    // North doors hop over the standing tray and fall behind it; the rest arc down into the pond.
-    const cx = behind ? x0 + (x1 - x0) * 0.25 : (x0 + x1) / 2
-    const cy = behind ? l.tray.y - Math.min(170, l.tray.y + 30) * 0.9 : Math.min(y0, y1) - 90
-    const spin = (DIRS[dir][0] || 1) * 0.6
-    const dur = reduced() ? 380 : behind ? 1000 : 760
-    frames(
-      dur,
-      (t) => {
-        const u = 1 - t
-        const x = u * u * x0 + 2 * u * t * cx + t * t * x1
-        const y = u * u * y0 + 2 * u * t * cy + t * t * y1
-        const s = 1 - 0.5 * easeOut(t)
-        flyer.style.transform = `translate(${(x - w / 2).toFixed(1)}px, ${(y - h / 2).toFixed(1)}px) rotate(${(spin * t).toFixed(3)}rad) scale(${s.toFixed(3)})`
+        const along = from + (to - from) * t * t
+        view.el.style.transform = `translate(${(dx * along * l.cell).toFixed(1)}px, ${(dy * along * l.cell).toFixed(1)}px)`
+        view.el.style.clipPath = clip(along)
       },
       () => {
-        flyer.remove()
-        land(toy, view.img.src, w, h, k, n)
+        view.el.remove()
+        // Poof at the middle of the door the toy went through.
+        if (root && tray) {
+          const host = root.getBoundingClientRect()
+          const floor = tray.floor.getBoundingClientRect()
+          const cx = floor.left - host.left + (dir === 'W' ? -sill : dir === 'E' ? lv.w * l.cell + sill : left + boxW / 2)
+          const cy = floor.top - host.top + (dir === 'N' ? -sill : dir === 'S' ? lv.h * l.cell + sill : top + boxH / 2)
+          poof(cx, cy)
+        }
+        api.play('pop')
+        api.play('happy')
+        rig?.fire('happy')
+        leaving--
+        gone++
+        if (root) root.dataset.out = String(gone)
+        if (cleared(pos) && leaving === 0) later(reduced() ? 200 : 420, trayDone)
       },
     )
-  }
-
-  const land = (_toy: Level['toys'][number], src: string, w: number, h: number, k: number, n: number) => {
-    if (!pondLayer || !lay) return
-    const spot = pondSpot(lay, k, n)
-    const f = document.createElement('div')
-    f.className = 'hp-floater'
-    const pic = document.createElement('img')
-    pic.src = src
-    pic.alt = ''
-    pic.style.width = `${w * 0.5}px`
-    pic.style.height = `${h * 0.5}px`
-    // Half under water: the box shows the top ~58 % of the toy.
-    f.style.width = `${w * 0.5}px`
-    f.style.height = `${h * 0.5 * 0.58}px`
-    pic.style.animationDelay = `${-k * 370}ms`
-    f.append(pic)
-    f.style.left = `${spot.x}px`
-    f.style.top = `${spot.y}px`
-    pondLayer.append(f)
-    floaters.push({ el: f, k, n })
-    splash(spot.x, spot.y)
-    api.play('pop')
-    api.play('happy')
-    rig?.fire('happy')
-    flights--
-    landed++
-    if (root) root.dataset.landed = String(landed)
-    if (cleared(pos) && flights === 0) trayDone()
   }
 
   // ---------- trays ----------
@@ -579,7 +543,8 @@ export function createHippoGame(api: GameApi): RunningGame {
     const finished = level.level
     api.saveHippoTray(finished >= TRAY_COUNT ? 1 : finished + 1)
     later(2600, () => {
-      if (finished >= TRAY_COUNT) api.onWin({ next: false })
+      // After the last tray: the rubber-duck sticker (sticker/rubber-duck.webp) on the celebration.
+      if (finished >= TRAY_COUNT) api.onWin({ next: false, previewHtml: `<img class="hp-duck" alt="rubber duck sticker" src="${art('sticker/rubber-duck.webp')}">` })
       else nextTray()
     })
   }
@@ -598,11 +563,13 @@ export function createHippoGame(api: GameApi): RunningGame {
     tray = view
     level = view.level
     pos = startPos(level)
+    hinter = new Hinter(level)
     moveCount = 0
-    landed = 0
+    gone = 0
+    leaving = 0
     root.dataset.tray = String(level.level)
     root.dataset.moves = '0'
-    root.dataset.landed = '0'
+    root.dataset.out = '0'
     root.dataset.state = 'enter'
     const done = () => {
       old?.el.remove()
@@ -623,12 +590,8 @@ export function createHippoGame(api: GameApi): RunningGame {
         },
         done,
       )
-      for (const f of floaters) f.el.remove()
-      floaters = []
       return
     }
-    const oldFloaters = floaters
-    floaters = []
     const dist = width
     frames(
       fromRight && old ? 1000 : 900,
@@ -636,14 +599,9 @@ export function createHippoGame(api: GameApi): RunningGame {
         const e = ease(t)
         view.el.style.transform = `translateX(${(dist * (1 - e)).toFixed(1)}px)`
         if (old) old.el.style.transform = `translateX(${(-dist * e).toFixed(1)}px)`
-        for (const f of oldFloaters) {
-          f.el.style.translate = `${(-(l.portrait ? 260 : 420) * e).toFixed(1)}px 0`
-          f.el.style.opacity = String(1 - e)
-        }
       },
       () => {
         view.el.style.transform = ''
-        for (const f of oldFloaters) f.el.remove()
         done()
       },
     )
@@ -740,8 +698,10 @@ export function createHippoGame(api: GameApi): RunningGame {
     }
     const view = tray.toys[i]!
     view.el.classList.remove('settle')
+    // No ring, circle or highlight on touch (t119u): the brick only lifts a touch and follows the finger.
     view.el.classList.add('lift')
     view.el.style.transform = 'scale(1.06)'
+    setDoorPulse(i)
     api.play('tap')
   }
 
@@ -817,6 +777,7 @@ export function createHippoGame(api: GameApi): RunningGame {
     if (!d || event.pointerId !== d.pointer || !tray || !lay) return
     drag = null
     const view = tray.toys[d.toy]!
+    setDoorPulse(null)
     if (d.axis) {
       const hi = d.pos.cells
       const lo = -d.neg.cells
@@ -861,22 +822,21 @@ export function createHippoGame(api: GameApi): RunningGame {
         api.speak('hippoHint')
         armIdle()
       })
-      ripples = document.createElement('div')
+      // She sits in the water: the painted lip and ripples (fx/) lie over her faded lower half.
+      waterline = document.createElement('img')
+      waterline.className = 'hp-waterline'
+      waterline.alt = ''
+      waterline.draggable = false
+      waterline.src = art('fx/waterline.webp')
+      ripples = document.createElement('span')
       ripples.className = 'hp-ripples'
-      ripples.innerHTML = '<span></span><span></span><span></span><i></i>'
-      hippoWrap.append(rig.el, ripples)
-      pondLayer = document.createElement('div')
-      pondLayer.className = 'hp-layer hp-pond'
-      flyBack = document.createElement('div')
-      flyBack.className = 'hp-layer hp-fly-back'
+      ripples.style.backgroundImage = `url("${art('fx/ripples.webp')}")`
+      hippoWrap.append(rig.el, ripples, waterline)
       trayLayer = document.createElement('div')
       trayLayer.className = 'hp-layer hp-trays'
-      flyFront = document.createElement('div')
-      flyFront.className = 'hp-layer hp-fly-front'
       fxLayer = document.createElement('div')
       fxLayer.className = 'hp-layer hp-fx'
-      // Hippo sits in front of the cattails; the pond toys bob in front of her.
-      root.append(hippoWrap, pondLayer, flyBack, trayLayer, flyFront, fxLayer)
+      root.append(hippoWrap, trayLayer, fxLayer)
       stage.append(root)
       root.addEventListener('pointerdown', onDown)
       root.addEventListener('pointermove', onMove)

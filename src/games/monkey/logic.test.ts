@@ -21,6 +21,7 @@ import {
 } from './logic.ts'
 import { freshMonkey, recordWin } from './progress.ts'
 import { bunchAngles, slotLayout } from './slots.ts'
+import { RISE_STEPS } from './rise.ts'
 
 function balloon(partial: Partial<Balloon> & Pick<Balloon, 'id'>): Balloon {
   return {
@@ -124,11 +125,11 @@ describe('balloon v3 levels', () => {
     expect(swapped.popped).toBe(5)
   })
 
-  it('finishes the climb in eight matching pops and never opens a boss balloon', () => {
+  it('finishes the climb in one matching pop per climb step and never opens a boss balloon', () => {
     let state = createRound(12, () => 0)
-    expect(state.target).toMatchObject({ mode: 'color', color: 'red', goal: 8 })
+    expect(state.target).toMatchObject({ mode: 'color', color: 'red', goal: RISE_STEPS.length })
     expect(specFor(12).boss).toBe(false)
-    for (let i = 1; i <= 8; i++) {
+    for (let i = 1; i <= RISE_STEPS.length; i++) {
       const next = popBalloon(withBalloon(state, balloon({ id: i, color: 'red' })), i)
       expect(next.result.type).toBe('correct')
       state = next.state

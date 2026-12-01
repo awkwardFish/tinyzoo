@@ -2246,14 +2246,27 @@ input[type="range"]::-webkit-slider-thumb {
   .level-map { grid-template-rows: repeat(3, minmax(104px, 1fr)); }
 }
 
-/* Hub, portrait: the sign back to the title sits by the gate, bottom-right above the home indicator
-   (layout.json safe area), clear of every pen. Top-left it dropped onto the hippo under a notch. */
+/* Hub, portrait: the sign back to the title sits by the gate, bottom-left above the home indicator
+   (layout.json safe area), clear of every pen. Top-left it dropped onto the hippo under a notch;
+   bottom-right is where the test host's badge sits. */
 .hub-screen[data-layout='tall'] .hub-bar .book {
   top: auto;
-  left: auto;
+  right: auto;
   bottom: calc(var(--safe-b) + 14px);
-  right: calc(var(--safe-r, 0px) + 14px);
+  left: calc(var(--safe-l, 0px) + 14px);
 }
 /* Room under the last row so every tile can scroll clear of the host's corner badge
    (Netlify injects one on this plan, bottom-right, and it takes taps). */
 .level-map { padding-bottom: calc(var(--safe-b) + 64px); }
+
+/* Portrait play: the strip over the log is decoration only. Balloons rise into view above it, so the
+   test host's corner badge (bottom-right, 64px tall) never covers one that can be tapped. clip-path
+   also stops taps on the hidden part. */
+@media (orientation: portrait) {
+  .monkey-game[data-mode='play'] .field {
+    --log-band: calc(var(--safe-b) + 72px);
+    clip-path: inset(-40px 0 var(--log-band) 0);
+    -webkit-mask-image: linear-gradient(to top, transparent var(--log-band), #000 calc(var(--log-band) + 28px));
+    mask-image: linear-gradient(to top, transparent var(--log-band), #000 calc(var(--log-band) + 28px));
+  }
+}

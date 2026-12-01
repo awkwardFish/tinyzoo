@@ -136,9 +136,13 @@ test('the held balloon stays in his fist through pops and misses', async ({ page
   await page.screenshot({ path: `${ARTIFACTS}/still-v3-hold.png` })
 })
 
-test('finale bunch, trunk, and seat', async ({ page }) => {
+for (const [W, H] of [
+  [390, 844],
+  [844, 390],
+] as const) {
+test(`finale climbs step by step to a branch near the top at ${W}x${H}`, async ({ page }) => {
   test.setTimeout(150_000)
-  await boot(page, 12, 390, 844)
+  await boot(page, 12, W, H)
   await page.waitForTimeout(400)
   const tree = () =>
     page.evaluate(() => {
@@ -161,24 +165,35 @@ test('finale bunch, trunk, and seat', async ({ page }) => {
   const start = await tree()
   expect(start?.attached).toBe(true)
   // He starts on the log, low in the frame.
-  expect(start!.rider.bottom / 844).toBeGreaterThan(0.7)
+  expect(start!.rider.bottom / H).toBeGreaterThan(0.7)
+  // The branch waits in the upper half from the start, and does not move while he climbs.
+  expect(start!.branch.top / H).toBeLessThan(0.5)
   expect(Number(start?.bunch)).toBeGreaterThanOrEqual(2)
   expect(start?.angles.every((angle) => Math.abs(angle) <= 25)).toBe(true)
   expect(start?.target).toBeGreaterThanOrEqual(88)
+  if (W > H) await page.screenshot({ path: `${ARTIFACTS}/still-v3-finale-start-land.png` })
   await page.screenshot({ path: `${ARTIFACTS}/still-v3-finale-start.png` })
 
-  expect(await tapKind(page, 'yes')).toBe(true)
-  await page.waitForTimeout(500)
-  expect(await tapKind(page, 'yes')).toBe(true)
-  await page.waitForTimeout(700)
-  await page.screenshot({ path: `${ARTIFACTS}/still-v3-finale-rise.png` })
+  // Each balloon lifts him one step: always up, the same step each time.
+  const tops: number[] = []
+  for (let i = 0; i < 3; i++) {
+    expect(await tapKind(page, 'yes')).toBe(true)
+    await page.waitForTimeout(1300)
+    tops.push((await tree())!.rider.top)
+  }
+  expect(tops[1]!).toBeLessThan(tops[0]! - H * 0.04)
+  expect(tops[2]!).toBeLessThan(tops[1]! - H * 0.04)
+  expect(Math.abs(tops[0]! - tops[1]! - (tops[1]! - tops[2]!))).toBeLessThan(H * 0.02)
+  const still = await tree()
+  expect(Math.abs(still!.branch.top - start!.branch.top)).toBeLessThan(1)
+  await page.screenshot({ path: `${ARTIFACTS}/still-v3-finale-rise-${W}x${H}.png` })
   const rising = await page.evaluate(() => ({
     flying: document.querySelector('.hold')?.classList.contains('flying'),
     bunch: Number(document.querySelector('.bunch')?.getAttribute('data-count') ?? 0),
     angles: [...document.querySelectorAll('.bunch-string')].map((node) => Number(node.getAttribute('data-angle'))),
   }))
   expect(rising.flying).toBe(true)
-  expect(rising.bunch).toBeGreaterThanOrEqual(4)
+  expect(rising.bunch).toBeGreaterThanOrEqual(5)
   expect(rising.angles.every((angle) => Math.abs(angle) <= 25)).toBe(true)
   const during = await tree()
   expect(during?.attached).toBe(true)
@@ -193,7 +208,9 @@ test('finale bunch, trunk, and seat', async ({ page }) => {
   expect(end!.rider.left).toBeLessThan(end!.branch.right - 10)
   expect(end!.rider.bottom).toBeGreaterThan(end!.branch.top)
   expect(end!.rider.bottom).toBeLessThan(end!.branch.bottom)
+  expect(end!.branch.top / H).toBeLessThan(0.5)
 })
+}
 
 test('hub and elephant still open', async ({ page }) => {
   test.setTimeout(60_000)

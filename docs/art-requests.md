@@ -71,3 +71,17 @@ Raised while wiring art/v1 into the game. Nothing here was drawn or edited by th
 - The panda's head tilt.
 - The turtle is blurry in portrait.
 - The monkey's expressions.
+
+## Round 3 (Erez, `rive-v1`)
+
+### 8. monkey: `rise-heights.json` (coming with Erez's next art push)
+
+- **Asset:** `art/v1/rive/monkey/rise-heights.json`, one number per climb step, low to high.
+- **Format the build reads:** a list (`[0, 0.25, 0.5, 0.75, 1]`), or `{ "heights": [...] }` / `{ "steps": [...] }`; items can be plain numbers or `{ "y": n }`. Values from 0 to 1 are a share of the climb: 0 = feet just above the log, 1 = feet at the branch top. Any other units (pixels, art units) are scaled so the lowest step is 0 and the highest is 1. If the file is missing or unreadable the build uses five evenly spaced steps.
+- **Used in:** monkey level 12 (the finale). The number of steps sets how many balloons the finale asks for: one balloon lifts him one step. No code change is needed when the file lands; it is picked up at build time.
+- **Framing (code, not art):** the camera does not move. The hanging figure, bunch top to feet, is 40% of the screen height in both orientations, so the branch sits at the same height share in portrait and landscape (about 45% down). In landscape that makes the finale monkey about half the size he is on other levels.
+
+### Note: the test host's corner badge
+
+- Netlify's plan adds a "Powered by Netlify" badge (bottom-right, about 200x64 px) that cannot be turned off. Accepted for test builds; hosting without a badge is to be picked before launch.
+- Meanwhile, in portrait nothing that can be tapped sits under it: balloons rise into view above a 72 px strip over the log (plus the home-indicator inset), the hub's sign is bottom-left, and the level map has room underneath its last row.

@@ -9,7 +9,8 @@
     "preview": "vite preview --host 0.0.0.0 --port 43123 --strictPort",
     "test": "vitest run",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "check:layout": "node scripts/compare-games.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

@@ -23,7 +23,13 @@ npm run lint
 npm run typecheck
 npm run build     # static site in dist/
 npm run preview   # serve the production build
+npm run check:layout   # every game that plays on main must look the same on this branch
 ```
+
+`check:layout` builds `main` and this tree, opens every game playable on `main` (each monkey level) at
+390x844 and 844x390 with the same random seed and a frozen clock, and fails if any element moves or the
+pictures differ. The main | branch | diff pictures go to `compare-results/`. `--base <ref>`, `--sizes`,
+`--games` and `--levels` narrow it.
 
 ## Deploy
 

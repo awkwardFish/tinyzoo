@@ -96,3 +96,15 @@ These were in progress with Grok Bot from the same playtest; Erez approved the s
 
 - Netlify's plan adds a "Powered by Netlify" badge (bottom-right, about 200x64 px) that cannot be turned off. Accepted for test builds; hosting without a badge is to be picked before launch.
 - Meanwhile, in portrait nothing that can be tapped sits under it: balloons rise into view above a 72 px strip over the log (plus the home-indicator inset), the hub's sign is bottom-left, and the level map has room underneath its last row.
+
+## Loading on a slow connection (`hub-lazy-load`)
+
+### 9. Lighter copies of the layered scene layers
+
+- **Why:** a game can't open until its scene has loaded (the scene and the animal fade in together). The PNG layers are about 4.8 MB per scene, which takes about 27 s on Chrome's "Slow 4G" (180 KB/s) and is now most of the wait after a tap.
+- **Asked for:** WebP (or AVIF) copies of `far.png`, `mid.png`, `fg-left.png` and `fg-right.png` in `art/v1/scenes/<scene>/`, same pixel size and alpha, next to the PNGs, for `monkey` and `elephant` (and later scenes). Aim for about 1 MB a scene with no visible banding on the sky edges and leaves. The code will prefer them when present.
+- **Not changing:** the PNGs stay the source.
+
+### Note: hub stills (code, not art)
+
+- `src/assets/hub-stills/` holds small WebP copies (160/320/480 px wide) of each `art/v1/animals/<animal>/assembled.png`, made by `scripts/make-hub-stills.mjs`, so the hub shows every animal without the Rive files. They are cropped to the rig body box and are not new drawings. If an animal's rest pose changes, rerun the script; hand-made stills can replace them at the same paths.

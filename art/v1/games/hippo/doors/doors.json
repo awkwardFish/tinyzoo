@@ -1,0 +1,25 @@
+{
+  "version": 4,
+  "style": "chunky-rim-frame",
+  "cell": 512,
+  "rim_px": {
+    "n": 197,
+    "e": 183,
+    "s": 172,
+    "w": 186
+  },
+  "pad_px": 20,
+  "overhang_px": 56,
+  "pride_px": 44,
+  "place": "Doors sit wherever the level places them along the rim; they are not centred on the side. Snap each door to the exact cell span it serves so a brick lines up cleanly: the opening is centred on cells [start, start+length) of that row or column. Sprite size is (length\u00d7512 + 2\u00d7overhang) along the rim and (rim_px[side] + pride) thick. Place so the inner edge is flush with the floor/cell join (origin = pad + rim; x = origin + start\u00d7cell \u2212 overhang on N/S, y = origin + start\u00d7cell \u2212 overhang on E/W). The overhang sits only on neighbouring rim wood, never on playable cells. Pride hangs off the outer edge of the tray, not inward. The sprite is an opaque chunky clay frame in the matching brick colour plus a dark inner opening (do not punch through to grass). No symbols. Toys slide out through the opening and vanish.",
+  "opening": {
+    "inset_x_px": 20,
+    "sill_frac_of_thickness": 0.5,
+    "corner_r_px": 52,
+    "overhang_px": 56,
+    "pride_px": 44,
+    "symbol": "none \u2014 colour alone identifies the door",
+    "fill": "uniform saturated clay, same hue as the matching brick; clean shading only (highlight on top, slight shade below); dark tinted hollow, not grass or grey-green"
+  },
+  "files": "doors/door_{colour}_{1,2}_{n,e,s,w}.png and sibling .webp"
+}

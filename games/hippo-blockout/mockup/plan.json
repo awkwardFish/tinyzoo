@@ -1,3 +1,4 @@
-[{"level": 2, "cue": "Each toy to its door!"},
- {"level": 6, "cue": "Each toy to its door!", "bump": {"brick": 0, "dir": "N"}},
- {"level": 10, "cue": "Lots of toys! Each to its door!", "hint": true}]
+[
+  {"level": 8, "cue": "A bigger tray! Each toy to its door!"},
+  {"level": 15, "cue": "A deep tray! Plan your path."}
+]

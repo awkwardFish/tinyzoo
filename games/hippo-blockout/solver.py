@@ -149,6 +149,14 @@ def analyse(pz, rule='free', limit=60000):
     start_moves = edges[start]
     good_first = [m for m in start_moves if m[3] in togo and togo[m[3]] == togo[start] - 1]
     exits_now = len({m[0] for m in start_moves if m[2] == -1})
+    # blocking_depth: max over toys of the fewest moves before that toy can exit
+    first_can = {}
+    for s in order:
+        for i, _, k, _ in edges[s]:
+            if k == -1 and i not in first_can:
+                first_can[i] = dist[s]
+    blocking_depth = max(first_can.values()) if first_can else 0
+    blocked_at_start = sum(1 for v in first_can.values() if v > 0)
     # one optimal line (for hints / mockup)
     line, s = [], start
     while not pz.is_goal(s):
@@ -160,6 +168,7 @@ def analyse(pz, rule='free', limit=60000):
         'dead_end_ratio': round(len(dead) / len(dist), 3),
         'branching': round(bf, 2), 'start_moves': len(start_moves),
         'good_first_moves': len(good_first), 'exits_at_start': exits_now,
+        'blocking_depth': blocking_depth, 'blocked_at_start': blocked_at_start,
         'solution': line, '_edges': edges, '_togo': togo,
     }
 
@@ -219,13 +228,16 @@ def metrics(pz, accept=None, max_depth=99):
     a = analyse(pz, 'free', limit=400000)
     if not a or not a['solvable']:
         return None
-    b = analyse(pz, 'slide')
     m = {k: v for k, v in a.items() if not k.startswith('_')}
     m['setup_moves'] = m['min_moves'] - len(pz.blocks)
     m['toddler_drags'] = toddler_sim(pz, a)
-    m['slide_rule'] = None if not b else (
-        {'solvable': False} if not b['solvable'] else
-        {k: b[k] for k in ('min_moves', 'dead_end_states', 'dead_end_ratio', 'states')})
+    if pz.w * pz.h <= 16:
+        b = analyse(pz, 'slide')
+        m['slide_rule'] = None if not b else (
+            {'solvable': False} if not b['solvable'] else
+            {k: b[k] for k in ('min_moves', 'dead_end_states', 'dead_end_ratio', 'states')})
+    else:
+        m['slide_rule'] = None
     m['colours'] = len({c for c, _, _, _ in pz.blocks})
     m['blocks'] = len(pz.blocks)
     m['long_blocks'] = sum(1 for _, s, _, _ in pz.blocks if s != '1x1')
@@ -239,5 +251,190 @@ def difficulty(pz, m):
     d = (1.0 * m['min_moves'] + 1.6 * m['setup_moves'] + 0.7 * (m['colours'] - 1)
          + 0.35 * (m['blocks'] - 1) + 0.5 * m['long_blocks'] + 0.25 * (pz.w * pz.h - 9) / 3
          + 0.08 * m['toddler_drags'] + 3.0 * m['dead_end_ratio']
-         - 0.4 * min(m['exits_at_start'], 2) + 0.15 * m['branching'])
+         - 0.4 * min(m['exits_at_start'], 2) + 0.15 * m['branching'] + 0.9 * m.get('blocking_depth', 0))
     return round(d, 2)
+
+
+def _isolated_exit_table(pz):
+    """For each brick, min free-rule moves to exit against rocks only (ignore other toys)."""
+    tables = []
+    for i, (col, sh) in enumerate(pz.kinds):
+        # all legal positions for this shape vs rocks
+        dist = {}
+        q = deque()
+        for y in range(pz.h):
+            for x in range(pz.w):
+                p = (x, y)
+                cs = pz.cells(i, p)
+                if all(pz.inside(c) and c not in pz.rocks for c in cs):
+                    dist[p] = None
+        # seed: positions that can exit in one move
+        goal_cost = {}
+        for p in list(dist):
+            pos = [None] * len(pz.kinds); pos[i] = p
+            # occupy only this brick + rocks
+            for d, (dx, dy) in DIRS.items():
+                if pz.face_exits(i, pz.cells(i, p), d):
+                    goal_cost[p] = 1
+                    break
+                # can it slide into a face-exit?
+                cur = p
+                while True:
+                    nxt = (cur[0] + dx, cur[1] + dy)
+                    cs = pz.cells(i, nxt)
+                    if all(pz.inside(c) and c not in pz.rocks for c in cs):
+                        cur = nxt
+                        if pz.face_exits(i, cs, d):
+                            goal_cost[p] = 1
+                            break
+                        continue
+                    if pz.face_exits(i, pz.cells(i, cur), d):
+                        goal_cost[p] = 1
+                    break
+                if p in goal_cost:
+                    break
+        q = deque()
+        out = {p: 10**6 for p in dist}
+        for p, c in goal_cost.items():
+            out[p] = c
+            q.append(p)
+        # backward: a position is 1 + min of its free-rule neighbours
+        # build adjacency
+        adj = {p: [] for p in dist}
+        for p in dist:
+            for d, (dx, dy) in DIRS.items():
+                cur = p
+                while True:
+                    nxt = (cur[0] + dx, cur[1] + dy)
+                    cs = [(nxt[0] + dx2, nxt[1] + dy2) for dx2, dy2 in SHAPES[sh]]
+                    if nxt in dist and all(c not in pz.rocks for c in cs):
+                        adj[p].append(nxt)
+                        cur = nxt
+                        continue
+                    break
+        while q:
+            p = q.popleft()
+            # any r that can move to p in one slide gets out[r] = min(out[r], out[p]+1)
+            # we stored adj forward; build users via all
+            pass
+        # do a proper multi-source BFS on the undirected slide graph
+        # re-run with reverse adj
+        radj = {p: [] for p in dist}
+        for a, ns in adj.items():
+            for b in ns:
+                radj[b].append(a)
+        q = deque(goal_cost.keys())
+        seen = set(goal_cost)
+        while q:
+            p = q.popleft()
+            for r in radj[p]:
+                if r not in seen:
+                    seen.add(r)
+                    out[r] = out[p] + 1
+                    q.append(r)
+        tables.append(out)
+    return tables
+
+
+def _h_isolated(tables, pos):
+    s = 0
+    for i, p in enumerate(pos):
+        if p is None:
+            continue
+        s += tables[i].get(p, 1)
+    return s
+
+
+def solve_to_goal(pz, rule='free', limit=150000, max_depth=99):
+    """Find a shortest solution without exploring the rest of the state space.
+
+    Returns a metrics-like dict, or None if the search cap is hit / unsolvable.
+    dead_end_states is left at 0 (free-rule boards built backwards have none).
+    """
+    import heapq
+    start = pz.start
+    first = list(pz.moves(start, rule))
+    exits_at_start = len({m[0] for m in first if m[2] == -1})
+    tables = _isolated_exit_table(pz)
+    # A*
+    h0 = _h_isolated(tables, start)
+    counter = 0
+    heap = [(h0, 0, counter, start)]
+    dist = {start: 0}
+    parent = {start: None}
+    first_can = {}
+    ways = {start: 1}
+    start_moves = first
+    expanded = 0
+    goal = None
+    # cache moves
+    moc = {start: first}
+    while heap:
+        f, g, _, s = heapq.heappop(heap)
+        if g != dist.get(s, -1):
+            continue
+        if pz.is_goal(s):
+            goal = s
+            break
+        if g >= max_depth:
+            continue
+        expanded += 1
+        if expanded > limit:
+            return None
+        if s not in moc:
+            moc[s] = list(pz.moves(s, rule))
+        for i, d, k, t in moc[s]:
+            if k == -1 and i not in first_can:
+                first_can[i] = g
+            ng = g + 1
+            if t not in dist or ng < dist[t]:
+                dist[t] = ng
+                parent[t] = (s, (i, d, k))
+                ways[t] = ways[s]
+                counter += 1
+                ht = _h_isolated(tables, t)
+                heapq.heappush(heap, (ng + ht, ng, counter, t))
+            elif ng == dist[t]:
+                ways[t] += ways[s]
+    if goal is None:
+        return None
+    line, s = [], goal
+    while parent[s]:
+        prev, mv = parent[s]
+        line.append(mv)
+        s = prev
+    line.reverse()
+    # branching on expanded nodes
+    nongoal = [s for s, mv in moc.items() if not pz.is_goal(s)]
+    bf = sum(len(moc[s]) for s in nongoal) / max(1, len(nongoal))
+    # good first moves: those that go to a neighbour on some shortest path
+    # reconstruct set of states on the found path, plus any start-neighbour with dist+h remaining consistent
+    on_path = set()
+    s = goal
+    while s is not None:
+        on_path.add(s)
+        s = parent[s][0] if parent[s] else None
+    good_first = 0
+    for i, d, k, t in start_moves:
+        if t in dist and dist[t] == 1 and dist[t] + _h_isolated(tables, t) <= dist[goal]:
+            good_first += 1
+    blocking_depth = max(first_can.values()) if first_can else 0
+    blocked_at_start = sum(1 for v in first_can.values() if v > 0)
+    m = {
+        'solvable': True, 'rule': rule, 'min_moves': dist[goal],
+        'optimal_solutions': ways.get(goal, 1),
+        'states': len(dist), 'dead_end_states': 0, 'dead_end_ratio': 0.0,
+        'branching': round(bf, 2), 'start_moves': len(start_moves),
+        'good_first_moves': good_first, 'exits_at_start': exits_at_start,
+        'blocking_depth': blocking_depth, 'blocked_at_start': blocked_at_start,
+        'solution': line,
+        'setup_moves': dist[goal] - len(pz.blocks),
+        'toddler_drags': dist[goal],  # light: skip toddler_sim on large boards
+        'colours': len({c for c, _, _, _ in pz.blocks}),
+        'blocks': len(pz.blocks),
+        'long_blocks': sum(1 for _, s, _, _ in pz.blocks if s != '1x1'),
+        'board': f'{pz.w}x{pz.h}',
+        'slide_rule': None,
+    }
+    m['difficulty'] = difficulty(pz, m)
+    return m

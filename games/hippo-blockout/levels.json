@@ -1,6 +1,6 @@
 {
  "game": "hippo-toy-slide",
- "version": 1,
+ "version": 2,
  "rule": "free",
  "legend": {
   "R": "red / heart",
@@ -12,7 +12,7 @@
   {
    "level": 1,
    "name": "First slide",
-   "introduces": "drag one toy brick through its door",
+   "introduces": "drag one toy through its door",
    "board": {
     "w": 3,
     "h": 3
@@ -51,6 +51,8 @@
     "start_moves": 5,
     "good_first_moves": 1,
     "exits_at_start": 1,
+    "blocking_depth": 0,
+    "blocked_at_start": 0,
     "toddler_drags": 1.3,
     "colours": 1,
     "blocks": 1,
@@ -64,12 +66,12 @@
     }
    },
    "aesthetics": 1.685,
-   "candidates_considered": 36
+   "candidates_considered": 24
   },
   {
    "level": 2,
    "name": "Two colours",
-   "introduces": "colour (and symbol) matching: each brick has its own door; a wrong door is shut",
+   "introduces": "colour and symbol matching; a wrong door is shut",
    "board": {
     "w": 3,
     "h": 3
@@ -85,8 +87,8 @@
     {
      "colour": "B",
      "shape": "1x1",
-     "x": 1,
-     "y": 0
+     "x": 2,
+     "y": 2
     }
    ],
    "doors": [
@@ -97,7 +99,7 @@
      "colour": "R"
     },
     {
-     "side": "N",
+     "side": "W",
      "start": 1,
      "length": 1,
      "colour": "B"
@@ -112,338 +114,45 @@
     {
      "brick": 1,
      "dir": "N",
+     "cells": 1
+    },
+    {
+     "brick": 1,
+     "dir": "W",
      "cells": -1
     }
    ],
    "metrics": {
-    "min_moves": 2,
-    "setup_moves": 0,
+    "min_moves": 3,
+    "setup_moves": 1,
     "optimal_solutions": 2,
     "states": 91,
     "dead_end_states": 0,
     "branching": 6.67,
-    "start_moves": 7,
+    "start_moves": 9,
     "good_first_moves": 2,
-    "exits_at_start": 2,
-    "toddler_drags": 2.6,
+    "exits_at_start": 1,
+    "blocking_depth": 2,
+    "blocked_at_start": 1,
+    "toddler_drags": 4.5,
     "colours": 2,
     "blocks": 2,
     "long_blocks": 0,
-    "difficulty": 3.46,
-    "slide_rule": {
-     "min_moves": 2,
-     "dead_end_states": 62,
-     "dead_end_ratio": 0.912,
-     "states": 68
-    }
-   },
-   "aesthetics": 2.87,
-   "candidates_considered": 60
-  },
-  {
-   "level": 3,
-   "name": "Long brick",
-   "introduces": "a 2-cell brick slides lengthwise through a 1-cell door",
-   "board": {
-    "w": 3,
-    "h": 3
-   },
-   "rocks": [],
-   "bricks": [
-    {
-     "colour": "B",
-     "shape": "2x1",
-     "x": 1,
-     "y": 1
-    },
-    {
-     "colour": "R",
-     "shape": "1x1",
-     "x": 1,
-     "y": 2
-    }
-   ],
-   "doors": [
-    {
-     "side": "E",
-     "start": 1,
-     "length": 1,
-     "colour": "B"
-    },
-    {
-     "side": "S",
-     "start": 1,
-     "length": 1,
-     "colour": "R"
-    }
-   ],
-   "solution": [
-    {
-     "brick": 0,
-     "dir": "E",
-     "cells": -1
-    },
-    {
-     "brick": 1,
-     "dir": "S",
-     "cells": -1
-    }
-   ],
-   "metrics": {
-    "min_moves": 2,
-    "setup_moves": 0,
-    "optimal_solutions": 2,
-    "states": 58,
-    "dead_end_states": 0,
-    "branching": 5.09,
-    "start_moves": 6,
-    "good_first_moves": 2,
-    "exits_at_start": 2,
-    "toddler_drags": 2.4,
-    "colours": 2,
-    "blocks": 2,
-    "long_blocks": 1,
-    "difficulty": 3.71,
-    "slide_rule": {
-     "min_moves": 2,
-     "dead_end_states": 38,
-     "dead_end_ratio": 0.809,
-     "states": 47
-    }
-   },
-   "aesthetics": 1.88,
-   "candidates_considered": 60
-  },
-  {
-   "level": 4,
-   "name": "Around the corner",
-   "introduces": "a brick may need two drags (an L-shaped path)",
-   "board": {
-    "w": 3,
-    "h": 3
-   },
-   "rocks": [],
-   "bricks": [
-    {
-     "colour": "Y",
-     "shape": "1x1",
-     "x": 0,
-     "y": 0
-    }
-   ],
-   "doors": [
-    {
-     "side": "S",
-     "start": 1,
-     "length": 1,
-     "colour": "Y"
-    }
-   ],
-   "solution": [
-    {
-     "brick": 0,
-     "dir": "E",
-     "cells": 1
-    },
-    {
-     "brick": 0,
-     "dir": "S",
-     "cells": -1
-    }
-   ],
-   "metrics": {
-    "min_moves": 2,
-    "setup_moves": 1,
-    "optimal_solutions": 1,
-    "states": 10,
-    "dead_end_states": 0,
-    "branching": 4.33,
-    "start_moves": 4,
-    "good_first_moves": 1,
-    "exits_at_start": 0,
-    "toddler_drags": 3.1,
-    "colours": 1,
-    "blocks": 1,
-    "long_blocks": 0,
-    "difficulty": 4.5,
+    "difficulty": 8.41,
     "slide_rule": {
      "solvable": false
     }
    },
-   "aesthetics": 1.878,
-   "candidates_considered": 60
+   "aesthetics": 3.416,
+   "candidates_considered": 40
   },
   {
-   "level": 5,
+   "level": 3,
    "name": "Who goes first",
-   "introduces": "order: one brick is in the way but can leave first",
+   "introduces": "order: the toy in the way must leave first",
    "board": {
     "w": 3,
     "h": 3
-   },
-   "rocks": [],
-   "bricks": [
-    {
-     "colour": "R",
-     "shape": "1x1",
-     "x": 2,
-     "y": 1
-    },
-    {
-     "colour": "B",
-     "shape": "1x1",
-     "x": 1,
-     "y": 2
-    },
-    {
-     "colour": "R",
-     "shape": "1x1",
-     "x": 1,
-     "y": 1
-    }
-   ],
-   "doors": [
-    {
-     "side": "W",
-     "start": 1,
-     "length": 1,
-     "colour": "R"
-    },
-    {
-     "side": "N",
-     "start": 1,
-     "length": 1,
-     "colour": "B"
-    }
-   ],
-   "solution": [
-    {
-     "brick": 0,
-     "dir": "W",
-     "cells": -1
-    },
-    {
-     "brick": 0,
-     "dir": "W",
-     "cells": -1
-    },
-    {
-     "brick": 1,
-     "dir": "N",
-     "cells": -1
-    }
-   ],
-   "metrics": {
-    "min_moves": 3,
-    "setup_moves": 0,
-    "optimal_solutions": 2,
-    "states": 379,
-    "dead_end_states": 0,
-    "branching": 8.21,
-    "start_moves": 7,
-    "good_first_moves": 1,
-    "exits_at_start": 1,
-    "toddler_drags": 3.9,
-    "colours": 2,
-    "blocks": 3,
-    "long_blocks": 0,
-    "difficulty": 5.54,
-    "slide_rule": {
-     "min_moves": 3,
-     "dead_end_states": 316,
-     "dead_end_ratio": 0.943,
-     "states": 335
-    }
-   },
-   "aesthetics": 1.688,
-   "candidates_considered": 30
-  },
-  {
-   "level": 6,
-   "name": "Step aside",
-   "introduces": "move a brick out of the way (it cannot leave yet)",
-   "board": {
-    "w": 3,
-    "h": 3
-   },
-   "rocks": [],
-   "bricks": [
-    {
-     "colour": "Y",
-     "shape": "1x1",
-     "x": 1,
-     "y": 0
-    },
-    {
-     "colour": "B",
-     "shape": "1x1",
-     "x": 1,
-     "y": 2
-    }
-   ],
-   "doors": [
-    {
-     "side": "W",
-     "start": 1,
-     "length": 1,
-     "colour": "Y"
-    },
-    {
-     "side": "N",
-     "start": 1,
-     "length": 1,
-     "colour": "B"
-    }
-   ],
-   "solution": [
-    {
-     "brick": 0,
-     "dir": "S",
-     "cells": 1
-    },
-    {
-     "brick": 0,
-     "dir": "W",
-     "cells": -1
-    },
-    {
-     "brick": 1,
-     "dir": "N",
-     "cells": -1
-    }
-   ],
-   "metrics": {
-    "min_moves": 3,
-    "setup_moves": 1,
-    "optimal_solutions": 1,
-    "states": 91,
-    "dead_end_states": 0,
-    "branching": 6.67,
-    "start_moves": 6,
-    "good_first_moves": 1,
-    "exits_at_start": 0,
-    "toddler_drags": 4.8,
-    "colours": 2,
-    "blocks": 2,
-    "long_blocks": 0,
-    "difficulty": 7.03,
-    "slide_rule": {
-     "min_moves": 3,
-     "dead_end_states": 64,
-     "dead_end_ratio": 0.901,
-     "states": 71
-    }
-   },
-   "aesthetics": 1.86,
-   "candidates_considered": 60
-  },
-  {
-   "level": 7,
-   "name": "Three colours",
-   "introduces": "a third colour/door",
-   "board": {
-    "w": 3,
-    "h": 4
    },
    "rocks": [],
    "bricks": [
@@ -451,13 +160,13 @@
      "colour": "R",
      "shape": "1x1",
      "x": 0,
-     "y": 0
+     "y": 2
     },
     {
      "colour": "B",
      "shape": "1x1",
      "x": 1,
-     "y": 2
+     "y": 0
     },
     {
      "colour": "Y",
@@ -468,19 +177,19 @@
    ],
    "doors": [
     {
-     "side": "S",
+     "side": "E",
      "start": 1,
      "length": 1,
      "colour": "R"
     },
     {
-     "side": "E",
-     "start": 2,
+     "side": "S",
+     "start": 1,
      "length": 1,
      "colour": "B"
     },
     {
-     "side": "N",
+     "side": "W",
      "start": 1,
      "length": 1,
      "colour": "Y"
@@ -488,23 +197,23 @@
    ],
    "solution": [
     {
-     "brick": 1,
-     "dir": "E",
+     "brick": 2,
+     "dir": "W",
      "cells": -1
     },
     {
-     "brick": 2,
-     "dir": "N",
+     "brick": 1,
+     "dir": "S",
      "cells": -1
     },
     {
      "brick": 0,
-     "dir": "E",
+     "dir": "N",
      "cells": 1
     },
     {
      "brick": 0,
-     "dir": "S",
+     "dir": "E",
      "cells": -1
     }
    ],
@@ -512,152 +221,58 @@
     "min_moves": 4,
     "setup_moves": 1,
     "optimal_solutions": 3,
-    "states": 1753,
+    "states": 748,
     "dead_end_states": 0,
-    "branching": 10.99,
-    "start_moves": 13,
-    "good_first_moves": 2,
-    "exits_at_start": 2,
+    "branching": 8.26,
+    "start_moves": 10,
+    "good_first_moves": 1,
+    "exits_at_start": 1,
+    "blocking_depth": 2,
+    "blocked_at_start": 2,
     "toddler_drags": 5.7,
     "colours": 3,
     "blocks": 3,
     "long_blocks": 0,
-    "difficulty": 9.25,
+    "difficulty": 10.8,
     "slide_rule": {
      "solvable": false
     }
    },
-   "aesthetics": 2.052,
-   "candidates_considered": 60
+   "aesthetics": 2.726,
+   "candidates_considered": 40
   },
   {
-   "level": 8,
-   "name": "Tall brick, wide door",
-   "introduces": "a brick can leave sideways only through a door as tall as it is",
-   "board": {
-    "w": 3,
-    "h": 4
-   },
-   "rocks": [],
-   "bricks": [
-    {
-     "colour": "G",
-     "shape": "1x2",
-     "x": 1,
-     "y": 1
-    },
-    {
-     "colour": "R",
-     "shape": "1x1",
-     "x": 2,
-     "y": 1
-    },
-    {
-     "colour": "B",
-     "shape": "1x1",
-     "x": 2,
-     "y": 0
-    }
-   ],
-   "doors": [
-    {
-     "side": "W",
-     "start": 1,
-     "length": 2,
-     "colour": "G"
-    },
-    {
-     "side": "E",
-     "start": 1,
-     "length": 1,
-     "colour": "R"
-    },
-    {
-     "side": "S",
-     "start": 1,
-     "length": 1,
-     "colour": "B"
-    }
-   ],
-   "solution": [
-    {
-     "brick": 0,
-     "dir": "W",
-     "cells": -1
-    },
-    {
-     "brick": 1,
-     "dir": "E",
-     "cells": -1
-    },
-    {
-     "brick": 2,
-     "dir": "W",
-     "cells": 1
-    },
-    {
-     "brick": 2,
-     "dir": "S",
-     "cells": -1
-    }
-   ],
-   "metrics": {
-    "min_moves": 4,
-    "setup_moves": 1,
-    "optimal_solutions": 8,
-    "states": 1156,
-    "dead_end_states": 0,
-    "branching": 9.28,
-    "start_moves": 9,
-    "good_first_moves": 3,
-    "exits_at_start": 2,
-    "toddler_drags": 5.8,
-    "colours": 3,
-    "blocks": 3,
-    "long_blocks": 1,
-    "difficulty": 9.51,
-    "slide_rule": {
-     "min_moves": 11,
-     "dead_end_states": 277,
-     "dead_end_ratio": 0.253,
-     "states": 1097
-    }
-   },
-   "aesthetics": 1.788,
-   "candidates_considered": 60
-  },
-  {
-   "level": 9,
+   "level": 4,
    "name": "The rock",
-   "introduces": "a fixed rock (a stump) that never moves",
+   "introduces": "a fixed stump that never moves",
    "board": {
     "w": 3,
     "h": 4
    },
    "rocks": [
     [
-     2,
-     1
+     1,
+     0
     ]
    ],
    "bricks": [
     {
      "colour": "B",
      "shape": "2x1",
-     "x": 1,
+     "x": 0,
      "y": 2
     },
     {
      "colour": "Y",
      "shape": "1x1",
-     "x": 1,
+     "x": 0,
      "y": 0
     }
    ],
    "doors": [
     {
-     "side": "W",
-     "start": 1,
+     "side": "E",
+     "start": 2,
      "length": 1,
      "colour": "B"
     },
@@ -671,18 +286,18 @@
    "solution": [
     {
      "brick": 0,
-     "dir": "W",
-     "cells": 1
-    },
-    {
-     "brick": 0,
-     "dir": "N",
-     "cells": 1
-    },
-    {
-     "brick": 0,
-     "dir": "W",
+     "dir": "E",
      "cells": -1
+    },
+    {
+     "brick": 1,
+     "dir": "S",
+     "cells": 1
+    },
+    {
+     "brick": 1,
+     "dir": "E",
+     "cells": 1
     },
     {
      "brick": 1,
@@ -693,258 +308,527 @@
    "metrics": {
     "min_moves": 4,
     "setup_moves": 2,
-    "optimal_solutions": 1,
-    "states": 82,
+    "optimal_solutions": 5,
+    "states": 72,
     "dead_end_states": 0,
-    "branching": 5.11,
+    "branching": 5.49,
     "start_moves": 5,
-    "good_first_moves": 1,
-    "exits_at_start": 0,
-    "toddler_drags": 9.9,
+    "good_first_moves": 2,
+    "exits_at_start": 1,
+    "blocking_depth": 3,
+    "blocked_at_start": 1,
+    "toddler_drags": 5.8,
     "colours": 2,
     "blocks": 2,
     "long_blocks": 1,
-    "difficulty": 10.56,
+    "difficulty": 12.59,
     "slide_rule": {
-     "min_moves": 4,
-     "dead_end_states": 12,
-     "dead_end_ratio": 0.174,
-     "states": 69
+     "solvable": false
     }
    },
-   "aesthetics": 1.855,
-   "candidates_considered": 60
+   "aesthetics": 2.902,
+   "candidates_considered": 32
   },
   {
-   "level": 10,
-   "name": "Busy pond",
-   "introduces": "three colours with long bricks together",
-   "board": {
-    "w": 4,
-    "h": 4
-   },
-   "rocks": [],
-   "bricks": [
-    {
-     "colour": "R",
-     "shape": "2x1",
-     "x": 1,
-     "y": 0
-    },
-    {
-     "colour": "B",
-     "shape": "1x2",
-     "x": 0,
-     "y": 1
-    },
-    {
-     "colour": "Y",
-     "shape": "1x1",
-     "x": 3,
-     "y": 3
-    },
-    {
-     "colour": "R",
-     "shape": "1x1",
-     "x": 2,
-     "y": 3
-    }
-   ],
-   "doors": [
-    {
-     "side": "N",
-     "start": 1,
-     "length": 2,
-     "colour": "R"
-    },
-    {
-     "side": "W",
-     "start": 1,
-     "length": 2,
-     "colour": "B"
-    },
-    {
-     "side": "S",
-     "start": 2,
-     "length": 1,
-     "colour": "Y"
-    }
-   ],
-   "solution": [
-    {
-     "brick": 0,
-     "dir": "N",
-     "cells": -1
-    },
-    {
-     "brick": 1,
-     "dir": "W",
-     "cells": -1
-    },
-    {
-     "brick": 3,
-     "dir": "N",
-     "cells": -1
-    },
-    {
-     "brick": 2,
-     "dir": "W",
-     "cells": 1
-    },
-    {
-     "brick": 2,
-     "dir": "S",
-     "cells": -1
-    }
-   ],
-   "metrics": {
-    "min_moves": 5,
-    "setup_moves": 1,
-    "optimal_solutions": 5,
-    "states": 22293,
-    "dead_end_states": 0,
-    "branching": 12.18,
-    "start_moves": 18,
-    "good_first_moves": 2,
-    "exits_at_start": 2,
-    "toddler_drags": 6.8,
-    "colours": 3,
-    "blocks": 4,
-    "long_blocks": 2,
-    "difficulty": 12.2,
-    "slide_rule": {
-     "min_moves": 8,
-     "dead_end_states": 686,
-     "dead_end_ratio": 0.031,
-     "states": 21911
-    }
-   },
-   "aesthetics": 1.903,
-   "candidates_considered": 30
-  },
-  {
-   "level": 11,
-   "name": "Two steps aside",
-   "introduces": "two bricks must step aside before the others can go",
-   "board": {
-    "w": 4,
-    "h": 4
-   },
-   "rocks": [],
-   "bricks": [
-    {
-     "colour": "G",
-     "shape": "1x2",
-     "x": 3,
-     "y": 1
-    },
-    {
-     "colour": "Y",
-     "shape": "2x1",
-     "x": 1,
-     "y": 3
-    },
-    {
-     "colour": "B",
-     "shape": "1x1",
-     "x": 1,
-     "y": 0
-    },
-    {
-     "colour": "G",
-     "shape": "1x1",
-     "x": 2,
-     "y": 1
-    }
-   ],
-   "doors": [
-    {
-     "side": "N",
-     "start": 1,
-     "length": 2,
-     "colour": "G"
-    },
-    {
-     "side": "W",
-     "start": 2,
-     "length": 1,
-     "colour": "Y"
-    },
-    {
-     "side": "S",
-     "start": 1,
-     "length": 1,
-     "colour": "B"
-    }
-   ],
-   "solution": [
-    {
-     "brick": 3,
-     "dir": "N",
-     "cells": -1
-    },
-    {
-     "brick": 0,
-     "dir": "W",
-     "cells": 1
-    },
-    {
-     "brick": 0,
-     "dir": "N",
-     "cells": -1
-    },
-    {
-     "brick": 1,
-     "dir": "N",
-     "cells": 1
-    },
-    {
-     "brick": 1,
-     "dir": "W",
-     "cells": -1
-    },
-    {
-     "brick": 2,
-     "dir": "S",
-     "cells": -1
-    }
-   ],
-   "metrics": {
-    "min_moves": 6,
-    "setup_moves": 2,
-    "optimal_solutions": 15,
-    "states": 22293,
-    "dead_end_states": 0,
-    "branching": 12.25,
-    "start_moves": 15,
-    "good_first_moves": 2,
-    "exits_at_start": 1,
-    "toddler_drags": 10.3,
-    "colours": 3,
-    "blocks": 4,
-    "long_blocks": 2,
-    "difficulty": 15.49,
-    "slide_rule": {
-     "min_moves": 7,
-     "dead_end_states": 35,
-     "dead_end_ratio": 0.002,
-     "states": 22013
-    }
-   },
-   "aesthetics": 1.708,
-   "candidates_considered": 30
-  },
-  {
-   "level": 12,
-   "name": "Big bath",
-   "introduces": "finale: four colours and a rock, plan two moves ahead",
+   "level": 5,
+   "name": "Step aside",
+   "introduces": "move a toy that cannot leave yet",
    "board": {
     "w": 4,
     "h": 4
    },
    "rocks": [
     [
-     1,
+     3,
+     0
+    ]
+   ],
+   "bricks": [
+    {
+     "colour": "Y",
+     "shape": "1x1",
+     "x": 0,
+     "y": 0
+    },
+    {
+     "colour": "B",
+     "shape": "1x1",
+     "x": 3,
+     "y": 2
+    },
+    {
+     "colour": "R",
+     "shape": "1x1",
+     "x": 0,
+     "y": 2
+    }
+   ],
+   "doors": [
+    {
+     "side": "E",
+     "start": 2,
+     "length": 1,
+     "colour": "Y"
+    },
+    {
+     "side": "W",
+     "start": 2,
+     "length": 1,
+     "colour": "B"
+    },
+    {
+     "side": "N",
+     "start": 2,
+     "length": 1,
+     "colour": "R"
+    }
+   ],
+   "solution": [
+    {
+     "brick": 2,
+     "dir": "E",
+     "cells": 2
+    },
+    {
+     "brick": 2,
+     "dir": "N",
+     "cells": -1
+    },
+    {
+     "brick": 1,
+     "dir": "W",
+     "cells": -1
+    },
+    {
+     "brick": 0,
+     "dir": "S",
+     "cells": 2
+    },
+    {
+     "brick": 0,
+     "dir": "E",
+     "cells": -1
+    }
+   ],
+   "metrics": {
+    "min_moves": 5,
+    "setup_moves": 2,
+    "optimal_solutions": 1,
+    "states": 3406,
+    "dead_end_states": 0,
+    "branching": 12.98,
+    "start_moves": 11,
+    "good_first_moves": 1,
+    "exits_at_start": 0,
+    "blocking_depth": 3,
+    "blocked_at_start": 3,
+    "toddler_drags": 9.3,
+    "colours": 3,
+    "blocks": 3,
+    "long_blocks": 0,
+    "difficulty": 16.27,
+    "slide_rule": {
+     "min_moves": 7,
+     "dead_end_states": 226,
+     "dead_end_ratio": 0.073,
+     "states": 3102
+    }
+   },
+   "aesthetics": 2.637,
+   "candidates_considered": 30
+  },
+  {
+   "level": 6,
+   "name": "Tall door",
+   "introduces": "a tall toy leaves sideways only through a door as tall as it is",
+   "board": {
+    "w": 4,
+    "h": 4
+   },
+   "rocks": [
+    [
+     2,
+     0
+    ]
+   ],
+   "bricks": [
+    {
+     "colour": "G",
+     "shape": "1x2",
+     "x": 3,
+     "y": 1
+    },
+    {
+     "colour": "R",
+     "shape": "1x1",
+     "x": 3,
+     "y": 0
+    },
+    {
+     "colour": "B",
+     "shape": "1x1",
+     "x": 1,
+     "y": 2
+    }
+   ],
+   "doors": [
+    {
+     "side": "W",
+     "start": 1,
+     "length": 2,
+     "colour": "G"
+    },
+    {
+     "side": "N",
+     "start": 1,
+     "length": 1,
+     "colour": "R"
+    },
+    {
+     "side": "S",
+     "start": 2,
+     "length": 1,
+     "colour": "B"
+    }
+   ],
+   "solution": [
+    {
+     "brick": 2,
+     "dir": "E",
+     "cells": 1
+    },
+    {
+     "brick": 2,
+     "dir": "S",
+     "cells": -1
+    },
+    {
+     "brick": 0,
+     "dir": "W",
+     "cells": -1
+    },
+    {
+     "brick": 1,
+     "dir": "S",
+     "cells": 1
+    },
+    {
+     "brick": 1,
+     "dir": "W",
+     "cells": 2
+    },
+    {
+     "brick": 1,
+     "dir": "N",
+     "cells": -1
+    }
+   ],
+   "metrics": {
+    "min_moves": 6,
+    "setup_moves": 3,
+    "optimal_solutions": 3,
+    "states": 2254,
+    "dead_end_states": 0,
+    "branching": 10.39,
+    "start_moves": 7,
+    "good_first_moves": 1,
+    "exits_at_start": 0,
+    "blocking_depth": 3,
+    "blocked_at_start": 3,
+    "toddler_drags": 9.9,
+    "colours": 3,
+    "blocks": 3,
+    "long_blocks": 1,
+    "difficulty": 19.03,
+    "slide_rule": {
+     "min_moves": 8,
+     "dead_end_states": 128,
+     "dead_end_ratio": 0.059,
+     "states": 2165
+    }
+   },
+   "aesthetics": 2.799,
+   "candidates_considered": 10
+  },
+  {
+   "level": 7,
+   "name": "Busy bank",
+   "introduces": "four toys and a rock; plan a path",
+   "board": {
+    "w": 4,
+    "h": 4
+   },
+   "rocks": [
+    [
+     2,
+     0
+    ]
+   ],
+   "bricks": [
+    {
+     "colour": "R",
+     "shape": "2x1",
+     "x": 2,
+     "y": 3
+    },
+    {
+     "colour": "B",
+     "shape": "1x2",
+     "x": 2,
+     "y": 1
+    },
+    {
+     "colour": "Y",
+     "shape": "1x1",
+     "x": 3,
+     "y": 0
+    },
+    {
+     "colour": "G",
+     "shape": "1x1",
+     "x": 0,
+     "y": 0
+    }
+   ],
+   "doors": [
+    {
+     "side": "W",
+     "start": 1,
+     "length": 2,
+     "colour": "R"
+    },
+    {
+     "side": "N",
+     "start": 1,
+     "length": 2,
+     "colour": "B"
+    },
+    {
+     "side": "S",
+     "start": 3,
+     "length": 1,
+     "colour": "Y"
+    },
+    {
+     "side": "E",
+     "start": 1,
+     "length": 1,
+     "colour": "G"
+    }
+   ],
+   "solution": [
+    {
+     "brick": 1,
+     "dir": "W",
+     "cells": 1
+    },
+    {
+     "brick": 1,
+     "dir": "N",
+     "cells": -1
+    },
+    {
+     "brick": 0,
+     "dir": "N",
+     "cells": 1
+    },
+    {
+     "brick": 0,
+     "dir": "W",
+     "cells": -1
+    },
+    {
+     "brick": 2,
+     "dir": "S",
+     "cells": -1
+    },
+    {
+     "brick": 3,
+     "dir": "S",
+     "cells": 1
+    },
+    {
+     "brick": 3,
+     "dir": "E",
+     "cells": -1
+    }
+   ],
+   "metrics": {
+    "min_moves": 7,
+    "setup_moves": 3,
+    "optimal_solutions": 42,
+    "states": 14724,
+    "dead_end_states": 0,
+    "branching": 10.31,
+    "start_moves": 11,
+    "good_first_moves": 2,
+    "exits_at_start": 0,
+    "blocking_depth": 3,
+    "blocked_at_start": 4,
+    "toddler_drags": 11.6,
+    "colours": 4,
+    "blocks": 4,
+    "long_blocks": 2,
+    "difficulty": 21.71,
+    "slide_rule": {
+     "min_moves": 9,
+     "dead_end_states": 9,
+     "dead_end_ratio": 0.001,
+     "states": 14595
+    }
+   },
+   "aesthetics": 2.497,
+   "candidates_considered": 6
+  },
+  {
+   "level": 8,
+   "name": "Bigger tray",
+   "introduces": "a 5\u00d75 tray",
+   "board": {
+    "w": 5,
+    "h": 5
+   },
+   "rocks": [
+    [
+     3,
+     3
+    ],
+    [
+     4,
+     1
+    ]
+   ],
+   "bricks": [
+    {
+     "colour": "R",
+     "shape": "2x1",
+     "x": 0,
+     "y": 4
+    },
+    {
+     "colour": "B",
+     "shape": "1x2",
+     "x": 2,
+     "y": 1
+    },
+    {
+     "colour": "Y",
+     "shape": "1x1",
+     "x": 3,
+     "y": 0
+    },
+    {
+     "colour": "G",
+     "shape": "1x1",
+     "x": 4,
+     "y": 4
+    }
+   ],
+   "doors": [
+    {
+     "side": "S",
+     "start": 1,
+     "length": 2,
+     "colour": "R"
+    },
+    {
+     "side": "W",
+     "start": 2,
+     "length": 2,
+     "colour": "B"
+    },
+    {
+     "side": "N",
+     "start": 2,
+     "length": 1,
+     "colour": "Y"
+    },
+    {
+     "side": "E",
+     "start": 2,
+     "length": 1,
+     "colour": "G"
+    }
+   ],
+   "solution": [
+    {
+     "brick": 0,
+     "dir": "E",
+     "cells": 1
+    },
+    {
+     "brick": 0,
+     "dir": "S",
+     "cells": -1
+    },
+    {
+     "brick": 1,
+     "dir": "S",
+     "cells": 1
+    },
+    {
+     "brick": 1,
+     "dir": "W",
+     "cells": -1
+    },
+    {
+     "brick": 2,
+     "dir": "W",
+     "cells": 1
+    },
+    {
+     "brick": 2,
+     "dir": "N",
+     "cells": -1
+    },
+    {
+     "brick": 3,
+     "dir": "N",
+     "cells": 2
+    },
+    {
+     "brick": 3,
+     "dir": "E",
+     "cells": -1
+    }
+   ],
+   "metrics": {
+    "min_moves": 8,
+    "setup_moves": 4,
+    "optimal_solutions": 2520,
+    "states": 88820,
+    "dead_end_states": 0,
+    "branching": 15.06,
+    "start_moves": 22,
+    "good_first_moves": 4,
+    "exits_at_start": 0,
+    "blocking_depth": 1,
+    "blocked_at_start": 4,
+    "toddler_drags": 14.9,
+    "colours": 4,
+    "blocks": 4,
+    "long_blocks": 2,
+    "difficulty": 24.23,
+    "slide_rule": null
+   },
+   "aesthetics": 1.856,
+   "candidates_considered": 2
+  },
+  {
+   "level": 9,
+   "name": "Two stumps",
+   "introduces": "two rocks force a longer detour",
+   "board": {
+    "w": 5,
+    "h": 5
+   },
+   "rocks": [
+    [
+     0,
+     4
+    ],
+    [
+     4,
      3
     ]
    ],
@@ -952,6 +836,151 @@
     {
      "colour": "R",
      "shape": "2x1",
+     "x": 2,
+     "y": 1
+    },
+    {
+     "colour": "B",
+     "shape": "1x1",
+     "x": 1,
+     "y": 4
+    },
+    {
+     "colour": "Y",
+     "shape": "2x1",
+     "x": 2,
+     "y": 3
+    },
+    {
+     "colour": "G",
+     "shape": "1x1",
+     "x": 2,
+     "y": 0
+    },
+    {
+     "colour": "B",
+     "shape": "1x1",
+     "x": 0,
+     "y": 3
+    }
+   ],
+   "doors": [
+    {
+     "side": "W",
+     "start": 2,
+     "length": 1,
+     "colour": "R"
+    },
+    {
+     "side": "S",
+     "start": 3,
+     "length": 1,
+     "colour": "B"
+    },
+    {
+     "side": "N",
+     "start": 2,
+     "length": 2,
+     "colour": "Y"
+    },
+    {
+     "side": "E",
+     "start": 2,
+     "length": 1,
+     "colour": "G"
+    }
+   ],
+   "solution": [
+    {
+     "brick": 0,
+     "dir": "S",
+     "cells": 1
+    },
+    {
+     "brick": 0,
+     "dir": "W",
+     "cells": -1
+    },
+    {
+     "brick": 3,
+     "dir": "S",
+     "cells": 2
+    },
+    {
+     "brick": 3,
+     "dir": "E",
+     "cells": -1
+    },
+    {
+     "brick": 2,
+     "dir": "N",
+     "cells": -1
+    },
+    {
+     "brick": 1,
+     "dir": "E",
+     "cells": 3
+    },
+    {
+     "brick": 1,
+     "dir": "E",
+     "cells": 2
+    },
+    {
+     "brick": 4,
+     "dir": "S",
+     "cells": -1
+    },
+    {
+     "brick": 1,
+     "dir": "S",
+     "cells": -1
+    }
+   ],
+   "metrics": {
+    "min_moves": 9,
+    "setup_moves": 4,
+    "optimal_solutions": 29,
+    "states": 275,
+    "dead_end_states": 0,
+    "branching": 14.57,
+    "start_moves": 22,
+    "good_first_moves": 2,
+    "exits_at_start": 0,
+    "blocking_depth": 8,
+    "blocked_at_start": 5,
+    "toddler_drags": 9,
+    "colours": 4,
+    "blocks": 5,
+    "long_blocks": 2,
+    "difficulty": 31.34,
+    "slide_rule": null
+   },
+   "aesthetics": 3.739,
+   "candidates_considered": 12
+  },
+  {
+   "level": 10,
+   "name": "Wide bank",
+   "introduces": "a 5\u00d76 tray",
+   "board": {
+    "w": 5,
+    "h": 6
+   },
+   "rocks": [
+    [
+     3,
+     0
+    ],
+    [
+     4,
+     0
+    ]
+   ],
+   "bricks": [
+    {
+     "colour": "R",
+     "shape": "2x1",
      "x": 1,
      "y": 2
     },
@@ -959,37 +988,193 @@
      "colour": "B",
      "shape": "1x2",
      "x": 3,
-     "y": 1
+     "y": 4
     },
     {
      "colour": "Y",
      "shape": "1x1",
      "x": 1,
-     "y": 0
+     "y": 1
     },
     {
      "colour": "G",
+     "shape": "2x1",
+     "x": 1,
+     "y": 4
+    },
+    {
+     "colour": "R",
      "shape": "1x1",
-     "x": 2,
-     "y": 0
+     "x": 1,
+     "y": 3
     }
    ],
    "doors": [
     {
-     "side": "E",
-     "start": 2,
+     "side": "W",
+     "start": 4,
      "length": 1,
      "colour": "R"
     },
     {
-     "side": "W",
+     "side": "E",
      "start": 1,
      "length": 2,
      "colour": "B"
     },
     {
+     "side": "N",
+     "start": 2,
+     "length": 1,
+     "colour": "Y"
+    },
+    {
+     "side": "S",
+     "start": 3,
+     "length": 2,
+     "colour": "G"
+    }
+   ],
+   "solution": [
+    {
+     "brick": 1,
+     "dir": "N",
+     "cells": 3
+    },
+    {
+     "brick": 1,
+     "dir": "E",
+     "cells": -1
+    },
+    {
+     "brick": 2,
+     "dir": "E",
+     "cells": 1
+    },
+    {
+     "brick": 2,
+     "dir": "N",
+     "cells": -1
+    },
+    {
+     "brick": 3,
+     "dir": "E",
+     "cells": 2
+    },
+    {
+     "brick": 3,
+     "dir": "S",
+     "cells": -1
+    },
+    {
+     "brick": 4,
+     "dir": "S",
+     "cells": 1
+    },
+    {
+     "brick": 4,
+     "dir": "W",
+     "cells": -1
+    },
+    {
+     "brick": 0,
+     "dir": "S",
+     "cells": 2
+    },
+    {
+     "brick": 0,
+     "dir": "W",
+     "cells": -1
+    }
+   ],
+   "metrics": {
+    "min_moves": 10,
+    "setup_moves": 5,
+    "optimal_solutions": 1575,
+    "states": 799,
+    "dead_end_states": 0,
+    "branching": 15.6,
+    "start_moves": 18,
+    "good_first_moves": 2,
+    "exits_at_start": 0,
+    "blocking_depth": 5,
+    "blocked_at_start": 5,
+    "toddler_drags": 10,
+    "colours": 4,
+    "blocks": 5,
+    "long_blocks": 3,
+    "difficulty": 32.39,
+    "slide_rule": null
+   },
+   "aesthetics": 2.706,
+   "candidates_considered": 12
+  },
+  {
+   "level": 11,
+   "name": "Traffic",
+   "introduces": "five toys, two rocks, paths cross",
+   "board": {
+    "w": 5,
+    "h": 6
+   },
+   "rocks": [
+    [
+     0,
+     5
+    ],
+    [
+     1,
+     2
+    ]
+   ],
+   "bricks": [
+    {
+     "colour": "R",
+     "shape": "2x1",
+     "x": 3,
+     "y": 5
+    },
+    {
+     "colour": "B",
+     "shape": "1x2",
+     "x": 2,
+     "y": 0
+    },
+    {
+     "colour": "Y",
+     "shape": "2x1",
+     "x": 2,
+     "y": 4
+    },
+    {
+     "colour": "G",
+     "shape": "1x1",
+     "x": 1,
+     "y": 1
+    },
+    {
+     "colour": "R",
+     "shape": "1x1",
+     "x": 3,
+     "y": 3
+    }
+   ],
+   "doors": [
+    {
      "side": "S",
      "start": 1,
+     "length": 2,
+     "colour": "R"
+    },
+    {
+     "side": "E",
+     "start": 3,
+     "length": 2,
+     "colour": "B"
+    },
+    {
+     "side": "W",
+     "start": 2,
      "length": 2,
      "colour": "Y"
     },
@@ -1002,13 +1187,693 @@
    ],
    "solution": [
     {
-     "brick": 3,
+     "brick": 0,
+     "dir": "W",
+     "cells": 2
+    },
+    {
+     "brick": 0,
+     "dir": "S",
+     "cells": -1
+    },
+    {
+     "brick": 4,
+     "dir": "W",
+     "cells": 2
+    },
+    {
+     "brick": 2,
      "dir": "N",
+     "cells": 1
+    },
+    {
+     "brick": 4,
+     "dir": "S",
+     "cells": -1
+    },
+    {
+     "brick": 2,
+     "dir": "W",
      "cells": -1
     },
     {
      "brick": 1,
+     "dir": "S",
+     "cells": 3
+    },
+    {
+     "brick": 1,
+     "dir": "E",
+     "cells": -1
+    },
+    {
+     "brick": 3,
+     "dir": "E",
+     "cells": 1
+    },
+    {
+     "brick": 3,
      "dir": "N",
+     "cells": -1
+    }
+   ],
+   "metrics": {
+    "min_moves": 10,
+    "setup_moves": 5,
+    "optimal_solutions": 174,
+    "states": 403,
+    "dead_end_states": 0,
+    "branching": 14.0,
+    "start_moves": 18,
+    "good_first_moves": 3,
+    "exits_at_start": 0,
+    "blocking_depth": 6,
+    "blocked_at_start": 5,
+    "toddler_drags": 10,
+    "colours": 4,
+    "blocks": 5,
+    "long_blocks": 3,
+    "difficulty": 33.05,
+    "slide_rule": null
+   },
+   "aesthetics": 3.385,
+   "candidates_considered": 12
+  },
+  {
+   "level": 12,
+   "name": "The yard",
+   "introduces": "a 6\u00d76 tray",
+   "board": {
+    "w": 6,
+    "h": 6
+   },
+   "rocks": [
+    [
+     2,
+     4
+    ],
+    [
+     3,
+     4
+    ],
+    [
+     5,
+     0
+    ]
+   ],
+   "bricks": [
+    {
+     "colour": "R",
+     "shape": "2x1",
+     "x": 0,
+     "y": 3
+    },
+    {
+     "colour": "B",
+     "shape": "1x2",
+     "x": 3,
+     "y": 2
+    },
+    {
+     "colour": "Y",
+     "shape": "2x1",
+     "x": 1,
+     "y": 5
+    },
+    {
+     "colour": "G",
+     "shape": "1x2",
+     "x": 1,
+     "y": 1
+    },
+    {
+     "colour": "R",
+     "shape": "1x1",
+     "x": 0,
+     "y": 5
+    },
+    {
+     "colour": "Y",
+     "shape": "1x1",
+     "x": 5,
+     "y": 2
+    }
+   ],
+   "doors": [
+    {
+     "side": "W",
+     "start": 4,
+     "length": 1,
+     "colour": "R"
+    },
+    {
+     "side": "E",
+     "start": 2,
+     "length": 2,
+     "colour": "B"
+    },
+    {
+     "side": "S",
+     "start": 3,
+     "length": 2,
+     "colour": "Y"
+    },
+    {
+     "side": "N",
+     "start": 4,
+     "length": 1,
+     "colour": "G"
+    }
+   ],
+   "solution": [
+    {
+     "brick": 0,
+     "dir": "S",
+     "cells": 1
+    },
+    {
+     "brick": 0,
+     "dir": "W",
+     "cells": -1
+    },
+    {
+     "brick": 2,
+     "dir": "E",
+     "cells": 2
+    },
+    {
+     "brick": 2,
+     "dir": "S",
+     "cells": -1
+    },
+    {
+     "brick": 4,
+     "dir": "N",
+     "cells": 1
+    },
+    {
+     "brick": 4,
+     "dir": "W",
+     "cells": -1
+    },
+    {
+     "brick": 5,
+     "dir": "W",
+     "cells": 1
+    },
+    {
+     "brick": 5,
+     "dir": "S",
+     "cells": -1
+    },
+    {
+     "brick": 1,
+     "dir": "E",
+     "cells": -1
+    },
+    {
+     "brick": 3,
+     "dir": "E",
+     "cells": 3
+    },
+    {
+     "brick": 3,
+     "dir": "N",
+     "cells": -1
+    }
+   ],
+   "metrics": {
+    "min_moves": 11,
+    "setup_moves": 5,
+    "optimal_solutions": 8580,
+    "states": 1745,
+    "dead_end_states": 0,
+    "branching": 17.22,
+    "start_moves": 18,
+    "good_first_moves": 4,
+    "exits_at_start": 0,
+    "blocking_depth": 4,
+    "blocked_at_start": 6,
+    "toddler_drags": 11,
+    "colours": 4,
+    "blocks": 6,
+    "long_blocks": 4,
+    "difficulty": 34.16,
+    "slide_rule": null
+   },
+   "aesthetics": 3.079,
+   "candidates_considered": 12
+  },
+  {
+   "level": 13,
+   "name": "Tight corners",
+   "introduces": "three rocks and long toys on a 6\u00d76",
+   "board": {
+    "w": 6,
+    "h": 6
+   },
+   "rocks": [
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     5
+    ],
+    [
+     5,
+     0
+    ]
+   ],
+   "bricks": [
+    {
+     "colour": "R",
+     "shape": "2x1",
+     "x": 1,
+     "y": 5
+    },
+    {
+     "colour": "B",
+     "shape": "1x2",
+     "x": 4,
+     "y": 1
+    },
+    {
+     "colour": "Y",
+     "shape": "1x1",
+     "x": 2,
+     "y": 3
+    },
+    {
+     "colour": "G",
+     "shape": "2x1",
+     "x": 4,
+     "y": 5
+    },
+    {
+     "colour": "B",
+     "shape": "1x1",
+     "x": 2,
+     "y": 1
+    },
+    {
+     "colour": "G",
+     "shape": "1x1",
+     "x": 1,
+     "y": 2
+    }
+   ],
+   "doors": [
+    {
+     "side": "S",
+     "start": 3,
+     "length": 2,
+     "colour": "R"
+    },
+    {
+     "side": "N",
+     "start": 1,
+     "length": 1,
+     "colour": "B"
+    },
+    {
+     "side": "W",
+     "start": 2,
+     "length": 1,
+     "colour": "Y"
+    },
+    {
+     "side": "E",
+     "start": 3,
+     "length": 2,
+     "colour": "G"
+    }
+   ],
+   "solution": [
+    {
+     "brick": 2,
+     "dir": "N",
+     "cells": 1
+    },
+    {
+     "brick": 3,
+     "dir": "N",
+     "cells": 1
+    },
+    {
+     "brick": 0,
+     "dir": "E",
+     "cells": 2
+    },
+    {
+     "brick": 0,
+     "dir": "S",
+     "cells": -1
+    },
+    {
+     "brick": 3,
+     "dir": "E",
+     "cells": -1
+    },
+    {
+     "brick": 4,
+     "dir": "W",
+     "cells": 1
+    },
+    {
+     "brick": 4,
+     "dir": "N",
+     "cells": -1
+    },
+    {
+     "brick": 5,
+     "dir": "S",
+     "cells": 1
+    },
+    {
+     "brick": 2,
+     "dir": "W",
+     "cells": -1
+    },
+    {
+     "brick": 1,
+     "dir": "W",
+     "cells": 3
+    },
+    {
+     "brick": 1,
+     "dir": "N",
+     "cells": -1
+    },
+    {
+     "brick": 5,
+     "dir": "E",
+     "cells": -1
+    }
+   ],
+   "metrics": {
+    "min_moves": 12,
+    "setup_moves": 6,
+    "optimal_solutions": 639616,
+    "states": 8257,
+    "dead_end_states": 0,
+    "branching": 24.68,
+    "start_moves": 28,
+    "good_first_moves": 6,
+    "exits_at_start": 0,
+    "blocking_depth": 4,
+    "blocked_at_start": 6,
+    "toddler_drags": 12,
+    "colours": 4,
+    "blocks": 6,
+    "long_blocks": 3,
+    "difficulty": 37.46,
+    "slide_rule": null
+   },
+   "aesthetics": 2.994,
+   "candidates_considered": 12
+  },
+  {
+   "level": 14,
+   "name": "Deep bank",
+   "introduces": "a 6\u00d77 tray",
+   "board": {
+    "w": 6,
+    "h": 7
+   },
+   "rocks": [
+    [
+     1,
+     5
+    ],
+    [
+     3,
+     0
+    ],
+    [
+     4,
+     6
+    ]
+   ],
+   "bricks": [
+    {
+     "colour": "R",
+     "shape": "2x1",
+     "x": 1,
+     "y": 3
+    },
+    {
+     "colour": "B",
+     "shape": "1x2",
+     "x": 2,
+     "y": 4
+    },
+    {
+     "colour": "Y",
+     "shape": "2x1",
+     "x": 3,
+     "y": 3
+    },
+    {
+     "colour": "G",
+     "shape": "1x2",
+     "x": 3,
+     "y": 5
+    },
+    {
+     "colour": "R",
+     "shape": "1x1",
+     "x": 0,
+     "y": 2
+    },
+    {
+     "colour": "Y",
+     "shape": "1x1",
+     "x": 0,
+     "y": 1
+    }
+   ],
+   "doors": [
+    {
+     "side": "W",
+     "start": 4,
+     "length": 1,
+     "colour": "R"
+    },
+    {
+     "side": "S",
+     "start": 3,
+     "length": 1,
+     "colour": "B"
+    },
+    {
+     "side": "N",
+     "start": 1,
+     "length": 2,
+     "colour": "Y"
+    },
+    {
+     "side": "E",
+     "start": 4,
+     "length": 2,
+     "colour": "G"
+    }
+   ],
+   "solution": [
+    {
+     "brick": 3,
+     "dir": "N",
+     "cells": 1
+    },
+    {
+     "brick": 3,
+     "dir": "E",
+     "cells": -1
+    },
+    {
+     "brick": 1,
+     "dir": "E",
+     "cells": 1
+    },
+    {
+     "brick": 0,
+     "dir": "S",
+     "cells": 1
+    },
+    {
+     "brick": 0,
+     "dir": "W",
+     "cells": -1
+    },
+    {
+     "brick": 1,
+     "dir": "S",
+     "cells": -1
+    },
+    {
+     "brick": 2,
+     "dir": "W",
+     "cells": 2
+    },
+    {
+     "brick": 2,
+     "dir": "N",
+     "cells": -1
+    },
+    {
+     "brick": 4,
+     "dir": "S",
+     "cells": 2
+    },
+    {
+     "brick": 4,
+     "dir": "W",
+     "cells": -1
+    },
+    {
+     "brick": 5,
+     "dir": "E",
+     "cells": 1
+    },
+    {
+     "brick": 5,
+     "dir": "N",
+     "cells": -1
+    }
+   ],
+   "metrics": {
+    "min_moves": 12,
+    "setup_moves": 6,
+    "optimal_solutions": 45180,
+    "states": 3145,
+    "dead_end_states": 0,
+    "branching": 23.35,
+    "start_moves": 25,
+    "good_first_moves": 4,
+    "exits_at_start": 0,
+    "blocking_depth": 5,
+    "blocked_at_start": 6,
+    "toddler_drags": 12,
+    "colours": 4,
+    "blocks": 6,
+    "long_blocks": 4,
+    "difficulty": 39.16,
+    "slide_rule": null
+   },
+   "aesthetics": 3.169,
+   "candidates_considered": 12
+  },
+  {
+   "level": 15,
+   "name": "Big bath",
+   "introduces": "finale: four colours, three rocks, plan several moves ahead",
+   "board": {
+    "w": 6,
+    "h": 7
+   },
+   "rocks": [
+    [
+     0,
+     6
+    ],
+    [
+     1,
+     6
+    ],
+    [
+     4,
+     6
+    ]
+   ],
+   "bricks": [
+    {
+     "colour": "R",
+     "shape": "2x1",
+     "x": 2,
+     "y": 0
+    },
+    {
+     "colour": "B",
+     "shape": "1x2",
+     "x": 2,
+     "y": 4
+    },
+    {
+     "colour": "Y",
+     "shape": "2x1",
+     "x": 3,
+     "y": 3
+    },
+    {
+     "colour": "G",
+     "shape": "1x2",
+     "x": 3,
+     "y": 1
+    },
+    {
+     "colour": "R",
+     "shape": "1x1",
+     "x": 4,
+     "y": 2
+    },
+    {
+     "colour": "Y",
+     "shape": "1x1",
+     "x": 0,
+     "y": 3
+    }
+   ],
+   "doors": [
+    {
+     "side": "E",
+     "start": 1,
+     "length": 1,
+     "colour": "R"
+    },
+    {
+     "side": "S",
+     "start": 3,
+     "length": 1,
+     "colour": "B"
+    },
+    {
+     "side": "N",
+     "start": 1,
+     "length": 2,
+     "colour": "Y"
+    },
+    {
+     "side": "W",
+     "start": 3,
+     "length": 2,
+     "colour": "G"
+    }
+   ],
+   "solution": [
+    {
+     "brick": 1,
+     "dir": "E",
+     "cells": 1
+    },
+    {
+     "brick": 1,
+     "dir": "S",
+     "cells": -1
+    },
+    {
+     "brick": 2,
+     "dir": "W",
+     "cells": 2
+    },
+    {
+     "brick": 3,
+     "dir": "S",
+     "cells": 2
+    },
+    {
+     "brick": 0,
+     "dir": "S",
      "cells": 1
     },
     {
@@ -1017,50 +1882,57 @@
      "cells": -1
     },
     {
-     "brick": 1,
-     "dir": "S",
-     "cells": 1
-    },
-    {
-     "brick": 1,
-     "dir": "W",
+     "brick": 2,
+     "dir": "N",
      "cells": -1
     },
     {
-     "brick": 2,
+     "brick": 4,
+     "dir": "N",
+     "cells": 1
+    },
+    {
+     "brick": 4,
+     "dir": "E",
+     "cells": -1
+    },
+    {
+     "brick": 5,
      "dir": "E",
      "cells": 1
     },
     {
-     "brick": 2,
-     "dir": "S",
+     "brick": 5,
+     "dir": "N",
+     "cells": -1
+    },
+    {
+     "brick": 3,
+     "dir": "W",
      "cells": -1
     }
    ],
    "metrics": {
-    "min_moves": 7,
-    "setup_moves": 3,
-    "optimal_solutions": 31,
-    "states": 14724,
+    "min_moves": 12,
+    "setup_moves": 6,
+    "optimal_solutions": 636,
+    "states": 2298,
     "dead_end_states": 0,
-    "branching": 10.14,
-    "start_moves": 9,
-    "good_first_moves": 2,
-    "exits_at_start": 1,
-    "toddler_drags": 11.4,
+    "branching": 24.61,
+    "start_moves": 31,
+    "good_first_moves": 5,
+    "exits_at_start": 0,
+    "blocking_depth": 9,
+    "blocked_at_start": 6,
+    "toddler_drags": 12,
     "colours": 4,
-    "blocks": 4,
-    "long_blocks": 2,
-    "difficulty": 18.57,
-    "slide_rule": {
-     "min_moves": 9,
-     "dead_end_states": 6,
-     "dead_end_ratio": 0.0,
-     "states": 14627
-    }
+    "blocks": 6,
+    "long_blocks": 4,
+    "difficulty": 42.95,
+    "slide_rule": null
    },
-   "aesthetics": 1.853,
-   "candidates_considered": 30
+   "aesthetics": 3.967,
+   "candidates_considered": 12
   }
  ]
 }

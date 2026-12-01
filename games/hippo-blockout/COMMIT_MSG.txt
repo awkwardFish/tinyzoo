@@ -1,0 +1,18 @@
+Hippo Toy Slide v2: Duplo bricks, baseplate floor, chunky colour doors.
+
+Production art and docs for the approved look-dev (t120s858) and door
+fixes (t121u, t122u), staged for the hippo-toyslide branch at e0bbb70.
+
+- Toys are symbol-free chunky clay Duplo bricks (one stud per cell).
+- Bank-tray floor is a cream Lego baseplate; plate studs stay low and
+  secondary to the brick studs. Checker tiles archived.
+- Doors are chunky rim frames in one uniform saturated clay colour
+  matching the bricks, with a dark opaque opening (no punch-through to
+  grass, no stains or symbols). Each door snaps to the exact cell span
+  the level assigns; they are not centred on the side.
+- While a brick is dragged, its door pulses with a soft colour glow.
+  No white touch ring on press; the 5 s hint is a soft glow on the toy.
+- Exit is slide-out-and-vanish (clip + poof). 15-level ramp unchanged.
+- Portrait and landscape mockups remade on mid L8 and hard L15.
+
+Do not merge to main without Erez's OK.

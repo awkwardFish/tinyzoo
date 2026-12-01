@@ -1,114 +1,163 @@
-Level 1: First slide — drag one toy brick through its door
+Level 1: First slide — drag one toy through its door
 +------+
 |. R . |
 |. . . |
 |. . . |
 +--rr--+
 solution: R0 S OUT
-min 1 | setup 0 | optimal lines 1 | states 10 | dead ends 0 | branching 4.33 | toddler drags ~1.3 | difficulty 1.35
+min 1 | setup 0 | exits_at_start 1 | blocking_depth 0 | optimal lines 1 | states 10 | dead ends 0 | toddler drags ~1.3 | difficulty 1.35
 
-Level 2: Two colours — colour (and symbol) matching: each brick has its own door; a wrong door is shut
-+--bb--+
-|. B . |
-|. R . |
-|. . . |
-+--rr--+
-solution: R0 S OUT, B1 N OUT
-min 2 | setup 0 | optimal lines 2 | states 91 | dead ends 0 | branching 6.67 | toddler drags ~2.6 | difficulty 3.46
-
-Level 3: Long brick — a 2-cell brick slides lengthwise through a 1-cell door
+Level 2: Two colours — colour and symbol matching; a wrong door is shut
 +------+
 |. . . |
-|. B B b
-|. R . |
-+--rr--+
-solution: B0 E OUT, R1 S OUT
-min 2 | setup 0 | optimal lines 2 | states 58 | dead ends 0 | branching 5.09 | toddler drags ~2.4 | difficulty 3.71
-
-Level 4: Around the corner — a brick may need two drags (an L-shaped path)
-+------+
-|Y . . |
-|. . . |
-|. . . |
-+--yy--+
-solution: Y0 E 1, Y0 S OUT
-min 2 | setup 1 | optimal lines 1 | states 10 | dead ends 0 | branching 4.33 | toddler drags ~3.1 | difficulty 4.5
-
-Level 5: Who goes first — order: one brick is in the way but can leave first
-+--bb--+
-|. . . |
-r. R R |
-|. B . |
-+------+
-solution: R0 W OUT, R0 W OUT, B1 N OUT
-min 3 | setup 0 | optimal lines 2 | states 379 | dead ends 0 | branching 8.21 | toddler drags ~3.9 | difficulty 5.54
-
-Level 6: Step aside — move a brick out of the way (it cannot leave yet)
-+--bb--+
-|. Y . |
-y. . . |
-|. B . |
-+------+
-solution: Y0 S 1, Y0 W OUT, B1 N OUT
-min 3 | setup 1 | optimal lines 1 | states 91 | dead ends 0 | branching 6.67 | toddler drags ~4.8 | difficulty 7.03
-
-Level 7: Three colours — a third colour/door
-+--yy--+
-|R . . |
-|. Y . |
-|. B . b
-|. . . |
-+--rr--+
-solution: B1 E OUT, Y2 N OUT, R0 E 1, R0 S OUT
-min 4 | setup 1 | optimal lines 3 | states 1753 | dead ends 0 | branching 10.99 | toddler drags ~5.7 | difficulty 9.25
-
-Level 8: Tall brick, wide door — a brick can leave sideways only through a door as tall as it is
-+------+
+b. R . |
 |. . B |
-g. G R r
-g. G . |
-|. . . |
-+--bb--+
-solution: G0 W OUT, R1 E OUT, B2 W 1, B2 S OUT
-min 4 | setup 1 | optimal lines 8 | states 1156 | dead ends 0 | branching 9.28 | toddler drags ~5.8 | difficulty 9.51
++--rr--+
+solution: R0 S OUT, B1 N 1, B1 W OUT
+min 3 | setup 1 | exits_at_start 1 | blocking_depth 2 | optimal lines 2 | states 91 | dead ends 0 | toddler drags ~4.5 | difficulty 8.41
 
-Level 9: The rock — a fixed rock (a stump) that never moves
+Level 3: Who goes first — order: the toy in the way must leave first
 +------+
-|. Y . |
-b. . # |
-|. B B |
+|. B . |
+y. Y . r
+|R . . |
++--bb--+
+solution: Y2 W OUT, B1 S OUT, R0 N 1, R0 E OUT
+min 4 | setup 1 | exits_at_start 1 | blocking_depth 2 | optimal lines 3 | states 748 | dead ends 0 | toddler drags ~5.7 | difficulty 10.8
+
+Level 4: The rock — a fixed stump that never moves
++------+
+|Y # . |
+|. . . |
+|B B . b
 |. . . |
 +--yy--+
-solution: B0 W 1, B0 N 1, B0 W OUT, Y1 S OUT
-min 4 | setup 2 | optimal lines 1 | states 82 | dead ends 0 | branching 5.11 | toddler drags ~9.9 | difficulty 10.56
+solution: B0 E OUT, Y1 S 1, Y1 E 1, Y1 S OUT
+min 4 | setup 2 | exits_at_start 1 | blocking_depth 3 | optimal lines 5 | states 72 | dead ends 0 | toddler drags ~5.8 | difficulty 12.59
 
-Level 10: Busy pond — three colours with long bricks together
-+--rrrr--+
-|. R R . |
-bB . . . |
-bB . . . |
-|. . R Y |
-+----yy--+
-solution: R0 N OUT, B1 W OUT, R3 N OUT, Y2 W 1, Y2 S OUT
-min 5 | setup 1 | optimal lines 5 | states 22293 | dead ends 0 | branching 12.18 | toddler drags ~6.8 | difficulty 12.2
+Level 5: Step aside — move a toy that cannot leave yet
++----rr--+
+|Y . . # |
+|. . . . |
+bR . . B y
+|. . . . |
++--------+
+solution: R2 E 2, R2 N OUT, B1 W OUT, Y0 S 2, Y0 E OUT
+min 5 | setup 2 | exits_at_start 0 | blocking_depth 3 | optimal lines 1 | states 3406 | dead ends 0 | toddler drags ~9.3 | difficulty 16.27
 
-Level 11: Two steps aside — two bricks must step aside before the others can go
-+--gggg--+
-|. B . . |
-|. . G G |
-y. . . G |
-|. Y Y . |
-+--bb----+
-solution: G3 N OUT, G0 W 1, G0 N OUT, Y1 N 1, Y1 W OUT, B2 S OUT
-min 6 | setup 2 | optimal lines 15 | states 22293 | dead ends 0 | branching 12.25 | toddler drags ~10.3 | difficulty 15.49
+Level 6: Tall door — a tall toy leaves sideways only through a door as tall as it is
++--rr----+
+|. . # R |
+g. . . G |
+g. B . G |
+|. . . . |
++----bb--+
+solution: B2 E 1, B2 S OUT, G0 W OUT, R1 S 1, R1 W 2, R1 N OUT
+min 6 | setup 3 | exits_at_start 0 | blocking_depth 3 | optimal lines 3 | states 2254 | dead ends 0 | toddler drags ~9.9 | difficulty 19.03
 
-Level 12: Big bath — finale: four colours and a rock, plan two moves ahead
-+----gg--+
-|. Y G . |
-b. . . B |
-b. R R B r
-|. # . . |
-+--yyyy--+
-solution: G3 N OUT, B1 N 1, R0 E OUT, B1 S 1, B1 W OUT, Y2 E 1, Y2 S OUT
-min 7 | setup 3 | optimal lines 31 | states 14724 | dead ends 0 | branching 10.14 | toddler drags ~11.4 | difficulty 18.57
+Level 7: Busy bank — four toys and a rock; plan a path
++--bbbb--+
+|G . # Y |
+r. . B . g
+r. . B . |
+|. . R R |
++------yy+
+solution: B1 W 1, B1 N OUT, R0 N 1, R0 W OUT, Y2 S OUT, G3 S 1, G3 E OUT
+min 7 | setup 3 | exits_at_start 0 | blocking_depth 3 | optimal lines 42 | states 14724 | dead ends 0 | toddler drags ~11.6 | difficulty 21.71
+
+Level 8: Bigger tray — a 5×5 tray
++----yy----+
+|. . . Y . |
+|. . B . # |
+b. . B . . g
+b. . . # . |
+|R R . . G |
++--rrrr----+
+solution: R0 E 1, R0 S OUT, B1 S 1, B1 W OUT, Y2 W 1, Y2 N OUT, G3 N 2, G3 E OUT
+min 8 | setup 4 | exits_at_start 0 | blocking_depth 1 | optimal lines 2520 | states 88820 | dead ends 0 | toddler drags ~14.9 | difficulty 24.23
+
+Level 9: Two stumps — two rocks force a longer detour
++----yyyy--+
+|. . G . . |
+|. . R R . |
+r. . . . . g
+|B . Y Y # |
+|# B . . . |
++------bb--+
+solution: R0 S 1, R0 W OUT, G3 S 2, G3 E OUT, Y2 N OUT, B1 E 3, B1 E 2, B4 S OUT, B1 S OUT
+min 9 | setup 4 | exits_at_start 0 | blocking_depth 8 | optimal lines 29 | states 275 | dead ends 0 | toddler drags ~9 | difficulty 31.34
+
+Level 10: Wide bank — a 5×6 tray
++----yy----+
+|. . . # # |
+|. Y . . . b
+|. R R . . b
+|. R . . . |
+r. G G B . |
+|. . . B . |
++------gggg+
+solution: B1 N 3, B1 E OUT, Y2 E 1, Y2 N OUT, G3 E 2, G3 S OUT, R4 S 1, R4 W OUT, R0 S 2, R0 W OUT
+min 10 | setup 5 | exits_at_start 0 | blocking_depth 5 | optimal lines 1575 | states 799 | dead ends 0 | toddler drags ~10 | difficulty 32.39
+
+Level 11: Traffic — five toys, two rocks, paths cross
++----gg----+
+|. . B . . |
+|. G B . . |
+y. # . . . |
+y. . . R . b
+|. . Y Y . b
+|# . . R R |
++--rrrr----+
+solution: R0 W 2, R0 S OUT, R4 W 2, Y2 N 1, R4 S OUT, Y2 W OUT, B1 S 3, B1 E OUT, G3 E 1, G3 N OUT
+min 10 | setup 5 | exits_at_start 0 | blocking_depth 6 | optimal lines 174 | states 403 | dead ends 0 | toddler drags ~10 | difficulty 33.05
+
+Level 12: The yard — a 6×6 tray
++--------gg--+
+|. . . . . # |
+|. G . . . . |
+|. G . B . Y b
+|R R . B . . b
+r. . # # . . |
+|R Y Y . . . |
++------yyyy--+
+solution: R0 S 1, R0 W OUT, Y2 E 2, Y2 S OUT, R4 N 1, R4 W OUT, Y5 W 1, Y5 S OUT, B1 E OUT, G3 E 3, G3 N OUT
+min 11 | setup 5 | exits_at_start 0 | blocking_depth 4 | optimal lines 8580 | states 1745 | dead ends 0 | toddler drags ~11 | difficulty 34.16
+
+Level 13: Tight corners — three rocks and long toys on a 6×6
++--bb--------+
+|. . . . . # |
+|# . B . B . |
+y. G . . B . |
+|. . Y . . . g
+|. . . . . . g
+|# R R . G G |
++------rrrr--+
+solution: Y2 N 1, G3 N 1, R0 E 2, R0 S OUT, G3 E OUT, B4 W 1, B4 N OUT, G5 S 1, Y2 W OUT, B1 W 3, B1 N OUT, G5 E OUT
+min 12 | setup 6 | exits_at_start 0 | blocking_depth 4 | optimal lines 639616 | states 8257 | dead ends 0 | toddler drags ~12 | difficulty 37.46
+
+Level 14: Deep bank — a 6×7 tray
++--yyyy------+
+|. . . # . . |
+|Y . . . . . |
+|R . . . . . |
+|. R R Y Y . |
+r. . B . . . g
+|. # B G . . g
+|. . . G # . |
++------bb----+
+solution: G3 N 1, G3 E OUT, B1 E 1, R0 S 1, R0 W OUT, B1 S OUT, Y2 W 2, Y2 N OUT, R4 S 2, R4 W OUT, Y5 E 1, Y5 N OUT
+min 12 | setup 6 | exits_at_start 0 | blocking_depth 5 | optimal lines 45180 | states 3145 | dead ends 0 | toddler drags ~12 | difficulty 39.16
+
+Level 15: Big bath — finale: four colours, three rocks, plan several moves ahead
++--yyyy------+
+|. . R R . . |
+|. . . G . . r
+|. . . G R . |
+gY . . Y Y . |
+g. . B . . . |
+|. . B . . . |
+|# # . . # . |
++------bb----+
+solution: B1 E 1, B1 S OUT, Y2 W 2, G3 S 2, R0 S 1, R0 E OUT, Y2 N OUT, R4 N 1, R4 E OUT, Y5 E 1, Y5 N OUT, G3 W OUT
+min 12 | setup 6 | exits_at_start 0 | blocking_depth 9 | optimal lines 636 | states 2298 | dead ends 0 | toddler drags ~12 | difficulty 42.95
 

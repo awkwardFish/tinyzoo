@@ -1,0 +1,40 @@
+{
+  "file": "fx/waterline.png",
+  "webp": "fx/waterline.webp",
+  "size": [
+    2048,
+    512
+  ],
+  "anchor": {
+    "lip_y": 160,
+    "center_x": 1024,
+    "artboard": [
+      1500,
+      1320
+    ],
+    "artboard_waterline_y": 880,
+    "parts_canvas_waterline_y": 720,
+    "parts_offset": 160,
+    "body_box": [
+      203,
+      209,
+      1201,
+      1214
+    ],
+    "place": "Map lip_y in this PNG to the screen waterline (layout.hippo.waterline, which is artboard y 880 scaled). Center the strip on hippo.cx (artboard x \u2248 750). Recommended drawn width \u2248 1.15 \u00d7 hippo.w so the lip clearly crosses her body; height follows the PNG aspect (2048\u00d7512).",
+    "body_fade": "Keep the existing ~24% opacity fade on the rig below artboard y 880. This overlay sits at the waterline, in front of the faded body and behind floating toys.",
+    "lip_is": "the top edge of the water (the meniscus highlight sits just below this row)"
+  },
+  "ripples": {
+    "file": "fx/ripples.png",
+    "webp": "fx/ripples.webp",
+    "frames": 4,
+    "frame_size": [
+      512,
+      512
+    ],
+    "layout": "horizontal strip, left to right: small \u2192 medium \u2192 large \u2192 faint",
+    "anchor": "The centre of each frame is the ring centre. Place at (hippo.cx, waterline). Draw as a FLAT ellipse: recommended width \u2248 0.74 \u00d7 hippo.w, height \u2248 0.20 \u00d7 that width (not a circle \u2014 tall rings cover her face). Play frames 0\u20133 on a loop at about 8 fps, or spawn one cycle when she greets / a toy lands.",
+    "fps": 8
+  }
+}

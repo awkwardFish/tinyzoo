@@ -32,6 +32,31 @@ function file(scene: LayeredSceneId, name: string): string {
   return FILES[key]!
 }
 
+const warmed = new Map<string, Promise<void>>()
+
+/** Fetch and decode one layer once per session. A broken layer never holds a game back. */
+function warm(src: string): Promise<void> {
+  let done = warmed.get(src)
+  if (!done) {
+    const img = new Image()
+    img.decoding = 'async'
+    img.fetchPriority = 'high'
+    img.src = src
+    done = img.decode().catch(() => undefined)
+    warmed.set(src, done)
+  }
+  return done
+}
+
+/**
+ * Download and decode the layers a scene shows in this orientation, so the play screen can wait for
+ * them and show scene and animal together. Only that scene's files: other games' art is never touched.
+ */
+export function preloadScene(scene: LayeredSceneId, landscape = window.innerWidth > window.innerHeight): Promise<void> {
+  const names = [landscape ? 'sky-landscape.jpg' : 'sky-portrait.jpg', 'far.png', 'mid.png', 'fg-left.png', 'fg-right.png']
+  return Promise.all(names.map((name) => warm(file(scene, name)))).then(() => undefined)
+}
+
 function layoutFor(scene: LayeredSceneId): SceneLayout {
   const key = Object.keys(LAYOUTS).find((path) => path.endsWith(`/scenes/${scene}/layout.json`))
   if (!key) throw new Error(`Missing scene layout ${scene}`)
@@ -73,17 +98,20 @@ export function mountLayeredScene(host: HTMLElement, scene: LayeredSceneId): Lay
   el.className = 'layered-scene'
   el.dataset.layeredScene = scene
   el.setAttribute('aria-hidden', 'true')
-  const img = (cls: string, name: string) => {
+  const img = (cls: string, name: string, load = true) => {
     const node = document.createElement('img')
     node.className = `ls-layer ${cls}`
     node.alt = ''
     node.decoding = 'async'
     node.draggable = false
-    node.src = file(scene, name)
+    node.fetchPriority = 'high'
+    if (load) node.src = file(scene, name)
     return node
   }
-  const skyP = img('ls-sky ls-sky-portrait', 'sky-portrait.jpg')
-  const skyL = img('ls-sky ls-sky-landscape', 'sky-landscape.jpg')
+  // Only the sky for the current orientation loads; the other one loads if the phone turns.
+  const startLandscape = (host.clientWidth || window.innerWidth) > (host.clientHeight || window.innerHeight)
+  const skyP = img('ls-sky ls-sky-portrait', 'sky-portrait.jpg', !startLandscape)
+  const skyL = img('ls-sky ls-sky-landscape', 'sky-landscape.jpg', startLandscape)
   const far = img('ls-far', 'far.png')
   const mid = img('ls-mid', 'mid.png')
   const fgL = img('ls-fg ls-fg-left', 'fg-left.png')
@@ -132,6 +160,8 @@ export function mountLayeredScene(host: HTMLElement, scene: LayeredSceneId): Lay
     const fgHeight = fgH * fgScale
     skyP.hidden = landscape
     skyL.hidden = !landscape
+    const sky = landscape ? skyL : skyP
+    if (!sky.getAttribute('src')) sky.src = file(scene, landscape ? 'sky-landscape.jpg' : 'sky-portrait.jpg')
     far.style.width = `${farW * stripScale}px`
     far.style.height = `${farHeight}px`
     far.style.left = `${(width - farW * stripScale) / 2}px`

@@ -18,11 +18,3 @@ export const CHARACTER_SRC: Record<AnimalId, string> = {
   hippo,
   turtle,
 }
-
-export function preloadCharacters() {
-  for (const src of Object.values(CHARACTER_SRC)) {
-    const image = new Image()
-    image.decoding = 'async'
-    image.src = src
-  }
-}

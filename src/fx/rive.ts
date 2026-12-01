@@ -1,14 +1,32 @@
-import { Alignment, Fit, Layout, Rive, RiveFile, RuntimeLoader, decodeImage, type FileAsset, type StateMachineInput } from '@rive-app/canvas'
+import type { FileAsset, Rive, RiveFile, StateMachineInput } from '@rive-app/canvas'
 import riveWasm from '@rive-app/canvas/rive.wasm?url'
 import riveFallbackWasm from '@rive-app/canvas/rive_fallback.wasm?url'
 import type { AnimalId } from '../core/types.ts'
 import { HOLD_FIST } from './monkeyRig.ts'
 
-// The runtime would otherwise fetch its wasm from a CDN. Bundle it so the PWA works offline.
-RuntimeLoader.setWasmUrl(riveWasm)
-RuntimeLoader.setWasmFallbackUrl(riveFallbackWasm)
-// The approved rigs drive animation through state machine inputs (2.55 marks them deprecated in favour of data binding).
-Rive.suppressDeprecationWarnings = ['state-machine-inputs']
+type Runtime = typeof import('@rive-app/canvas')
+let runtime: Promise<Runtime> | null = null
+
+/**
+ * The Rive runtime (about 720 KB of script, plus its 2.3 MB wasm) loads the first time an animal
+ * animates, not with the app, so the title and hub open without it.
+ */
+function loadRuntime(): Promise<Runtime> {
+  if (!runtime) {
+    runtime = import('@rive-app/canvas').then((rt) => {
+      // The runtime would otherwise fetch its wasm from a CDN. Bundle it so the PWA works offline.
+      rt.RuntimeLoader.setWasmUrl(riveWasm)
+      rt.RuntimeLoader.setWasmFallbackUrl(riveFallbackWasm)
+      // The approved rigs drive animation through state machine inputs (2.55 marks them deprecated in favour of data binding).
+      rt.Rive.suppressDeprecationWarnings = ['state-machine-inputs']
+      return rt
+    })
+    runtime.catch(() => {
+      runtime = null
+    })
+  }
+  return runtime
+}
 
 const RIV_URLS = import.meta.glob('../../art/v1/rive/*/*.riv', { query: '?url', import: 'default', eager: true }) as Record<string, string>
 
@@ -62,20 +80,28 @@ export type RigInput = 'tap' | 'happy' | 'greet' | 'sad' | 'rise'
 const files = new Map<AnimalId, Promise<RiveFile | null>>()
 let monkeyHeldAsset: FileAsset | null = null
 
-export function preloadRig(animal: AnimalId): Promise<RiveFile | null> {
+/**
+ * Load an animal's file once per session. A background load passes `signal`, so it can be cancelled
+ * when the child leaves the hub; a cancelled load is forgotten and starts again the next time it is asked for.
+ */
+export function preloadRig(animal: AnimalId, signal?: AbortSignal): Promise<RiveFile | null> {
   let file = files.get(animal)
   if (!file) {
-    const riveFile = new RiveFile({
-      src: rivUrl(animal),
-      assetLoader: (asset) => {
-        // The monkey's held balloon: the game replaces this image with its own balloon at runtime.
-        if (animal === 'monkey' && asset.name === HELD.asset) monkeyHeldAsset = asset
-        return false
-      },
+    const bytes = fetch(rivUrl(animal), { signal }).then((response) => {
+      if (!response.ok) throw new Error(`${animal}.riv: ${response.status}`)
+      return response.arrayBuffer()
     })
-    file = riveFile
-      .init()
-      .then(() => {
+    file = Promise.all([loadRuntime(), bytes])
+      .then(async ([rt, buffer]) => {
+        const riveFile = new rt.RiveFile({
+          buffer,
+          assetLoader: (asset) => {
+            // The monkey's held balloon: the game replaces this image with its own balloon at runtime.
+            if (animal === 'monkey' && asset.name === HELD.asset) monkeyHeldAsset = asset
+            return false
+          },
+        })
+        await riveFile.init()
         riveFile.getInstance()
         return riveFile
       })
@@ -101,12 +127,19 @@ export interface Rig {
   setFlying(on: boolean): void
   /** Replace the held balloon picture with a canvas drawn by `paintHeld` (monkey only). */
   setHeld(art: HTMLCanvasElement | null): Promise<void>
+  /** Start loading (only needed for a rig made with `lazy`; a second call does nothing). A background
+   * load passes `signal` so it can be cancelled. */
+  load(signal?: AbortSignal): void
   destroy(): void
 }
 
 const loaded = new Set<AnimalId>()
 
-export function createRig(animal: AnimalId, options: { className?: string; label?: string } = {}): Rig {
+/**
+ * A Rive animal. It starts loading at once, unless `lazy`: then nothing is fetched until `load()`
+ * (the hub shows a still and wakes its animals once it is idle).
+ */
+export function createRig(animal: AnimalId, options: { className?: string; label?: string; lazy?: boolean } = {}): Rig {
   const meta = RIGS[animal]
   const [bx, by, bx2, by2] = meta.box
   const boxW = bx2 - bx
@@ -128,6 +161,8 @@ export function createRig(animal: AnimalId, options: { className?: string; label
   el.append(canvas)
 
   let rive: Rive | null = null
+  let rt: Runtime | null = null
+  let started = false
   let inputs: StateMachineInput[] = []
   let pendingHold: boolean | null = null
   let pendingFly: boolean | null = null
@@ -141,7 +176,7 @@ export function createRig(animal: AnimalId, options: { className?: string; label
   const input = (name: string) => inputs.find((item) => item.name === name)
 
   const fit = () => {
-    if (!rive || dead) return
+    if (!rive || !rt || dead) return
     const box = canvas.getBoundingClientRect()
     if (box.width < 2 || box.height < 2) return
     // Cap the drawing surface: full 3x on phone-sized rigs (sharp on 3x phones), less for big ones.
@@ -149,9 +184,9 @@ export function createRig(animal: AnimalId, options: { className?: string; label
     rive.resizeDrawingSurfaceToCanvas(dpr)
     // Draw the artboard into its exact rect inside the padded canvas.
     const k = canvas.width / viewW
-    rive.layout = new Layout({
-      fit: Fit.Contain,
-      alignment: Alignment.Center,
+    rive.layout = new rt.Layout({
+      fit: rt.Fit.Contain,
+      alignment: rt.Alignment.Center,
       minX: padL * k,
       minY: padT * k,
       maxX: (padL + meta.w) * k,
@@ -163,11 +198,11 @@ export function createRig(animal: AnimalId, options: { className?: string; label
 
   const applyArt = async (art: HTMLCanvasElement | null) => {
     const heldAsset = monkeyHeldAsset
-    if (!heldAsset || dead) return
+    if (!heldAsset || !rt || dead) return
     if (!art) return
     const blob = await new Promise<Blob | null>((resolve) => art.toBlob(resolve, 'image/png'))
     if (!blob || dead) return
-    const image = await decodeImage(new Uint8Array(await blob.arrayBuffer()))
+    const image = await rt.decodeImage(new Uint8Array(await blob.arrayBuffer()))
     if (dead) {
       image.unref()
       return
@@ -180,45 +215,51 @@ export function createRig(animal: AnimalId, options: { className?: string; label
     el.dataset.ready = 'error'
     resolveReady()
   }
-  void preloadRig(animal).then((file) => {
-    if (dead) return
-    if (!file) {
-      fail()
-      return
-    }
-    try {
-      rive = new Rive({
-        riveFile: file,
-        canvas,
-        artboard: meta.artboard,
-        stateMachine: animal,
-        autoplay: true,
-        shouldDisableRiveListeners: true,
-        isTouchScrollEnabled: true,
-        layout: new Layout({ fit: Fit.Contain, alignment: Alignment.Center }),
-        onLoad: () => {
-          if (dead || !rive) return
-          inputs = rive.stateMachineInputs(animal) ?? []
-          loaded.add(animal)
-          fit()
-          el.dataset.ready = 'yes'
-          if (pendingHold != null) {
-            const hold = input('holdBalloon')
-            if (hold) hold.value = pendingHold
-          }
-          if (pendingFly != null) {
-            const fly = input('flying')
-            if (fly) fly.value = pendingFly
-          }
-          if (pendingArt !== undefined) void applyArt(pendingArt)
-          resolveReady()
-        },
-        onLoadError: fail,
-      })
-    } catch {
-      fail()
-    }
-  })
+  const start = (signal?: AbortSignal) => {
+    if (started) return
+    started = true
+    void Promise.all([preloadRig(animal, signal), loadRuntime().catch(() => null)]).then(([file, runtime]) => {
+      if (dead) return
+      if (!file || !runtime) {
+        fail()
+        return
+      }
+      rt = runtime
+      try {
+        rive = new runtime.Rive({
+          riveFile: file,
+          canvas,
+          artboard: meta.artboard,
+          stateMachine: animal,
+          autoplay: true,
+          shouldDisableRiveListeners: true,
+          isTouchScrollEnabled: true,
+          layout: new runtime.Layout({ fit: runtime.Fit.Contain, alignment: runtime.Alignment.Center }),
+          onLoad: () => {
+            if (dead || !rive) return
+            inputs = rive.stateMachineInputs(animal) ?? []
+            loaded.add(animal)
+            fit()
+            el.dataset.ready = 'yes'
+            if (pendingHold != null) {
+              const hold = input('holdBalloon')
+              if (hold) hold.value = pendingHold
+            }
+            if (pendingFly != null) {
+              const fly = input('flying')
+              if (fly) fly.value = pendingFly
+            }
+            if (pendingArt !== undefined) void applyArt(pendingArt)
+            resolveReady()
+          },
+          onLoadError: fail,
+        })
+      } catch {
+        fail()
+      }
+    })
+  }
+  if (!options.lazy) start()
 
   return {
     animal,
@@ -249,6 +290,7 @@ export function createRig(animal: AnimalId, options: { className?: string; label
       pendingArt = art
       if (inputs.length) await applyArt(art)
     },
+    load: start,
     destroy() {
       dead = true
       observer?.disconnect()

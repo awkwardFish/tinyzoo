@@ -1,11 +1,13 @@
-import { createRig, type Rig } from '../fx/rive.ts'
-import { mountLayeredScene, type LayeredScene } from '../ui/layeredScene.ts'
+import { createRig, preloadRig, type Rig } from '../fx/rive.ts'
+import { mountLayeredScene, preloadScene, type LayeredScene } from '../ui/layeredScene.ts'
 import type { AppContext } from '../app.ts'
 import type { AnimalId } from '../core/types.ts'
 import { GAMES } from '../games/registry.ts'
 import type { GameApi, RunningGame, WinDetail } from '../games/types.ts'
 import { idleWatch } from '../ui/hand.ts'
 import { iconBack, iconHome, iconNext, iconReplay, iconStar } from '../ui/icons.ts'
+
+const pause = (ms: number) => new Promise<void>((resolve) => window.setTimeout(resolve, ms))
 
 export function mountPlay(screen: HTMLElement, ctx: AppContext, animal: AnimalId): () => void {
   const game = GAMES[animal]
@@ -154,7 +156,37 @@ export function mountPlay(screen: HTMLElement, ctx: AppContext, animal: AnimalId
           () => ctx.speak(game.hint),
         )
 
-  start()
+  // Scene and animal first: keep the screen empty (back button aside) until the scene's layers are
+  // decoded and the animal's Rive file is loaded, then start the game so they fade in together. A very slow network still gets the game after
+  // a while, rather than an empty screen forever.
+  const enter = async () => {
+    if (game.scene) {
+      screen.classList.add('scene-wait')
+      const loader = document.createElement('div')
+      loader.className = 'scene-loader'
+      loader.setAttribute('aria-hidden', 'true')
+      screen.append(loader)
+      await Promise.race([Promise.all([preloadScene(game.scene), preloadRig(animal)]), pause(15000)])
+      if (stopped) return
+      start()
+      // The files are in memory now; give the mounted scene and animal a moment to draw before showing them.
+      const layers = Array.from(screen.querySelectorAll<HTMLImageElement>('.layered-scene img')).filter((img) => !img.hidden && img.getAttribute('src'))
+      const animalDrawn = async () => {
+        for (let t = 0; t < 1500; t += 50) {
+          const rigs = Array.from(screen.querySelectorAll<HTMLElement>('.rig'))
+          if (rigs.every((rig) => rig.dataset.ready)) return
+          await pause(50)
+        }
+      }
+      await Promise.race([Promise.all([...layers.map((img) => img.decode().catch(() => undefined)), animalDrawn()]), pause(1500)])
+      if (stopped) return
+      loader.remove()
+      screen.classList.add('scene-in')
+      screen.classList.remove('scene-wait')
+      window.setTimeout(() => screen.classList.remove('scene-in'), 400)
+    } else start()
+  }
+  void enter()
 
   return () => {
     stopped = true

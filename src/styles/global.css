@@ -2254,3 +2254,6 @@ input[type="range"]::-webkit-slider-thumb {
   bottom: calc(var(--safe-b) + 14px);
   right: calc(var(--safe-r, 0px) + 14px);
 }
+/* Room under the last row so every tile can scroll clear of the host's corner badge
+   (Netlify injects one on this plan, bottom-right, and it takes taps). */
+.level-map { padding-bottom: calc(var(--safe-b) + 64px); }

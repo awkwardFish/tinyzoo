@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { v3Node, v4Save } from './monkey-v4.ts'
 
 async function boot(page: Page, width: number, height: number) {
   await page.setViewportSize({ width, height })
@@ -151,25 +152,23 @@ test('finale sky balloons stay out of the monkey', async ({ page }) => {
   expect(clear).toEqual([])
 })
 
-test('every balloon lane is on screen and clear of the held balloon on the three-lane levels', async ({ page }) => {
+// v4: the three-lane v3 levels (6, 9, 11) left the list; the pop levels that stay (v3 L1, L4) are checked.
+test('every balloon lane is on screen and clear of the held balloon on the pop levels', async ({ page }) => {
   test.setTimeout(150_000)
   for (const [width, height] of [
     [390, 844],
     [360, 740],
   ] as const) {
-    for (const level of [6, 9, 11]) {
+    for (const level of [1, 4]) {
       await page.setViewportSize({ width, height })
-      await page.addInitScript((open) => {
-        localStorage.setItem(
-          'tinyzoo.save.v2',
-          JSON.stringify({ v: 2, stickers: {}, sfx: 0, music: 0, voice: false, monkey: { unlocked: open, stars: Array.from({ length: 12 }, () => 0) } }),
-        )
-      }, level)
+      await page.addInitScript((save) => {
+        localStorage.setItem('tinyzoo.save.v2', JSON.stringify(save))
+      }, v4Save())
       await page.goto('/')
       await page.getByRole('button', { name: 'Play' }).tap({ force: true })
       await page.locator('[data-animal="monkey"]').tap({ force: true })
-      // The monkey opens the level map; start the unlocked level.
-      await page.locator('.level-node.current').click({ force: true })
+      // The monkey opens the level map; start the node that runs v3 level `level`.
+      await page.locator(v3Node(level)).click({ force: true })
       await expect(page.locator('.monkey-game')).toHaveAttribute('data-level', String(level))
       await expect(page.locator('.monkey-game')).toHaveAttribute('data-ready', 'yes', { timeout: 15_000 })
       const outside: string[] = []

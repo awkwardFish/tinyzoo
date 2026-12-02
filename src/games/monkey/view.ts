@@ -7,7 +7,6 @@ import type { GameApi, RunningGame } from '../types.ts'
 import {
   COLORS,
   CROWD,
-  LEVEL_COUNT,
   SHAPE_INK,
   createRound,
   seedFlight,
@@ -30,7 +29,14 @@ import {
   type SceneId,
   type Target,
 } from './logic.ts'
-import type { MonkeyProgress } from './progress.ts'
+import type { MonkeyLevels } from './progress.ts'
+import { LEVEL_LIST, levelDef, nextLevel, type LevelDef, type LevelId } from './levels.ts'
+import type { V4Context, V4Level } from './v4/host.ts'
+import { createTwins } from './v4/twins.ts'
+import { createTrack } from './v4/track.ts'
+import { createPattern } from './v4/pattern.ts'
+import { createSteer } from './v4/steer.ts'
+import './v4/v4.css'
 import { slotLayout } from './slots.ts'
 import { COLOR_HEX, balloonSvg, paintHeld } from './art.ts'
 import { TRUNK, boxTopAt, branchGeometry, cameraLift, climbPlan, finaleRigW, flyFigure, heldReach, logTopArt } from './stage.ts'
@@ -62,11 +68,16 @@ function decodeTree(): Promise<void> {
 
 export function createMonkeyGame(api: GameApi): RunningGame {
   let treeReady: Promise<void> = Promise.resolve()
-  let progress: MonkeyProgress = api.loadMonkey()
-  let level = progress.unlocked
+  // v4: the map and progress are keyed by level id (levels.ts). Pop and climb run today's v3 code with
+  // the v3 level number in `level`; the new levels run their own module.
+  let levels: MonkeyLevels = api.loadMonkeyLevels()
+  let currentId: LevelId = 'pop-colour'
+  let level = 1
   let state: RoundState = createRound(level, Math.random)
   let mode: 'map' | 'play' = 'play'
-  let justUnlocked: number | null = null
+  let justUnlocked: LevelId | null = null
+  let mod: V4Level | null = null
+  const played = new Set<LevelId>()
   let root: HTMLElement | null = null
   let field: HTMLElement | null = null
   let meter: HTMLElement | null = null
@@ -709,14 +720,10 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     const finished = state.level
     if (savedToken !== token) {
       savedToken = token
-      const before = progress.unlocked
-      progress = api.saveMonkeyWin(finished, stars)
-      justUnlocked = progress.unlocked > before ? progress.unlocked : null
+      saveWin(stars)
     }
     api.play('cheer')
-    const upcoming = finished < LEVEL_COUNT ? makeTarget(finished + 1, Math.random) : null
-    const preview = upcoming ? previewMarkup(upcoming) : ''
-    if (upcoming) api.say(promptLine(upcoming))
+    const { preview } = announceNext()
     window.clearTimeout(winTimer)
     winTimer = window.setTimeout(() => {
       if (!dead && roundToken === token && mode === 'play') {
@@ -725,10 +732,121 @@ export function createMonkeyGame(api: GameApi): RunningGame {
           hideStars: true,
           next: true,
           previewHtml: preview,
-          sticker: finished !== 12,
+          sticker: finished !== 12 && currentId !== 'climb',
         })
       }
     }, 420)
+  }
+
+  /** Keep the best stars on this level (by id) and open the next one. */
+  const saveWin = (stars: number) => {
+    const before = new Set(levels.open)
+    levels = api.saveMonkeyLevelWin(currentId, stars)
+    justUnlocked = levels.open.find((id) => !before.has(id)) ?? null
+  }
+
+  /** The next level's cue and its preview on the celebration card. */
+  const announceNext = (): { preview: string } => {
+    const next = nextLevel(currentId)
+    if (!next) return { preview: '' }
+    const def = levelDef(next)
+    if (def.v3) {
+      const upcoming = makeTarget(def.v3, Math.random)
+      api.say(promptLine(upcoming))
+      return { preview: previewMarkup(upcoming) }
+    }
+    api.say(def.cue)
+    return { preview: `<span class="preview-balloon">${levelIcon(def)}</span>` }
+  }
+
+  /** A new Phase 1 level is done (they never fail): the same celebration as the v3 levels. */
+  const finishModule = (stars: number) => {
+    if (dead || celebrating || mode !== 'play') return
+    celebrating = true
+    const token = roundToken
+    saveWin(stars)
+    api.play('cheer')
+    const { preview } = announceNext()
+    window.clearTimeout(winTimer)
+    winTimer = window.setTimeout(() => {
+      if (!dead && roundToken === token && mode === 'play') api.onWin({ stars, hideStars: true, next: true, previewHtml: preview, sticker: true })
+    }, 420)
+  }
+
+  const stopModule = () => {
+    mod?.stop()
+    mod = null
+    if (root) delete root.dataset.module
+  }
+
+  /** Run one of the new levels (twins, track, pattern, steer) in its own module. */
+  const startModule = (def: LevelDef) => {
+    if (!root || dead) return
+    stopModule()
+    cancelAnimationFrame(raf)
+    window.clearTimeout(retryTimer)
+    window.clearTimeout(winTimer)
+    window.clearTimeout(holdTimer)
+    loop += 1
+    roundToken += 1
+    celebrating = false
+    advancing = false
+    ready = false
+    mode = 'play'
+    nodes.clear()
+    field = null
+    meter = null
+    badge = null
+    tree = null
+    scene?.destroy()
+    scene = null
+    root.className = 'monkey-game'
+    root.style.removeProperty('--rig-w')
+    delete root.dataset.rigW
+    root.replaceChildren()
+    root.dataset.mode = 'play'
+    root.dataset.module = def.module
+    root.dataset.levelId = def.id
+    root.dataset.level = String(LEVEL_LIST.indexOf(def) + 1)
+    root.dataset.ready = 'no'
+    const screen = root.closest<HTMLElement>('.play-screen')
+    screen?.classList.remove('finale-climb')
+    screen?.classList.add('layered')
+    if (screen) screen.dataset.scene = def.scene
+    if (!rig) rig = createRig('monkey', { className: 'sit', file: 'monkey-v4' })
+    const mapButton = document.createElement('button')
+    mapButton.type = 'button'
+    mapButton.className = 'icon-btn open-map'
+    mapButton.setAttribute('aria-label', 'Levels')
+    mapButton.innerHTML = iconLevels
+    mapButton.addEventListener('click', () => {
+      if (celebrating) return
+      api.play('ui')
+      renderMap()
+    })
+    root.append(mapButton)
+    const ctx: V4Context = {
+      api,
+      root,
+      rig,
+      def,
+      firstTime: !played.has(def.id),
+      finish: (stars) => finishModule(stars),
+    }
+    played.add(def.id)
+    const make = { 'twins-rope': createTwins, 'track-banana': createTrack, pattern: createPattern, steer: createSteer }[def.module as 'steer']
+    mod = make(ctx)
+  }
+
+  /** Open a level from the map (or Next / replay) by its id. */
+  const openLevel = (id: LevelId) => {
+    currentId = id
+    const def = levelDef(id)
+    if (def.v3) {
+      stopModule()
+      startLevel(def.v3)
+      if (root) root.dataset.levelId = def.id
+    } else startModule(def)
   }
 
   const sparkle = (combo: number, x: number, y: number) => {
@@ -862,6 +980,7 @@ export function createMonkeyGame(api: GameApi): RunningGame {
 
   const renderMap = () => {
     if (!root) return
+    stopModule()
     mode = 'map'
     cancelAnimationFrame(raf)
     nodes.clear()
@@ -870,7 +989,7 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     badge = null
     tree = null
     rig?.el.remove()
-    progress = api.loadMonkey()
+    levels = api.loadMonkeyLevels()
     root.className = 'monkey-game'
     root.style.removeProperty('--rig-w')
     delete root.dataset.rigW
@@ -880,37 +999,41 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     root.closest<HTMLElement>('.play-screen')?.classList.add('layered')
     const map = document.createElement('div')
     map.className = 'level-map'
-    for (let n = 1; n <= LEVEL_COUNT; n++) {
-      const locked = n > progress.unlocked
+    map.dataset.count = String(LEVEL_LIST.length)
+    const lastOpen = LEVEL_LIST.filter((def) => levels.open.includes(def.id)).pop()?.id
+    LEVEL_LIST.forEach((def, i) => {
+      const n = i + 1
+      const locked = !levels.open.includes(def.id)
       const button = document.createElement('button')
       button.type = 'button'
       button.className = 'level-node'
       button.dataset.level = String(n)
+      button.dataset.id = def.id
+      if (def.v3) button.dataset.v3 = String(def.v3)
       const color = COLORS[(n - 1) % COLORS.length] ?? 'yellow'
       button.style.color = COLOR_HEX[color]
       if (locked) button.classList.add('locked')
-      if ((progress.stars[n - 1] ?? 0) > 0) button.classList.add('done')
-      if (n === progress.unlocked) button.classList.add('current')
-      if (n === justUnlocked) button.classList.add('just-unlocked')
+      const done = (levels.stars[def.id] ?? 0) > 0
+      if (done) button.classList.add('done')
+      if (def.id === lastOpen) button.classList.add('current')
+      if (def.id === justUnlocked) button.classList.add('just-unlocked')
       button.disabled = locked
       button.setAttribute('aria-label', locked ? `Level ${n}, locked` : `Level ${n}`)
-      const scene = sceneFor(n)
-      button.dataset.scene = scene
-      const done = (progress.stars[n - 1] ?? 0) > 0
+      button.dataset.scene = def.v3 ? sceneFor(def.v3) : def.scene
       const mark = locked
         ? `<span class="lock">${iconLock}</span>`
         : done
           ? `<span class="node-done"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 10 17.5 19 7" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`
           : ''
-      button.innerHTML = `<span class="node-icon">${challengeIcon(n)}</span><span class="node-num">${n}</span>${mark}`
+      button.innerHTML = `<span class="node-icon">${levelIcon(def)}</span><span class="node-num">${n}</span>${mark}`
       if (!locked) {
         button.addEventListener('click', () => {
           api.play('ui')
-          startLevel(n)
+          openLevel(def.id)
         })
       }
       map.append(button)
-    }
+    })
     root.append(map)
   }
 
@@ -932,7 +1055,7 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     const climbing = Boolean(specFor(state.level).climb)
     const pose = document.createElement('span')
     pose.className = 'mascot-pose'
-    if (!rig) rig = createRig('monkey', { className: 'sit' })
+    if (!rig) rig = createRig('monkey', { className: 'sit', file: 'monkey-v4' })
     pose.append(rig.el)
     badge.append(pose)
     badge.addEventListener('click', () => {
@@ -1127,13 +1250,14 @@ export function createMonkeyGame(api: GameApi): RunningGame {
       root = document.createElement('div')
       stage.append(root)
       // Build the monkey and decode the finale tree now, so neither pops in after the level appears.
-      rig = createRig('monkey', { className: 'sit' })
+      rig = createRig('monkey', { className: 'sit', file: 'monkey-v4' })
       treeReady = decodeTree()
       // From the hub, the monkey opens the level map; the child picks a level.
       renderMap()
     },
     unmount() {
       dead = true
+      stopModule()
       window.clearTimeout(retryTimer)
       window.clearTimeout(introTimer)
       window.clearTimeout(winTimer)
@@ -1163,7 +1287,8 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     },
     replay() {
       if (dead) return
-      startLevel(level, state.target)
+      if (levelDef(currentId).v3) startLevel(level, state.target)
+      else openLevel(currentId)
     },
   }
 }
@@ -1180,6 +1305,31 @@ function bodySize(width: number, height: number, freeW: number): number {
   let size = fromShort * 0.9 + fromArea * 0.1
   size = Math.min(size, freeW * 0.8, height * (landscape ? 0.24 : 0.22))
   return Math.max(68, size)
+}
+
+/** Map icons: v3's for the levels it runs, new ones for the new verbs. */
+function levelIcon(def: LevelDef): string {
+  // The pop levels show what they ask for: a red balloon (colour), a blue star (shape); the climb keeps its icon.
+  if (def.id === 'pop-colour') return challengeIcon(2)
+  if (def.id === 'pop-shape') return challengeIcon(3)
+  if (def.v3) return challengeIcon(def.v3)
+  const svg = (body: string) => `<svg viewBox="0 0 80 80" aria-hidden="true">${body}</svg>`
+  if (def.module === 'twins-rope') {
+    return svg(`<circle cx="22" cy="30" r="14" fill="#ff4b5c"/><circle cx="58" cy="30" r="14" fill="#ff4b5c"/>
+      <path d="M22 46 Q40 66 58 46" fill="none" stroke="#e2a83a" stroke-width="5" stroke-linecap="round"/>`)
+  }
+  if (def.module === 'track-banana') {
+    return svg(`<circle cx="26" cy="34" r="16" fill="#ff4b5c"/><circle cx="56" cy="34" r="16" fill="#ff4b5c" opacity=".45"/>
+      <path d="M50 30c4 8 10 10 14 8-2 6-10 8-16 0z" fill="#ffd23a"/>`)
+  }
+  if (def.module === 'pattern') {
+    return svg(`<path d="M6 22 Q40 34 74 22" fill="none" stroke="#c9b38a" stroke-width="3"/>
+      <circle cx="16" cy="38" r="9" fill="#ff4b5c"/><circle cx="34" cy="42" r="9" fill="#3aa0ff"/><circle cx="52" cy="42" r="9" fill="#ff4b5c"/>
+      <circle cx="68" cy="38" r="9" fill="none" stroke="#e0b84a" stroke-width="3" stroke-dasharray="4 3"/>`)
+  }
+  return svg(`<path d="M8 50h26" stroke="#8a5a32" stroke-width="7" stroke-linecap="round"/><path d="M46 30h26" stroke="#8a5a32" stroke-width="7" stroke-linecap="round"/>
+    <circle cx="40" cy="20" r="9" fill="#3aa0ff"/><circle cx="31" cy="24" r="8" fill="#ff4b5c"/><circle cx="49" cy="25" r="8" fill="#ffd23a"/>
+    <path d="M40 30v22" stroke="#7a4a28" stroke-width="2"/><circle cx="40" cy="58" r="8" fill="#a8733f"/>`)
 }
 
 function challengeIcon(level: number): string {

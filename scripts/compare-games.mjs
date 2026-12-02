@@ -19,6 +19,10 @@
  * level starts), and every balloon on screen is also compared pixel by pixel on its own, so a balloon
  * drawn wrongly (cut, cropped, a different picture) fails even when the rest of the screen matches.
  *
+ * Monkey Balloons v4: the map lists levels by id and marks the ones that run a v3 level unchanged
+ * (data-v3), so main's v3 L1, L4 and L12 are compared with the branch's L1, L2 and L7. v3 levels that
+ * left the list are reported as gone, and the new 7-level map is shown (MAP), not failed.
+ *
  * Needs Chrome: CHROME_PATH, or the macOS app, or Playwright's own Chromium.
  */
 import { execFileSync, spawn } from 'node:child_process'
@@ -203,7 +207,15 @@ async function capture(browser, url, [width, height], game, level) {
     await run(1200)
     await until(page, () => !!document.querySelector('.level-node'), 'the level map')
     await page.evaluate(() => window.__reseed())
-    await page.locator(`.level-node[data-level="${level}"]`).click({ force: true })
+    // Balloons v4: the map is 7 levels by id; the ones that run a v3 level unchanged say which (data-v3).
+    // Match main's v3 level N with that node; a v3 level that left the list has no counterpart.
+    const v4 = await page.evaluate(() => !!document.querySelector('.level-node[data-v3]'))
+    const node = v4 ? `.level-node[data-v3="${level}"]` : `.level-node[data-level="${level}"]`
+    if (!(await page.locator(node).count())) {
+      await ctx.close()
+      return { frames: [], errors, retired: true }
+    }
+    await page.locator(node).click({ force: true })
     await quiet()
   }
   if (game !== 'hub') {
@@ -228,8 +240,9 @@ async function capture(browser, url, [width, height], game, level) {
     at = t
     frames.push({ at: t, ...(await snapshot(page)) })
   }
+  const v4map = game === 'monkey' && !level ? await page.evaluate(() => !!document.querySelector('.level-node[data-v3]')) : false
   await ctx.close()
-  return { frames, errors }
+  return { frames, errors, v4map }
 }
 
 /** The layout of every visible element on the play screen (or hub), and a screenshot. */
@@ -420,6 +433,11 @@ async function main() {
           const name = game === 'monkey' ? (level ? `monkey-L${String(level).padStart(2, '0')}` : 'monkey-map') : game
           const a = await capture(browser, base.url, size, game, level)
           const b = await capture(browser, head.url, size, game, level)
+          if (b.retired) {
+            report.cases.push({ size: `${size[0]}x${size[1]}`, name, ok: true, retired: true })
+            console.log(`gone  ${size[0]}x${size[1]} ${name.padEnd(15)} not in this branch's level list (v3 level retired; its code stays)`)
+            continue
+          }
           for (let f = 0; f < a.frames.length; f++) {
             const fa = a.frames[f]
             const fb = b.frames[f]
@@ -429,11 +447,13 @@ async function main() {
             const pix = await picture(browser, fa.png, fb.png, `${label} ${size[0]}x${size[1]}`, pairs)
             writeFileSync(path.join(dir, `${label}.png`), pix.png)
             const badBalloon = pix.balloons.find((x) => x.share > BALLOON_LIMIT)
-            const ok = layout.length === 0 && pix.share <= PIXEL_LIMIT && !badBalloon && b.errors.length === 0
+            // The v4 map (7 levels) is meant to differ from v3's 12; it is shown, not failed.
+            const newMap = game === 'monkey' && !level && b.v4map
+            const ok = newMap ? b.errors.length === 0 : layout.length === 0 && pix.share <= PIXEL_LIMIT && !badBalloon && b.errors.length === 0
             if (!ok) failed++
             report.cases.push({ size: `${size[0]}x${size[1]}`, name: label, ok, layout: layout.slice(0, 20), layoutDiffs: layout.length, pixels: pix.changed, share: +(pix.share * 100).toFixed(3), balloons: pix.balloons.length, worstBalloon: pix.balloons[0] ?? null, errors: b.errors })
             const worst = pix.balloons[0] ? `  balloons ${pix.balloons.length}, worst ${(pix.balloons[0].share * 100).toFixed(1)}%` : ''
-            console.log(`${ok ? 'same' : 'DIFF'}  ${size[0]}x${size[1]} ${label.padEnd(15)} layout diffs ${String(layout.length).padStart(3)}  pixels ${(pix.share * 100).toFixed(3)}%${worst}${b.errors.length ? '  errors: ' + b.errors[0] : ''}`)
+            console.log(`${newMap ? 'MAP ' : ok ? 'same' : 'DIFF'}  ${size[0]}x${size[1]} ${label.padEnd(15)} layout diffs ${String(layout.length).padStart(3)}  pixels ${(pix.share * 100).toFixed(3)}%${worst}${b.errors.length ? '  errors: ' + b.errors[0] : ''}`)
             for (const d of layout.slice(0, 4)) console.log('      ' + d)
           }
         }

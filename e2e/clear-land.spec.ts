@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { v3Node, v4Save } from './monkey-v4.ts'
 
 test.use({
   video: 'on',
@@ -10,26 +11,17 @@ test.use({
 
 test('landscape wrong tap, then a match', async ({ page }) => {
   test.setTimeout(60_000)
-  await page.addInitScript(() => {
-    localStorage.setItem(
-      'tinyzoo.save.v2',
-      JSON.stringify({
-        v: 2,
-        stickers: {},
-        sfx: 0,
-        music: 0,
-        voice: false,
-        monkey: { unlocked: 9, stars: Array.from({ length: 12 }, () => 0) },
-      }),
-    )
-  })
+  await page.addInitScript((save) => {
+    localStorage.setItem('tinyzoo.save.v2', JSON.stringify(save))
+  }, v4Save())
   await page.goto('/')
   await page.getByRole('button', { name: 'Play' }).click({ force: true })
   await page.locator('[data-animal="monkey"]').click({ force: true })
   // The monkey opens the level map; start the unlocked level.
-  await page.locator('.level-node.current').click({ force: true })
+  // v4: v3 L9 left the list; v3 L4 (map level 2) has the same wrong-tap-then-match flow.
+  await page.locator(v3Node(4)).click({ force: true })
   await expect(page.locator('.sky-cloud')).toHaveCount(0)
-  await expect(page.locator('.monkey-game')).toHaveAttribute('data-level', '9')
+  await expect(page.locator('.monkey-game')).toHaveAttribute('data-level', '4')
   const miss = page.locator('.balloon[data-match="no"]').first()
   await expect(miss).toBeVisible({ timeout: 8_000 })
   await miss.click({ force: true })

@@ -1,5 +1,6 @@
 import { ANIMALS, type AnimalId } from '../core/types.ts'
-import { freshMonkey, normalizeMonkey, recordWin, type MonkeyProgress } from '../games/monkey/progress.ts'
+import type { LevelId } from '../games/monkey/levels.ts'
+import { freshMonkey, migrateV3, normalizeMonkey, readLevels, recordLevelWin, recordWin, type MonkeyLevels, type MonkeyProgress } from '../games/monkey/progress.ts'
 
 export interface StorageLike {
   getItem(key: string): string | null
@@ -15,13 +16,16 @@ export interface SaveData {
   sfx: number
   music: number
   voice: boolean
+  /** v3 balloon progress (levels 1–12). Kept readable and never deleted; v4 reads it once to migrate. */
   monkey: MonkeyProgress
+  /** v4 balloon progress, keyed by level id (games/monkey/levels.ts). */
+  monkeyLevels: MonkeyLevels
   /** Hippo Toy Slide: the tray to play next (1–15). */
   hippo: number
 }
 
 export function defaultSave(): SaveData {
-  return { v: 2, stickers: {}, sfx: 0.85, music: 0.32, voice: true, monkey: freshMonkey(), hippo: 1 }
+  return { v: 2, stickers: {}, sfx: 0.85, music: 0.32, voice: true, monkey: freshMonkey(), monkeyLevels: migrateV3(freshMonkey()), hippo: 1 }
 }
 
 function clamp01(value: number, fallback: number): number {
@@ -59,17 +63,21 @@ export function parseSave(raw: string | null): SaveData {
       music?: unknown
       voice?: unknown
       monkey?: unknown
+      monkeyLevels?: unknown
       hippo?: unknown
     } | null
     if (!data || (data.v !== 1 && data.v !== 2)) return defaultSave()
     const base = defaultSave()
+    const monkey = data.v === 2 ? normalizeMonkey(data.monkey) : freshMonkey()
     return {
       v: 2,
       stickers: readStickers(data.stickers),
       sfx: clamp01(typeof data.sfx === 'number' ? data.sfx : base.sfx, base.sfx),
       music: clamp01(typeof data.music === 'number' ? data.music : base.music, base.music),
       voice: typeof data.voice === 'boolean' ? data.voice : true,
-      monkey: data.v === 2 ? normalizeMonkey(data.monkey) : freshMonkey(),
+      monkey,
+      // One-time, idempotent: a save without v4 progress migrates from v3; once stored it is read as is.
+      monkeyLevels: readLevels(data.monkeyLevels) ?? migrateV3(monkey),
       hippo: readTray(data.hippo),
     }
   } catch {
@@ -134,6 +142,7 @@ export class SaveStore {
   resetProgress() {
     this.data.stickers = {}
     this.data.monkey = freshMonkey()
+    this.data.monkeyLevels = migrateV3(freshMonkey())
     this.data.hippo = 1
     this.persist()
   }
@@ -142,6 +151,17 @@ export class SaveStore {
   setHippoTray(tray: number) {
     this.data.hippo = readTray(tray)
     this.persist()
+  }
+
+  monkeyLevels(): MonkeyLevels {
+    return this.data.monkeyLevels
+  }
+
+  /** v4: keep the best stars on this level and open the next one in the map order. */
+  completeMonkeyLevel(id: LevelId, stars: number): MonkeyLevels {
+    this.data.monkeyLevels = recordLevelWin(this.data.monkeyLevels, id, stars)
+    this.persist()
+    return this.data.monkeyLevels
   }
 
   /** Keep the best stars and unlock the next balloon level. */

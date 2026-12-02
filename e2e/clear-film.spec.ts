@@ -76,9 +76,7 @@ test('clear jungle, beach, night, snow, and the finale', async ({ page }) => {
   const stops = [
     { level: 1, wrong: false, jar: true },
     { level: 4, wrong: true, jar: false },
-    { level: 7, wrong: false, jar: false },
-    { level: 9, wrong: true, jar: false },
-    { level: 10, wrong: false, jar: false },
+    // v4: v3 L7, L9 and L10 left the list.
     { level: 12, wrong: false, jar: false },
   ]
   for (const stop of stops) {
@@ -86,7 +84,7 @@ test('clear jungle, beach, night, snow, and the finale', async ({ page }) => {
       await page.locator('button[aria-label="Levels"]').click({ force: true })
       await expect(page.locator('.level-map')).toBeVisible()
     }
-    await page.locator(`.level-node[data-level="${stop.level}"]`).click({ force: true })
+    await page.locator(`.level-node[data-v3="${stop.level}"]`).click({ force: true })
     await expect(page.locator('.monkey-game')).toHaveAttribute('data-level', String(stop.level))
     await page.waitForTimeout(400)
     if (stop.jar) {

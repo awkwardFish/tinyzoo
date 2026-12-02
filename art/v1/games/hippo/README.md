@@ -26,8 +26,11 @@ Every colour has every shape the generator can emit (1×1, 2×1, 1×2), even if 
 | `toy_{red,blue,yellow,green}_1x1.png` | 512×512 |
 | `toy_{red,blue,yellow,green}_2x1.png` | 1024×512 |
 | `toy_{red,blue,yellow,green}_1x2.png` | 512×1024 |
+| `toy_{red,blue,yellow,green}_3x1.png` (v3) | 1536×512 — long toy; seamless, built from the 2×1 (studs at 330 / 768 / 1206) |
+| `toy_{red,blue,yellow,green}_1x3.png` (v3) | 512×1536 |
+| `toy_grey_{1x1,2x1,1x2}.png` (v3) | grey pebble toys: no door, never leave, vanish with a poof at the end of the level |
 
-Contact sheet: `contact-toys.png` (also `.jpg`).
+Contact sheets: `contact-toys.png` (also `.jpg`) and, for the v3 long and grey bricks, `contact-toys-v3.jpg`. Stills at phone scale: `qa-long-bricks-3cell-doors-6x7.jpg`.
 
 ### Doors — `doors/` (v4, chunky rim frames — t121u / t122u)
 v4 doors are **openings built into the tray's wooden rim**, not standalone arches or mini football goals. Each production PNG is a **chunky clay frame** in one uniform, saturated colour (the same hue as the matching brick) with a **darker opaque inner opening**, so it reads as a doorway. Clean clay shading only (a soft highlight on top, a slight shade below) — no wood-grain stains, texture noise, or semi-transparency. No symbols. Do **not** punch the opening through to grass; a grey-green strip does not read as a door at phone size.
@@ -42,7 +45,8 @@ South is authored at art resolution; N/E/W are rotations (with the e/w swap so t
 | --- | --- | --- |
 | `door_{colour}_1_s.png` (+ `.webp`) | 624×216 | 1-cell south (cell + 2×56 overhang, rim.s 172 + 44 pride) |
 | `door_{colour}_2_s.png` (+ `.webp`) | 1136×216 | 2-cell south |
-| `door_{colour}_{1,2}_{n,e,w}.png` (+ `.webp`) | along = length×512+2×56; thick = rim_px[side]+44 | rotated + relit + scaled |
+| `door_{colour}_3_s.png` (+ `.webp`) (v3) | 1648×216 | 3-cell south, for 3×1 / 1×3 toys going sideways |
+| `door_{colour}_{1,2,3}_{n,e,w}.png` (+ `.webp`) | along = length×512+2×56; thick = rim_px[side]+44 | rotated + relit + scaled |
 | `doors/doors.json` | — | placement anchors (version 4) |
 
 **Place.** `rim_px` is `{n:197, e:183, s:172, w:186}`, pad 20 (outer transparent margin of the assembled tray, not a gap between rim and cells), cell 512. Overhang 56 px each side, pride 44 px, opening inset 20 px from the cell edges, sill 0.50 of (rim + pride). Floor origin = `(20 + rim_px.w, 20 + rim_px.n)`. Place the sprite so the inner edge is flush with that join and the cell-span mapping is `origin + start×cell − overhang`. Toys slide out through the opening and vanish. While a brick is being dragged, pulse a soft colour glow on its matching door (not a white ring).

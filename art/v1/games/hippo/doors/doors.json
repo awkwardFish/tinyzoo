@@ -21,5 +21,10 @@
     "symbol": "none \u2014 colour alone identifies the door",
     "fill": "uniform saturated clay, same hue as the matching brick; clean shading only (highlight on top, slight shade below); dark tinted hollow, not grass or grey-green"
   },
-  "files": "doors/door_{colour}_{1,2}_{n,e,s,w}.png and sibling .webp"
+  "files": "doors/door_{colour}_{1,2,3}_{n,e,s,w}.png and sibling .webp (3-cell doors added for Toy Slide v3: long 3x1 / 1x3 toys going sideways)",
+  "lengths": [
+    1,
+    2,
+    3
+  ]
 }

@@ -2,8 +2,8 @@
 const puppeteer = require('/workspace/tinyzoo/rive-tools/node_modules/puppeteer-core'); const fs = require('fs');
 (async () => {
   const [W, H, outdir, variant] = process.argv.slice(2); fs.mkdirSync(outdir, { recursive: true });
-  const levels = JSON.parse(fs.readFileSync(__dirname + '/../levels.json')).levels;
-  const planPath = variant === 'raft' ? __dirname + '/plan-raft.json' : __dirname + '/plan.json';
+  const levels = JSON.parse(fs.readFileSync(process.env.LEVELS_FILE || (__dirname + '/../levels.json'))).levels;
+  const planPath = process.env.PLAN_FILE || (variant === 'raft' ? __dirname + '/plan-raft.json' : __dirname + '/plan.json');
   const plan = JSON.parse(fs.readFileSync(planPath));
   const b = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', '--headless=new'] });
   const p = await b.newPage(); await p.setViewport({ width: +W, height: +H });

@@ -8,9 +8,9 @@
 const DT = 1 / 30;
 let W, H, S, PORT, VARIANT = 'bank', ctx, cv, bgImg, fgImg, R, file, ab, smi, renderer, rc, LEVELS, PLAN, T = 0, ART = {}, SLICE = {};
 const PAD = 20, CELL_ART = 512;
-const SHAPES = { '1x1': [[0, 0]], '2x1': [[0, 0], [1, 0]], '1x2': [[0, 0], [0, 1]], 'L': [[0, 0], [0, 1], [1, 1]] };
+const SHAPES = { '1x1': [[0, 0]], '2x1': [[0, 0], [1, 0]], '1x2': [[0, 0], [0, 1]], '3x1': [[0, 0], [1, 0], [2, 0]], '1x3': [[0, 0], [0, 1], [0, 2]], 'L': [[0, 0], [0, 1], [1, 1]] };
 const DIRS = { N: [0, -1], E: [1, 0], S: [0, 1], W: [-1, 0] };
-const COL_NAME = { R: 'red', B: 'blue', Y: 'yellow', G: 'green' };
+const COL_NAME = { R: 'red', B: 'blue', Y: 'yellow', G: 'green', X: 'grey' };
 const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2, eout = t => 1 - Math.pow(1 - t, 3);
 const lerp = (a, b, t) => a + (b - a) * t;
 function img(src) { return new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(i); i.src = src; }); }
@@ -20,7 +20,9 @@ async function loadArt() {
   const jobs = [];
   const put = (k, src) => jobs.push(img(src).then(i => ART[k] = i));
   for (const c of colours) for (const s of shapes) put(`toy_${c}_${s}`, `art/toys/toy_${c}_${s}.png`);
-  for (const c of colours) for (const n of [1, 2]) for (const d of sides) put(`door_${c}_${n}_${d}`, `art/doors/door_${c}_${n}_${d}.png`);
+  for (const c of colours) for (const s of ['3x1', '1x3']) put(`toy_${c}_${s}`, `art/toys/toy_${c}_${s}.png`);
+  for (const s of shapes) put(`toy_grey_${s}`, `art/toys/toy_grey_${s}.png`);
+  for (const c of colours) for (const n of [1, 2, 3]) for (const d of sides) put(`door_${c}_${n}_${d}`, `art/doors/door_${c}_${n}_${d}.png`);
   put('rock', 'art/rock.png'); put('splash', 'art/fx/splash.png');
   put('poof', 'art/fx/poof.png'); put('waterline', 'art/fx/waterline.png'); put('ripples', 'art/fx/ripples.png');
   const bankSz = ['3x3','3x4','4x4','5x5','5x6','6x5','6x6','6x7','7x5','7x6'];
@@ -388,6 +390,14 @@ function* bump(i, d) {
   sayBg('Oops! Find the ' + { R: 'red', B: 'blue', Y: 'yellow', G: 'green' }[b.colour] + ' door!', 2.0);
   yield* wait(1.4);
 }
+function* vanishGreys() {
+  // v3: grey parking bricks never leave on their own; when the last coloured toy is out they poof away.
+  const l = tray.lay, gs = tray.bricks.filter(b => b.colour === 'X' && !b.out);
+  if (!gs.length) return;
+  for (const b of gs) { const [px, py] = brickPx(tray, b), [bw, bh] = brickSize(tray, b); poofs.push({ x: px + bw / 2, y: py + bh / 2, t0: T + .05, s: l.cell * 1.45 }); }
+  yield* tween(.4, e => { for (const b of gs) { b.alpha = 1 - e; b.sc = 1 + .12 * e; } }, e => e * e);
+  for (const b of gs) b.out = true;
+}
 function* celebrate() {
   fire('greet'); const hb = hippoBox();
   for (let k = 0; k < 16; k++) bubbles.push({ x: hb.x + hb.hw * (.15 + .7 * ((k * 37) % 16) / 16), y: hb.wl + 4, t0: T + k * .08, d: 1.6 + (k % 4) * .2, rise: 120 + (k % 5) * 30, r: 6 + (k % 4) * 3, k });
@@ -412,7 +422,7 @@ function* main() {
     if (!plan.length || P.bump) plan = solve(L, pos);
     if (P.hint) { ring = { b: tray.bricks[plan[0][0]], t0: T }; yield* wait(1.6); ring = null; }
     for (const [i, d, k] of plan) { yield* drag(i, d, k); yield* wait(.25); }
-    yield* wait(.5); yield* celebrate();
+    yield* wait(.3); yield* vanishGreys(); yield* wait(.3); yield* celebrate();
   }
   yield* wait(1.0);
 }

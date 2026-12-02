@@ -1,0 +1,132 @@
+L1 First slide  (3x3, min 1)
++------+
+|. R . |
+|. . . |
+|. . . |
++--rr--+
+
+L2 Two colours  (3x3, min 3)
++------+
+|. . . |
+b. R . |
+|. . B |
++--rr--+
+
+L3 Who goes first  (3x3, min 5)
++rr----+
+|. . . |
+bY B . y
+|R . . |
++------+
+
+L4 The rock  (3x4, min 6)
++----bb+
+|. . R |
+|. Y R y
+|. # B |
+|. . . |
++----rr+
+
+L5 Wide door  (4x4, min 7)
++----rrrr+
+|. . Y . |
+b. . Y B |
+|. # R R |
+|. . . # |
++----yy--+
+
+L6 Twin doors  (4x4, min 7)
++--rr----+
+|. # . . |
+|. . Y . |
+|. . Y . |
+bR R B B r
++----yy--+
+
+L7 Pick a door  (4x4, min 10)
++--------+
+|. . . . r
+|. . . B |
+r# # . B |
+rY R R R y
++------bb+
+
+L8 Parking spot  (5x5, min 9)
++------rr--+
+|. . . Y . |
+|. . # Y x b
+|. . . B B |
+|. . . R . |
+|. . . . . |
++------yy--+
+
+L9 Parking lot  (5x5, min 12)
++--------bb+
+|. . # . G y
+|. . . # x |
+|. R R . Y r
+|x x . . B |
+|. . . . B |
++--------gg+
+
+L10 Long toy  (5x6, min 11)
++----yy----+
+|. . . . . |
+|. # . . . |
+|R R R . . |
+|. . G # . |
+b. . Y B . r
+|. . Y . . |
++----gg----+
+
+L11 Long traffic  (5x6, min 12)
++bb--------+
+|. . # . . |
+|R R R # . |
+|B . B . . y
+gB . G # . |
+|B . . . . r
+|Y Y . . . |
++----bb----+
+
+L12 The yard  (6x6, min 13)
++----bb------+
+|. # R R R B r
+y. G G Y . B |
+|. x x # . # |
+|. . . . . . |
+|. . . . . . g
+|. . . . . . |
++------------+
+
+L13 Tight corners  (6x6, min 14)
++----rr------+
+|. . x # . . |
+r. . x . . R |
+|. # . . . . y
+|. R . . # . |
+g. R G B B # |
+|. R Y Y . . b
++------------+
+
+L14 Deep bank  (6x7, min 15)
++----gg------+
+|. . . B . . |
+yR R R B . # |
+|# # . x x . |
+|. . G Y Y # |
+b. . G . . B |
+|. . . . . . |
+|. . . . . . r
++------bb----+
+
+L15 Big bath  (6x7, min 16)
++gg----yy----+
+rx x G R . . |
+|. B G . . . |
+y. B Y Y . # |
+|. B # . . . |
+|. # . . . . |
+|R R R Y . . r
+|# . . . . . |
++--------bb--+

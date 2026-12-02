@@ -1,7 +1,7 @@
 # tinyZoo — Product & Game Spec
 
 **For:** Claude Code (coding agent), Grok Bot (art + first animations), Erez (owner, final say).
-**Version:** draft 5 · 2026-12-01 (draft 1: 2026-11-30) · written by Grok Bot for Erez to review and edit. Draft 2 adds the monkey level redesign (§7.4) and two new game ideas (§10.5). Draft 3 replaces the hippo game with Toy Slide (§7.7). Draft 4 records Erez's Toy Slide decisions (t106u): theme approved, finale stays at 6–7 drags, no sad face. Draft 5 records the bank-tray pick (t111u, Erez delegated): raft is a dropped alternative.
+**Version:** draft 7 · 2026-12-02 (draft 1: 2026-11-30) · written by Grok Bot for Erez to review and edit. Draft 2 adds the monkey level redesign (§7.4) and two new game ideas (§10.5). Draft 3 replaces the hippo game with Toy Slide (§7.7). Draft 4 records Erez's Toy Slide decisions (t106u): theme approved, finale stays at 6–7 drags, no sad face. Draft 5 records the bank-tray pick (t111u, Erez delegated): raft is a dropped alternative. Draft 6 is Toy Slide v2 after playtest (t116u / t119u): rim-notch doors (not mini football goals; nothing over the board), slide-out-and-vanish exit, 15-level ramp on boards up to 6×7, no touch ring on press; and a no-regression rule for other games (t117u). Draft 7 records everything decided after draft 6: the Toy Slide v2 look (t120u–t124u — colour-only IDs, chunky clay Duplo bricks with one stud per cell, cream Lego baseplate floor A, v4 bold uniform doors anywhere on the rim; art on `hippo-toyslide` @ 320a014; v2 build pending with Claude); monkey v3 on `main` (finale lands about 34% down in portrait and 41% in landscape; finale tree/branch art is done but held locally until Erez OKs it; the §7.4 12-level twist redesign stays PROPOSED); `hub-lazy-load` (0136062, approved to merge t129u/t130u) and scene WebP art request 9 (staged, not yet pushed); process rules (the no-regression line in every Claude prompt; merge to `main` only on Erez's plain OK; hub to `main` first, then rebase `hippo-toyslide` on the new `main`; the Netlify badge is accepted for test builds); and a fuller, corrected write-up of the ring-stacking tower in §10.5 A from the Games Ideas draft Erez asked to save.
 **Lives at:** `docs/SPEC.md` (branch `docs/spec`). Companion docs: `AGENTS.md` / `CLAUDE.md` (agent rules, on `docs/agent-guide`), `docs/art-requests.md` (new drawings), `art/v1/MANIFEST.md` (art inventory, on `art/v1`).
 
 **Contents:** [0 How to read](#0-how-to-read-this-doc) · [1 Vision](#1-vision-and-audience--approved) · [2 Stack & roles](#2-stack-and-roles) · [3 Process & QA](#3-process) · [4 Art](#4-art-system--approved-art-v1-2026-11-30-branch-artv1--5644b79) · [5 Animation](#5-animation-system-rive--approved-all-8-rigs-2026-11-30) · [6 App shell & hub](#6-app-shell) · [7 Games](#7-games) · [8 Rewards](#8-rewards-and-progress-across-the-zoo) · [9 Cues](#9-spoken-cues-and-text) · [10 Backlog & rejected](#10-idea-backlog-including-rejected-ideas) · [11 Open questions](#11-open-questions-for-erez) · [12 Roadmap](#12-roadmap--proposed-order-based-on-erezs-stated-priorities) · [Appendices](#appendix-a--rive-keyframe-tables-generated-from-artv1riveespecjson)
@@ -14,7 +14,7 @@ Every section carries a status tag. **Do not build anything tagged PROPOSED or O
 
 | Tag | Meaning |
 | --- | --- |
-| **BUILT** | In the code today (branch `monkey-v4`, rev 38 / v4c). Text describes what the code does. |
+| **BUILT** | In the code today on `main` (monkey v3 is on `main`). Text describes what the code does. Work still on a feature branch is tagged IN PROGRESS or named with its branch. |
 | **APPROVED** | Erez said yes to the direction or the asset. Details may still need a design sheet. |
 | **PROPOSED** | Grok Bot's best guess so the doc is complete. Not decided. Expect changes. |
 | **OPEN QUESTION** | Needs an answer from Erez before design work. Collected in §11. |
@@ -65,7 +65,7 @@ tinyZoo is a gentle 2D zoo of mini-games. A child walks into a zoo with eight an
 | --- | --- |
 | Build | **Vite** + **TypeScript** (`vite.config.ts`, `base: './'` so subfolder deploys work) |
 | Rendering | **DOM + CSS** (transforms/opacity on the GPU) + one `<canvas>` for particles (`src/fx/particles.ts`). No game engine. |
-| Animation runtime | **Rive** — `@rive-app/canvas` (verified with **2.55.1**). *Not yet in `package.json`; adding it is part of the art/v1 integration task.* |
+| Animation runtime | **Rive** — `@rive-app/canvas` (verified with **2.55.1**). In the app as of the Rive integration / `hub-lazy-load`. The runtime is loaded only when an animal animates, so the first script is 102 KB instead of about 500 KB. |
 | App | **PWA**: `public/manifest.webmanifest`, `public/sw.js` (offline after first load), installable icon |
 | Audio | Web Audio synthesized SFX + light music (`src/audio/engine.ts`); spoken lines via **Web Speech API**, English, prefers a warm female voice (Samantha / Google UK English Female / Karen / Moira / Serena, else any `en-*`) |
 | Save | `localStorage` key `tinyzoo.save.v2` (migrates `v1`): `{ v, stickers{animal:count}, sfx 0.85, music 0.32, voice true, monkey{unlocked, stars[12]} }` |
@@ -73,7 +73,7 @@ tinyZoo is a gentle 2D zoo of mini-games. A child walks into a zoo with eight an
 | Lint/types | ESLint + `tsc --noEmit` |
 | Dev server | `npm run dev` → http://127.0.0.1:43123 |
 
-Commands: `npm install`, `npm run dev`, `npm test`, `npm run lint`, `npm run typecheck`, `npm run build` (→ `dist/`), `npm run preview`.
+Commands: `npm install`, `npm run dev`, `npm test`, `npm run lint`, `npm run typecheck`, `npm run build` (→ `dist/`), `npm run preview`, `npm run check:layout` (compare every existing game against `main` at 390×844 and 844×390).
 
 ### 2.2 Code layout — BUILT
 ```
@@ -96,9 +96,10 @@ art/v1/                  layered art + Rive (branch art/v1) — see §4
 - **Live test site:** Netlify https://tinyzoo-1364.netlify.app (Erez's free account, public). Every build round, once fixed and QA'd, deploys here **for Erez to check**. Netlify is *not* the approved version.
   - Deploy: `npm run build`, zip **from inside** `dist/` (so `index.html` is at the zip root), `POST` to `https://api.netlify.com/api/v1/sites/$SITE_ID/deploys` with `Authorization: Bearer $NETLIFY_AUTH_TOKEN` and `Content-Type: application/zip`. Poll until `state: ready`; check HTTP 200 and that the deployed asset hashes match the build. **Never echo the token.**
 - **GitHub:** private repo https://github.com/awkwardFish/tinyzoo.
-  - `main` = **approved version of record.** Nothing merges to `main` without Erez's explicit OK.
-  - One branch per build round (e.g. `monkey-v4`, `docs/agent-guide`, `art/v1`, `docs/spec`).
+  - `main` = **approved version of record.** Nothing merges to `main` without Erez's explicit **plain-words OK**. A preview looking good is not a merge.
+  - One branch per build round (e.g. `hub-lazy-load`, `hippo-toyslide`, `docs/agent-guide`, `art/v1`, `docs/spec`).
   - Tag `v1.0` = the 2026-11-21 checkpoint (hub, memory, 3-lane balloons) for restore.
+- **Netlify badge:** accepted for **test / preview builds**. It does not make a build the version of record.
 
 ### 2.4 Who does what — APPROVED (2026-11-29/30)
 | Role | Owner | Does | Does not |
@@ -124,18 +125,21 @@ art/v1/                  layered art + Rive (branch art/v1) — see §4
 5. **QA** (§3.2) before Erez sees anything.
 6. **Deploy to Netlify** for Erez's playtest.
 7. **Feedback is batched**: one list per playtest → one build round. Don't trickle fixes.
-8. **Merge to `main`** only on Erez's explicit OK.
+8. **Merge to `main`** only on Erez's explicit plain-words OK.
+9. **Current merge order (t129u / t130u):** `hub-lazy-load` into `main` first. Then merge the new `main` into `hippo-toyslide` (keep the hub loading code from `main`) and build Toy Slide v2 there. Do not merge `hippo-toyslide` to `main` until Erez has played the v2 preview and said OK.
 
 ### 3.2 QA standard — APPROVED (mandatory before showing a build)
 - Record a **playthrough video of every level** at **390×844 portrait** and **844×390 landscape** (laptop 1440×900 / 1920×1080 too when layout changed).
 - Make **10 fps contact sheets** of key moments (start, right tap, wrong tap, level end, transitions, finale) and inspect them frame by frame for motion bugs: floating, teleports, pops, ghosting, string detached from fist, overlap, clipped art, HUD over gameplay.
 - Have an **AI video reviewer** watch each video **against the game's design sheet** and write timestamped fix instructions. **Verify every claim against the frames** — reviewers hallucinate.
-- **Regression check:** compare against the live Netlify build and `main` (held-balloon size and the sitting monkey on levels 1–11 are the usual regressions).
+- **Regression check:** compare against the live Netlify build and `main` (held-balloon size and the sitting monkey on levels 1–11 are the usual regressions). Run `npm run check:layout` and compare every existing game against `main` at **390×844 and 844×390**. Do not change other games or shared layout / stage / camera / loading code.
 - `npm test`, lint, typecheck, relevant Playwright projects green. *Green tests are necessary, not sufficient.*
 - Written checklist in the report: what was played, what was inspected, what is still wrong (honestly).
 
 ### 3.3 Prompts from Grok Bot
 A prompt or art drop is input, not a merge. It names the branch (never `main`), what must stay pixel-identical, the files delivered, and the QA required. Claude Code may refuse a step that breaks a rule here or in `AGENTS.md` — say which rule.
+
+**Required line in every Claude prompt** (Erez, t117u; standing rule): *"Don't change other games or shared layout/stage/camera/loading code; compare every existing game against main at 390x844 and 844x390 (npm run check:layout)."*
 
 ---
 
@@ -198,6 +202,8 @@ Each scene = opaque sky (portrait 1440×2560, landscape 2560×1440) + transparen
 
 **Monkey game's other scenes** (beach, night, snow; refs in `scenes/ref/`) are still the older single-image backgrounds in `src/assets/backgrounds`. Layered versions = art request when the monkey game moves to layers (**PROPOSED**).
 
+**Lighter scene WebPs (art request 9) — DONE by Grok Bot, staged, not yet pushed.** Sibling `.webp` copies of the layered scene masters (same pixel size and alpha). On slow 4G, a scene's PNG stack was most of the wait after a game tap (about 27 s / 4.8 MB). Portrait totals, PNG → WebP: elephant 4.71 → 0.51 MB, monkey 4.51 → 0.59 MB, hippo 6.81 → 0.89 MB, hub 4.01 → 0.43 MB. Ready to push once `hub-lazy-load` is on `main` (or onto that branch). **OPEN:** `docs/art-requests.md` numbering clashes — request 9 on `hub-lazy-load` is these scene WebPs; requests 9–12 on `hippo-toyslide` are hippo art. Reconcile when the branches meet.
+
 ### 4.5 Scene layout rule — APPROVED (from `layout.json`)
 - **sky**: cover-fit.
 - **far & mid**: bottom-anchored, `scale = max(1, screenW / 2560)`, centre-cropped (portrait shows the middle ~1170 px @3x → keep gameplay-critical scenery central). `far` bottom sits `far_bottom_from_screen_bottom` px (@3x) above the screen bottom (e.g. 259 for monkey).
@@ -256,7 +262,7 @@ Monkey balloon hold: `hold_in` raises `arm_r` to about −144° then settles at 
 ### 5.4 Known limits / gaps
 - **Monkey `holdBalloon` + other triggers:** `happy`/`tap`/`greet` fire from *any* state, so they leave `hold_balloon`; on exit the SM returns to `idle` and, because `holdBalloon` is still true, re-runs `hold_in` (0.6 s). If the balloon must stay in the fist during cheers (it should — physical rule), add held variants (`hold_happy`, `hold_tap`) built from the same parts. **Claude Code may add these; Erez approves a moving sample first.**
 - The monkey game uses more poses than the rig has: *hmm/head-shake, oops, giggle, dance, bonk, cheer, bye-wave, redirect (look at the held balloon)*. Map: cheer/happy → `happy`, bye → `greet` (wave), oops → `tap`. **giggle, dance, bonk, hmm** need new animations from existing parts (Claude Code may build; Erez approves samples).
-- **Monkey finale (level 12)** needs hanging-from-balloons / flying / landing poses. The rig is a sitting monkey; a hanging pose with both arms up needs new parts → **art request** (or keep the current WebP sprites for the finale — **OPEN QUESTION**).
+- **Monkey finale (level 12):** on `main` (v3) he sits, climbs and settles onto the high branch (lands about 34% down in portrait and 41% in landscape). New tree/branch art is done and held locally until Erez OKs it (§11.8). A hanging-from-balloons pose with both arms up would still need new parts if wanted beyond the current sit/climb/settle.
 - Panda and hippo ears are baked into the head (no independent ear motion). Panda wave is a side wave at cheek height (big head covers the shoulders).
 - Turtle head cannot retract inside the shell (no inside-shell layer); tap = duck back in front of the shell.
 - No walk/run/slide/swim cycles and no side views for anyone. Games that need them (penguin belly-slide, turtle walking home, giraffe neck reach to a high leaf, panda carrying) → art requests and/or new animations (§7).
@@ -282,6 +288,15 @@ Monkey balloon hold: `hold_in` raises `arm_r` to about −144° then settles at 
 
 **Animals on the hub with Rive — PROPOSED:** each animal plays `idle`; tapping fires `tap` then `greet` while the game opens (keep the 240 ms → ~600 ms so the greet reads; Erez to confirm). Phase-2 animals fire `tap` only.
 
+**Hub loading (`hub-lazy-load`, commit 0136062) — BUILT on that branch, approved to merge to `main` (t129u / t130u), not yet confirmed on `main`.** Made from `main`. Preview: https://6b0f4fa59cdd8324df2425b0--tinyzoo-1364.netlify.app. On a fresh Chrome "Slow 4G" visit (180 KB/s, 562 ms latency) at 390×844, the hub shows every animal in **2.7 s** instead of **50.1 s** after Play; open site → elephant game **45.2 s** instead of **83.8 s**. What changed:
+- Each pen first shows a small still of the animal's rest pose (~180 KB for all eight on a phone), matching the live animal's position, size and pose. Stills come in three widths (160, 320, 480 px); the browser picks one. Only the hub painting for the current orientation loads. Stills are made by `scripts/make-hub-stills.mjs` from the approved `art/v1/animals/*/assembled.png` (cropped and resized, originals untouched) and live at `src/assets/hub-stills/`. Erez was fine treating this as resizing of approved art, not new art.
+- Once the hub is idle, live Rive animals load **one at a time**, playable games first, and crossfade in. Background loading is skipped when the phone asks to save data, and stops when the child leaves the hub. If Rive fails, the stills stay up, so every animal still shows.
+- The Rive runtime loads only when an animal animates.
+- Eight old character pictures and two unused paintings are no longer preloaded.
+- Opening a game: tapping starts the game's scene and animal downloading immediately. The play screen waits for **both**, then they **fade in together** (the animal must not appear seconds before the scenery).
+- `npm run check:layout` now covers the hub too, once its live animals are in. On this branch, all 30 screenshots matched `main` at 390×844 and 844×390 (hub, monkey map, all 12 monkey levels, elephant).
+- Caveat: once you are already on the hub, opening a game can take a little longer than on old `main`, because the game now fetches its own ~2.7 MB of Rive files (on old `main` they had already come in with the hub). Counted from opening the site, a game still opens about 40 s sooner. Most of the remaining wait after a tap is scene PNGs — see the WebP copies in §4.4.
+
 ### 6.3 Play shell — BUILT
 - Every game gets: spoken **intro**, an **idle hint** (pointing hand after ~5 s of no input + spoken hint) — *except monkey, which uses its own soft ring and no hand*, a **back-to-zoo** button (top-left), a **celebration** at the end with a **sticker**, replay and home.
 - Celebration: confetti, the win chime, the animal cheering, the win line (e.g. *"Hooray! The elephant is so happy. Here is a sticker."*), sticker awarded to that animal (`save.award`). Buttons: replay, Next (when the game supplies one), home.
@@ -305,10 +320,10 @@ Grown-up gate = press-and-hold the sun ~3 s. Settings: sound volume, music volum
 | 1 | Elephant | **Memory cards** (3 rounds: 2→3→4 pairs) | **BUILT**; expansion to ~10 levels PROPOSED (not approved) | savanna + watering hole |
 | 2 | Penguin | Slide on ice and catch fish | PROPOSED (idea from day 1, never designed) | ice sheet + water hole |
 | 3 | Lion | Jigsaw, "made genuinely fun" | APPROVED as a jigsaw (2026-11-22); design PROPOSED | golden savanna, rock outcrop |
-| 4 | Monkey | **Pop balloons** (12 levels, map, finale climb) | **BUILT** (`monkey-v4`, v4c awaiting OK); new functional twists awaiting Erez's pick | jungle clearing + log (+ beach/night/snow) |
+| 4 | Monkey | **Pop balloons** (12 levels, map, finale climb) | **BUILT** (v3 on `main`; finale lands about 34% down in portrait and 41% in landscape). New functional twists / §7.4 redesign awaiting Erez's pick. Finale tree/branch art held locally pending OK. | jungle clearing + log (+ beach/night/snow) |
 | 5 | Giraffe | Leaves small → big | PROPOSED | acacia plains |
 | 6 | Panda | Sort by colour into baskets | PROPOSED | bamboo valley |
-| 7 | Hippo | **Toy Slide** (easy Block Out: slide toys out through matching doors into the pond) | IN PROGRESS (theme / 6–7-drag ramp / 'oh' face approved t106u; **bank tray** chosen t111u; clay art in `art/v1/games/hippo/`) | pond |
+| 7 | Hippo | **Toy Slide** (easy Block Out: slide toys out through matching doors; they vanish at the door) | IN PROGRESS — v2 look approved (t120u–t124u); art on `hippo-toyslide` @ 320a014; v2 build pending with Claude | pond |
 | 8 | Turtle | Undecided: star path home / pattern shells / shape-to-area | OPEN QUESTION | dusk beach |
 
 **Priority (APPROVED 2026-11-23):** finish and perfect elephant + monkey before designing more games.
@@ -425,7 +440,7 @@ Grown-up gate = press-and-hold the sun ~3 s. Settings: sound volume, music volum
 
 ### 7.4 Monkey — Pop the balloons
 
-#### Status: **BUILT** — branch `monkey-v4` (rev 38 / "v4c", SHA `d0cd0b2`), live on Netlify, **awaiting Erez's OK to merge to `main`.** In progress via Claude Code: switch to layered parts + Rive, and the layout fixes from Erez's 2026-11-30 note (see "Known issues"). New functional twists: **awaiting Erez's pick** (§10.1). A full PROPOSED 12-level redesign built from them is below ("Level redesign").
+#### Status: **BUILT** — **v3 is on `main`.** In the finale the monkey lands about **34% down** the screen in portrait and about **41% down** in landscape. The finale **tree/branch art is done** but held locally until Erez OKs it (do not push or integrate before that). New functional twists: **awaiting Erez's pick** (§10.1). The 12-level twist redesign below ("Level redesign") is still **PROPOSED** — do not build it until he picks or adjusts it. **OPEN:** Erez reported the monkey play area looking smaller on a preview (less screen, top balloons lower); confirm against `main` and by opening the game from the home screen.
 
 **Goal:** pop the balloons that match the one the monkey is holding, and fill the row.
 
@@ -462,7 +477,7 @@ Grown-up gate = press-and-hold the sun ~3 s. Settings: sound volume, music volum
 | 12 | jungle | red, shown **big beside the slot row** (≥ 88 px) | 8 | ~14 s | 2 | 1.6–2.2 s | **the flying climb** (finale) |
 Colours: red, blue, yellow, green, orange, purple, pink. Shapes: heart, star, moon, triangle (circle on colour levels). Decoys on combined levels share exactly one attribute with the target.
 
-**Finale — level 12 (BUILT, v4c):** the monkey starts **sitting on a low branch** holding the balloon bunch in a raised paw. Each correct pop = **one equal upward step** on a spring; a second pop mid-step adds a step without restarting. The world scrolls: the low branch scrolls away with the ground, the **high branch slides in** over the last part of the climb. On pop 8 he passes about a tenth of a step above the seat and **settles onto the bark** (phases: sit → liftoff 0.68 s → climb → clear → settle → landed) — one continuous motion, no teleport, no seat pad, a short dark contact shadow only. Remaining sky balloons drift up and fade; row waves; big confetti; break card. On level 12 the celebration adds no sticker (`sticker: false`; the code comment says "Level 12 has none"). Bunch strings fan within ±20°.
+**Finale — level 12 (BUILT, v3 on `main`):** the monkey starts **sitting on a low branch** holding the balloon bunch in a raised paw. Each correct pop = **one equal upward step** on a spring; a second pop mid-step adds a step without restarting. The world scrolls: the low branch scrolls away with the ground, the **high branch slides in** over the last part of the climb. On pop 8 he passes about a tenth of a step above the seat and **settles onto the bark** (phases: sit → liftoff 0.68 s → climb → clear → settle → landed) — one continuous motion, no teleport, no seat pad, a short dark contact shadow only. He lands about **34% down** the screen in portrait and about **41% down** in landscape. Remaining sky balloons drift up and fade; row waves; big confetti; break card. On level 12 the celebration adds no sticker (`sticker: false`; the code comment says "Level 12 has none"). Bunch strings fan within ±20°. **Finale tree/branch art** (replacement for the current branch) is painted and held locally until Erez OKs it.
 
 **Rewards:** stars per level (always 3 today, strikes are off), confetti, the slot row, a sticker on the celebration for levels 1–11.
 
@@ -470,9 +485,10 @@ Colours: red, blue, yellow, green, orange, purple, pink. Shapes: heart, star, mo
 
 **Animations (Rive, APPROVED rig):** `idle`, `tap`, `happy`, `greet`=wave, `holdBalloon` (hold_in/hold_balloon/hold_out). Mapping and the missing poses (giggle, dance, bonk, hmm; held-variants; finale hang/fly) → §5.4.
 
-**Known issues / in progress (Erez, 2026-11-30 — sent to Claude Code):**
-- Looks **too zoomed in**; the **branch floats in the air**; **balloons look sideways**; **portrait and landscape look different**. Fix: same composition in both orientations, ground/branch grounded per the scene layout rule (§4.5), balloons upright.
-- Switch the monkey to **parts (Rive)** so poses stop swapping whole sprites (no ghosting).
+**Known issues / in progress:**
+- **Update (draft 7):** v3 is on `main` (Rive monkey + layout work). Remaining opens: the §7.4 twist redesign (still PROPOSED), the play-area-size report (§11.2), and the held finale tree/branch (§11.8).
+- Earlier layout notes (2026-11-30, sent to Claude Code and worked in the v3 round): looked **too zoomed in**; the **branch floated**; **balloons looked sideways**; **portrait and landscape looked different**. The intended fix was the same composition in both orientations, ground/branch grounded per §4.5, balloons upright. Re-check on `main` if any of this still shows.
+- Switch the monkey to **parts (Rive)** so poses stop swapping whole sprites (no ghosting) — landed with v3 on `main`.
 - Erez (2026-11-30, t84u): *"currently there are no twists (beside maybe the shapes instead of colors)"* → each level needs a **real functional twist** (§10.1). Don't invent one; wait for his pick.
 - **Erez, 2026-12-01: the current levels are "very boring".** Every level is the same pop-the-match action with a cosmetic change. → Proposed level redesign below; needs his approval and a design sheet + moving mockup before any code.
 - Stale docs: `README.md` still says six levels/jar; `docs/balloon-v3-design.md` still says "proposal".
@@ -601,69 +617,65 @@ Colours: red, blue, yellow, green, orange, purple, pink. Shapes: heart, star, mo
 
 ### 7.7 Hippo — Toy Slide (easy Block Out / Colour Out)
 
-#### Status: **v2 BUILT, in preview** on branch `hippo-toyslide` (2026-12-02; not on `main` until Erez OKs it). Follows `games/hippo-blockout/DESIGN.md` v2. Code: `src/games/hippo/` (rules and hints in `logic.ts`, layout in `layout.ts`, game in `view.ts`). Not built, still open: tap-to-move fallback, bonus trays, and whether colour alone is enough for colour-blind play (see OPEN QUESTIONS).
+#### Status: **IN PROGRESS** (2026-12-02), **v2**. Erez asked for an easy kids' Block Out / Colour Out game and picked the hippo to host it (t103u/t104u). Design sheet, generator/solver, 15 verified levels and moving mockup are in `games/hippo-blockout/` (`DESIGN.md`, `design-overview.png`, `levels.json`, `mockup/hippo-toyslide-v2-mockup-*.mp4`). Clay production art is in `art/v1/games/hippo/`, already pushed to branch `hippo-toyslide` at commit **320a014**. The **v2 build is pending with Claude** (do not merge to `main` until Erez has played the new preview). The earlier "bath bubbles" idea is in the backlog (§10.5).
 
-History: v1 (2026-12-01) had symbol toys, 12 levels on 3×3–4×4 trays and a splash into the pond. Erez's playtest (t116u, t119u) and look-dev approval (t120s858), then the door fixes (t121u, t122u), led to v2. The earlier "bath bubbles" idea is in the backlog (§10.5).
+**v3 levels (Erez approved, t137u, 2026-12-02):** the game now uses `games/hippo-blockout/levels-v3.json` (design: `DESIGN.md` §13) in place of `levels.json`, which is kept only as the source of L1–L2. A steeper ramp with real blocking (toys must move before other toys), finale **16 min drags** (v2: 12), and three new things introduced one at a time: **twin doors** (L6), **grey pebble toys** that never leave and **vanish with a poof when the level is won** (L8), and **3-cell long toys** with 3-cell doors (L10). The shutter door is held for later and not built. New production art is in `art/v1/games/hippo/` (`toys/*_3x1|1x3`, `toys/toy_grey_*`, `doors/*_3_*`). Hints use the stored solution, then weighted A* (see DESIGN §13.6). Boards stay ≤ 6×7 with cells ≥ 44 pt.
 
-**Decisions (Erez):**
-- t106u: theme approved; a rising finale, not capped at 5 drags; no sad face — wrong moves use Hippo's existing surprised "oh" (`tap`).
-- t111u: the **bank tray** (Erez delegated the pick). The floating raft is a dropped alternative (`art/v1/games/hippo/tray/raft/`, comparison stills in `alternates/`).
-- t116u: toy-sized doors; toys slide out and vanish (no fall into the pond); harder levels with more rocks; a bigger board whose toys don't start next to their own door.
-- t119u: liked the v2 levels; doors are openings built into the wooden rim (not mini football goals on the board); touching a toy shows no white circle — it just moves.
-- t120s858: colour-only IDs (no symbols), chunky Duplo-style clay bricks, cream Lego baseplate floor.
-- t121u / t122u: doors are a thick, uniform, saturated clay frame in the brick's colour with a dark opaque opening, snapped to the exact cell span the level gives (not centred on the side); never cut through to the grass.
+**Decisions (Erez, t106u + t111u + t116u + t119u + t120u–t124u):** (1) theme approved — bath toys slide out of the tray; (2) do not cap the finale at 5 min drags; (3) **bank tray** — Erez delegated the placement pick (t111u); the tray stands on the bank. A floating raft was explored and dropped (art under `art/v1/games/hippo/tray/raft/` and comparison stills under `art/v1/games/hippo/alternates/`); (4) no sad face — wrong moves use Hippo's existing surprised "oh" (`tap`); (5) playtest t116u: doors must be as big as the matching toy's leading face; toys **slide out through the door and disappear** (they must not fall into the pond); levels need more rocks, a bigger board, and real planning (toys should not start next to their own exit); (6) Erez liked the 15 v2 levels (t119u) — do not change them; (7) no white circle / ring / highlight on touch — the toy just moves (t119u); the 5 s hint is a soft glow on the toy itself; (8) **look, approved t120s858 / t120u:** no symbols (colour-only IDs; colour-blind sufficiency is an open question); chunky clay Duplo / Lego-style bricks with **one stud per cell**; cream Lego baseplate floor **A** (Erez picked it via widget, t120u); (9) **v4 doors** (t121u / t122u; Erez said "good", t124u): bold, uniform, solid-colour openings with a chunky frame and a dark inner hole, snapped to the exact cell span, placed **anywhere on the rim and not centred**. Do not punch through to grass.
 
-**Goal:** Hippo's bath toys (clay bricks) are stuck in a wooden toy tray on the bank. Slide each brick out through the rim door of **its colour**; it slides into the opening, vanishes with a small poof, and Hippo cheers (`happy`). When the tray is empty, bubbles rise, she does her big yawn hello (`greet`), and the next tray slides in.
+**Goal:** Hippo's bath toys are stuck in a wooden toy tray on the bank. Slide each toy out through the door of **its colour**; it slides through the opening and vanishes (clip + a short poof). The tray is empty → Hippo's big yawn hello (`greet`). Colour alone identifies toys and doors (no symbols; open question).
 
-**Core rule — FREE slide:**
-- A brick follows the finger along one axis, snaps to cells, and stops at bricks, rocks or the rim. It lifts a touch (scale 1.06) with **no ring, circle, outline or highlight**. One straight drag = one move; an L-shaped finger path is two moves.
-- It leaves only if its whole leading face lines up with doors of its own colour (a 2-cell brick goes lengthwise through a 1-cell door; sideways it needs a door as tall as it is). A wrong door is shut: bonk, door wobble, Hippo `tap`, its own door glows, *"Oops! Find the {colour} door!"*.
-- While a brick is dragged, its own door pulses with a soft glow in its colour.
-- Every drag can be undone by dragging back, so a board **can never get stuck**: no reset or undo button. All 15 levels are solvable with 0 dead ends. The classic ice-slide rule was rejected for ages 3–5 (many dead-end states).
-- Tap-a-brick-then-tap-a-target fallback: PROPOSED; default or settings-only is OPEN.
+**Core rule (PROPOSED) — FREE slide:**
+- A toy follows the finger along one axis, snaps to cells, and stops at toys, rocks or the rim. One straight drag = one move.
+- It leaves only if its whole leading face lines up with doors of its own colour (a 2-cell toy goes lengthwise through a 1-cell door; sideways it needs a tall door). A wrong door is shut: bonk, door wobble, Hippo `tap`, its own door glows, *"Oops! Find the {colour} door!"*.
+- Every drag can be undone by dragging back, so a board **can never get stuck**: no reset or undo button. All 15 levels are solvable with 0 dead ends (early boards fully BFS-checked; 5×5–6×7 boards are built backwards from the doors).
+- The classic ice-slide rule was modelled too. It gave many dead-end states on the early boards (some unsolvable), so it was **rejected for ages 3–5**.
+- Tap-a-toy-then-tap-a-target fallback: PROPOSED, settings or default is OPEN.
 
 **Screen:**
-- Scene: the art v1 pond. Hippo: the Rive rig, **sitting in the water** — about 24 % opacity below artboard y 880, with the painted waterline lip (`fx/waterline`) and a flat ripple ring (`fx/ripples`). Portrait: centre-bottom. Landscape: right third.
-- Tray: the bank tray with a cream baseplate floor (`tray/bank/assembled_WxH`), standing on the grass in portrait (a clear gap above Hippo's head), left-centre in landscape. Doors are the v4 rim frames (`doors/`, anchors in `doors.json`), overlaid on the rim at their cell span; they never cover a cell.
-- Cells (iPhone 14 safe areas, 390×844 / 844×390), never smaller than: 3×3 84/84, 3×4 83/72, 4×4 77/71, 5×5 63/58, 5×6 58/51, 6×6 54/50, 6×7 51/44. No 7-wide boards (landscape would drop under 44 pt).
-- Exit: the brick slides into the dark opening, is clipped there, vanishes, and the clay poof plays (`fx/poof`). No arc, splash or bobbing toys.
-- Between trays the whole tray slides out left while the next slides in (crossfade with reduced motion); nothing pops in.
+- Scene: the art v1 pond. Hippo sits in the water (waterline overlay + ripple sheet at her shoulders, body below the line faint). Portrait: centre-bottom. Landscape: right third.
+- Tray: a wooden tray on cream Lego **baseplate floor A** (Erez picked this floor via widget, t120u; plate studs are low, flat and lower-contrast so the brick studs stay primary — not a chessboard / checker). Doors are **v4 bold, uniform, solid-colour openings in the wooden rim** (toy-sized; a chunky frame in one saturated clay colour matching the bricks, a darker opaque inner hole, no symbols, no stains or faintness), snapped to the exact cell span they serve, placed wherever the level puts them on the rim and **not centred** on the side (t121u / t122u; Erez said "good", t124u). They never overlap playable cells. Do not punch the opening through to grass. While a brick is dragged, its door pulses with a soft colour glow. Portrait: centred on the grass bank, with a gap above Hippo's head. Landscape: left-centre.
+- Cell sizes at 390×844 / 844×390: 3×3 84/84, 3×4 83/72, 4×4 77/71, 5×5 63/58, 5×6 58/51, 6×6 54/50, 6×7 51/44. All used sizes stay ≥ 44 pt. 7-wide boards are not used (landscape < 44 pt).
+- A leaving toy slides through its door and disappears. It does not arc, splash, or bob in the pond (v1 splash art is an alternate).
+- Between levels the whole tray slides out and the next slides in; nothing pops in.
 
-**Rive mapping:** first tray in → `greet`; brick leaves → `happy`; wrong door / tap Hippo → `tap`; tray empty → `greet`. There is no sad state (declined, t106u).
+**Rive mapping:** tray in → `greet` (first level); toy leaves → `happy`; wrong door / tap Hippo → `tap`; tray empty → `greet`. There is no sad state and Erez declined adding one (t106u); `tap` (surprised "oh") is the approved wrong-move face.
 
-**Voice (PROPOSED):** *"Help Hippo! Slide the toys out!"* · *"Each toy to its door!"* · *"Oops! Find the {colour} door!"* · *"All out! The tray is empty!"* · after tray 15 *"Hooray! Hippo has all her toys. Here is a rubber duck!"*. Also proposed: *"Too small! Find the big {colour} door!"* when a long brick meets its own colour's door sideways and the door is too short.
+**Voice (PROPOSED):** *"Help Hippo! Slide the toys out!"* · *"Each toy to its door!"* · *"Oops! Find the {colour} door!"* · *"All out! The tray is empty!"*. Hint after 5 s idle: a soft warm glow on the next useful toy itself (no white circle). After 12 s: a ghost hand demos the drag once (no white touch circle). On 5×5–6×7 boards, do not run a full-space BFS on the phone; use the recorded line or a capped A*.
 
-**Hints:** after 5 s idle, a soft warm glow on the next useful brick itself (no white ring), and the cue once; after 12 s, a ghost hand demos that drag once (a see-through brick and the hand icon, no circle). The hint follows the level's stored solution while the child is on it. Off it, boards up to 4×4 use a live full search; from 5×5 up the phone never runs a full search: a capped A* (port of `solver.solve_to_goal`, at most 2,500 positions), and if the cap is hit, a glow on any brick that can still move. In tests, every off-line hint on 5×5–6×7 came from the capped search within 51 ms on a laptop.
+**Accessibility:** colour alone identifies toys and doors (t120u, in production after t120s858). We rely on distinct hues plus a shape-safe palette (red and green also differ in lightness; blue is a cyan-blue, yellow is a strong gold). Whether this is enough for red-green colour blindness, or whether a second cue should come back, is an **OPEN QUESTION**. Keep cells ≥ 44 pt. No touch ring/circle/highlight on press; the toy only moves.
 
-**Accessibility:** colour alone identifies bricks and doors (no symbols, t120u): distinct hues and a shape-safe palette (red and green also differ in lightness; blue is a cyan-blue, yellow a strong gold). Whether that is enough for red-green colour blindness, or a second cue should come back, is OPEN. Cells stay ≥ 44 pt; a drag starts anywhere on the brick plus an 8 pt margin. Screen-reader labels: "red toy", "red door".
+**Levels (generated by `generate.py` / `pick_v2.py`, all solvable, 0 dead ends).** 15 levels. Levels 1–2 are gentle tutorials. Rocks from L4. From L5, **0 toys can leave in one move at the start**. Boards grow 3×3 → 6×7; last levels are 12 min drags with several setup moves (t106u / t116u):
 
-**Levels (v2, 15, generated and verified; Erez liked them, t119u — do not change):**
-| Lv | Name | Introduces | Board | Toys (long) | Colours | Rocks | Min drags | Setup |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | First slide | drag one toy through its door | 3×3 | 1 | 1 | – | 1 | 0 |
-| 2 | Two colours | colour matching; a wrong door is shut | 3×3 | 2 | 2 | – | 3 | 1 |
-| 3 | Who goes first | the toy in the way must leave first | 3×3 | 3 | 3 | – | 4 | 1 |
-| 4 | The rock | a fixed stump | 3×4 | 2 (1) | 2 | 1 | 4 | 2 |
-| 5 | Step aside | move a toy that cannot leave yet | 4×4 | 3 | 3 | 1 | 5 | 2 |
-| 6 | Tall door | a tall toy leaves sideways only through a tall door | 4×4 | 3 (1) | 3 | 1 | 6 | 3 |
-| 7 | Busy bank | four toys and a rock | 4×4 | 4 (2) | 4 | 1 | 7 | 3 |
-| 8 | Bigger tray | a 5×5 tray | 5×5 | 4 (2) | 4 | 2 | 8 | 4 |
-| 9 | Two stumps | two rocks force a detour | 5×5 | 5 (2) | 4 | 2 | 9 | 4 |
-| 10 | Wide bank | a 5×6 tray | 5×6 | 5 (3) | 4 | 2 | 10 | 5 |
-| 11 | Traffic | paths cross | 5×6 | 5 (3) | 4 | 2 | 10 | 5 |
-| 12 | The yard | a 6×6 tray | 6×6 | 6 (4) | 4 | 3 | 11 | 5 |
-| 13 | Tight corners | three rocks, long toys | 6×6 | 6 (3) | 4 | 3 | 12 | 6 |
-| 14 | Deep bank | a 6×7 tray | 6×7 | 6 (4) | 4 | 3 | 12 | 6 |
-| 15 | Big bath | finale: plan several moves ahead | 6×7 | 6 (4) | 4 | 3 | 12 | 6 |
-No toy can leave at the start from level 5 on. Full metrics and one solution per level: `games/hippo-blockout/levels.json` / `levels.txt`; the difficulty model is DESIGN.md §7.
+| Lv | Name | Introduces | Board | Toys (long) | Colours | Rocks | Min drags | Setup | Exits at start | Blocking depth |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | First slide | drag one toy through its door | 3×3 | 1 | 1 | – | 1 | 0 | 1 | 0 |
+| 2 | Two colours | colour matching; a wrong door is shut | 3×3 | 2 | 2 | – | 3 | 1 | 1 | 2 |
+| 3 | Who goes first | the toy in the way must leave first | 3×3 | 3 | 3 | – | 4 | 1 | 1 | 2 |
+| 4 | The rock | a fixed stump that never moves | 3×4 | 2 (1) | 2 | 1 | 4 | 2 | 1 | 3 |
+| 5 | Step aside | move a toy that cannot leave yet | 4×4 | 3 | 3 | 1 | 5 | 2 | 0 | 3 |
+| 6 | Tall door | a tall toy leaves sideways only through a tall door | 4×4 | 3 (1) | 3 | 1 | 6 | 3 | 0 | 3 |
+| 7 | Busy bank | four toys and a rock; plan a path | 4×4 | 4 (2) | 4 | 1 | 7 | 3 | 0 | 3 |
+| 8 | Bigger tray | a 5×5 tray | 5×5 | 4 (2) | 4 | 2 | 8 | 4 | 0 | 1 |
+| 9 | Two stumps | two rocks force a longer detour | 5×5 | 5 (2) | 4 | 2 | 9 | 4 | 0 | 8 |
+| 10 | Wide bank | a 5×6 tray | 5×6 | 5 (3) | 4 | 2 | 10 | 5 | 0 | 5 |
+| 11 | Traffic | five toys, two rocks, paths cross | 5×6 | 5 (3) | 4 | 2 | 10 | 5 | 0 | 6 |
+| 12 | The yard | a 6×6 tray | 6×6 | 6 (4) | 4 | 3 | 11 | 5 | 0 | 4 |
+| 13 | Tight corners | three rocks and long toys on a 6×6 | 6×6 | 6 (3) | 4 | 3 | 12 | 6 | 0 | 4 |
+| 14 | Deep bank | a 6×7 tray | 6×7 | 6 (4) | 4 | 3 | 12 | 6 | 0 | 5 |
+| 15 | Big bath | finale: four colours, three rocks, plan ahead | 6×7 | 6 (4) | 4 | 3 | 12 | 6 | 0 | 9 |
 
-**Rewards:** a slide-out poof and a cheer on every brick; Hippo's yawn hello at the end of each tray; after tray 15 the celebration shows the **rubber-duck sticker** (`sticker/rubber-duck`). **Replay (PROPOSED):** bonus trays drawn from the generator pools.
+Full metrics and the hint/demo solution: `games/hippo-blockout/levels.json` / `levels.txt`. Blocking depth on L9–L15 is from A* (an upper bound) and is only a scoring knob; the hard guarantees are 0 start exits from L5, rising min/setup drags, and 0 dead ends.
 
-**Art (`art/v1/games/hippo/`, the game loads the WebP copies):** Duplo-style bricks (`toys/`, 4 colours × 1×1, 2×1, 1×2), bank trays 3×3–6×7 with the baseplate floor, v4 doors, rock, poof, waterline and ripples, rubber duck. Not used: `tray/raft/`, `alternates/` (old doors, symbol toys, checker floor, splash). Bubbles are procedural. A sad face was declined.
+**Difficulty knobs:** board size, number of toys, colours, long toys, rocks, min drags, setup drags, how many toys can leave at the start, blocking depth, door length and sides. A DP over the generated pools keeps difficulty rising and picks the best-looking board.
 
-**OPEN QUESTIONS (also §11):** tap-to-move fallback on by default or settings-only? · bonus trays for replay? · colour-only IDs enough for colour-blind play, or bring back a second cue?
+**Rewards:** a slide-out poof and Hippo's cheer on every exit; Hippo's yawn hello at the end of each tray; sticker = rubber duck after level 15. **Replay (PROPOSED):** "bonus trays" drawn from the verified alternatives per level.
 
----
+**Art:** symbol-free chunky clay Duplo / Lego-style bricks (**one stud per cell**; `toys/toy_{red,blue,yellow,green}_{1x1,2x1,1x2}`), cream baseplate floor A bank trays (assembled 3×3 through 6×7, plus 9-slice; 6×5 also present), v4 chunky uniform-colour rim doors with a dark inner hole (all sides, no symbols, snapped to the cell span; anchors in `doors/doors.json` version 4), rock, waterline + ripples, exit poof, and a rubber-duck sticker are in `art/v1/games/hippo/` (2026-12-02), with WebP copies beside the PNGs, on `hippo-toyslide` @ **320a014**. The raft tray, checker floor, symbol toys, and earlier door styles (v1 plaques, v2 archways, v3 insert+symbol) are dropped alternatives. A sad face was declined (t106u). Prefer the sibling `.webp` files where the loader allows it.
+
+**No regressions in other games (t117u):** changes for Toy Slide must not alter shared layout / stage / camera / loading in a way that affects other games. Before deploying a preview, compare every existing game against `main` at 390×844 and 844×390. Erez reported the hippo-toyslide preview made Monkey Balloons look worse than `main` (less screen, less travel room, top balloons lower) and that when entering a game the animal appears first and the scenery only a few seconds later — fix those if they landed on this branch; do not introduce them.
+
+**OPEN QUESTIONS (also §11):** tap-to-move fallback on by default, or only in settings? · bonus trays from the generator for replay? · is colour-only ID (no symbols) enough for colour-blind play, or should a second cue come back? Tray placement is decided: bank (t111u). Exit and door size are decided (t116u). Look (colour-only, Duplo bricks, cream baseplate floor A) approved t120s858; v4 doors approved t124u. Levels liked t119u.
 
 ### 7.8 Turtle — not chosen yet
 
@@ -757,56 +769,58 @@ From `docs/jungle-twist-options.md` after the leaf twist was rejected: (1) **Pat
 - Parent page (time played, which games) behind the sun gate — only if Erez wants it.
 - **Hippo bath bubbles (retired from §7.7 on 2026-12-01, kept for later):** the muddy hippo sits in the pond; tapping bubbles washes off mud spots. Per-level twists: soapy vs plain bubbles, a big bubble that splits in 3, scrub with a sponge (drag), rinse (she sprays herself), a baby hippo joins. Concern: bubble popping is close to the monkey balloons. Could come back as the hippo's *second* game or as a sticker-book mini-activity.
 
-- **(A) Ring-stacking tower — 12 levels — PROPOSED, not assigned to an animal.** Shared by Erez via another assistant. Stack rings on a pole by size, with a functional twist per level:
+- **(A) Ring-stacking tower — 12 levels — PROPOSED, not assigned to an animal.** Shared by Erez via the Games Ideas assistant (2026-11-30). Erez asked to **save this draft** (Games Ideas t3u). No later changes to the 12 levels appeared in that chat or this one, and **no host animal** has been picked. Stack rings on a pole by size, with a functional twist per level (the saved draft, after Erez rejected visual gimmicks):
   | Lv | Twist |
   | --- | --- |
-  | 1 | 3 rings, very different sizes: biggest at the bottom |
-  | 2 | 5–6 rings, smaller size gaps |
-  | 3 | **missing ring:** a built tower has a gap; insert the one ring that fits |
-  | 4 | **two identical towers:** build a copy of the animal's tower |
-  | 5 | **nesting:** rings fit inside rings (flat nesting cups) |
-  | 6 | **short pole:** only the small rings fit on it; split big and small onto two poles |
-  | 7 | **wrong order:** unstack a tower built in the wrong order and rebuild it |
-  | 8 | **copy the odd model:** the animal builds an unusual (not by size) tower; copy it exactly |
-  | 9 | **one helper pole only** (ages 4–6) |
-  | 10 | **simple 3-ring Hanoi** (ages 4–6) |
-  | 11 | **merge** a 1-3-5 tower with a 2-4-6 tower into one (ages 4–6) |
-  | 12 | final mix of the above (ages 4–6) |
+  | 1 | **Basic:** 3 rings by size. A wrong placement gets a small vibration and **no penalty**. |
+  | 2 | **More rings:** 5–6 rings. A real jump for ages 2–3, because the size gaps are smaller. |
+  | 3 | **Missing ring in the middle:** the tower is already built with a hole; **lift** the upper rings, **insert** the missing one, and **put them back**. |
+  | 4 | **Two identical rings:** two rings of the same size, and two poles. Work out that you need to **build two identical towers** and split the rings correctly. (This is not "copy the animal's tower" — that is level 8.) |
+  | 5 | **Matryoshka / nesting:** insert the rings one inside another instead of stacking them (flat nesting cups). |
+  | 6 | **Short pole:** the pole is **too short for all the rings**, and there are two poles. Split: the big ones on one pole and the small ones on the other, **each pole ordered by itself**. |
+  | 7 | **Wrong order:** some rings are already on the pole in the wrong order. Unstack and rebuild, not just add. |
+  | 8 | **Copy the example:** the animal shows a "weird" tower (for example only the biggest and the smallest); the child must build **exactly the same one** from a pile. This is copying and comparing, not just sorting by size. |
+  | 9 | **Limited place to set down** (ages 4–6): **no table** to set rings aside, only **one helper pole**. To get to a ring underneath, you must move what's above it onto the helper. |
+  | 10 | **Simple 3-ring Hanoi** (ages 4–6): transfer a tower of 3 rings to another pole without putting a large one on a small one. |
+  | 11 | **Merge** (ages 4–6): two small sorted towers (e.g. 1-3-5 and 2-4-6) must be merged into one sorted tower. |
+  | 12 | **Finale** (ages 4–6): a tower of **5 rings** with complications from earlier levels — rings in the **wrong order**, **one helper pole**, and **one duplicate ring to leave aside**. |
   Levels 9–12 target ages 4–6. **Erez rejected for this game:** visual gimmicks, sorting by sound, rings that grow, turn-taking with the animal, timed/moving poles, and rules the kid invents. *Needs:* an animal to host it (OPEN), rings/poles art, a drag mechanic with magnet snap (as in §7.3).
-- **(B) Early addition game (about age 3.5) — PROPOSED, not assigned to an animal.** Shared by Erez via another assistant.
-  - **Core — the closed box:** the animal puts **3 cookies in a box and closes it**, then puts **2 more outside**; the child **counts on from 3** ("three… four, five!").
-  - Variants: **feed until full** (add until a plate/belly is full); **two hands clap** their items **into one pile**; **train cars swap order** (3+2 then 2+3, same total → commutativity); **what's hidden** (some items go under a cloth; how many altogether?); a **numbered stepping-stone path with a die** (roll, then hop forward).
-  - **Answering without voice or reading:** pick between **two baskets** (one with the right total), or **drag items into exactly N slots**.
+- **(B) Early addition game (about age 3.5) — PROPOSED, not assigned to an animal.** Shared by Erez via the Games Ideas assistant (same 2026-11-30 handoff). Start with 1 and 2; do not show the "+" sign until the action itself is understood.
+  - **Core — the closed box:** the animal puts **3 cookies in a box and closes it**, then puts **2 more outside**; the child **counts on from 3** ("three… four, five!"). This is the central idea.
+  - Variants: **feed until full** (the animal wants 5, already has 3; add one by one until she says "enough"); **two hands clap** 2 and 3 **into one pile**; **train cars** (a car with 4 and a car with 2 connect, then swap order — same total); **what's hidden** (5 cookies; the animal covers some, 2 are left outside; **"how many is she hiding?"** — not "how many altogether"); a **numbered stepping-stone path with a die** (animal on stone 3, roll 2, hop to 5).
+  - **Answering without voice or reading:** pick between **two baskets** (one with exactly the same amount, one with more or less), or **drag items into exactly N slots** next to the animal.
   - **Ramp:** start with **+1 and +2** only; introduce the **"+" sign only later**, after the idea is solid with objects.
   - *Needs:* an animal to host it (OPEN), cookies/box/train/die/path art, counting voice lines. Fits the "counting basket" language in §7.4.
 
 ---
 
 ## 11. Open questions for Erez
-1. **Balloon levels are "very boring" (Erez, 2026-12-01):** approve the proposed 12-level redesign in §7.4 (bunch, inflate, counting basket, birds, pattern, pairs, steering finale) as the basis for a design sheet + moving mockup? Change the order or drop any twist? Does steering replace the current 8-pop climb on level 12, or follow it? Is the small end-of-level rise to the banana on bunch levels OK given the "fly only in the finale" rule?
-2. **Monkey v4c:** OK to merge `monkey-v4` into `main`? (Then `docs/agent-guide`, then `art/v1` after integration.)
+1. **Balloon levels are "very boring" (Erez, 2026-12-01):** approve the proposed 12-level redesign in §7.4 (bunch, inflate, counting basket, birds, pattern, pairs, steering finale) as the basis for a design sheet + moving mockup? Change the order or drop any twist? Does steering replace the current 8-pop climb on level 12, or follow it? Is the small end-of-level rise to the banana on bunch levels OK given the "fly only in the finale" rule? Still **PROPOSED**, awaiting his pick.
+2. **Monkey play-area size:** Erez reported a preview where Monkey Balloons had less screen and the top balloons sat lower than on `main`. Confirm it is fixed on `main` / from the home screen, and whether any further framing change is wanted.
 3. **Hub art:** keep the current top-down pen map, or move to the art v1 side-view park meadow (needs pen stations)?
 4. **Turtle:** shape-to-area + pattern shells combined ("fix the turtle's shell"), or another mix? Does the star path stay as the finale? (Scene is dusk beach.)
 5. **Elephant expansion:** approve ~10 levels with zoo friends / shadows / baby-and-parent? Longer preview for 5–6 pairs?
-6. **Next new game** after elephant + monkey are perfect: lion jigsaw (already approved as an idea) or another?
-7. **Hippo Toy Slide (§7.7):** v2 is built and in preview (15 levels, Duplo bricks, baseplate tray, v4 rim doors, slide-out-and-vanish). Decided: theme and "oh" face (t106u), bank tray (t111u), v2 levels and look (t119u, t120s858), doors (t121u, t122u). Still open: tap-to-move fallback on by default, or only in settings? Bonus trays for replay? Colour alone enough for colour-blind play, or bring back a second cue?
-8. **Monkey finale poses:** new hanging/flying parts (art request) or keep current sprites for level 12 only?
+6. **Next new game** after elephant + monkey are perfect: lion jigsaw (already approved as an idea) or another? (Hippo Toy Slide v2 is already in progress.)
+7. **Hippo Toy Slide (§7.7):** theme, rising finale and "oh" face are decided (t106u). **Bank tray** chosen (t111u). v2 levels liked (t119u). Look approved (t120u–t124u): colour-only, Duplo bricks, cream baseplate floor A, v4 doors. Still open: **tap-to-move fallback** on by default, or only in settings? **Bonus trays** for replay? **Colour-only IDs** — enough for colour-blind play, or should a second cue come back?
+8. **Finale tree/branch:** the new tree and branch art is done and held locally. OK to push it and give Claude the integration prompt? (Hanging/flying parts for the monkey, if still wanted beyond the current sit/climb/settle, can be decided with that.)
 9. **Voice:** stay with device Web Speech or record a fixed voice?
 10. **New game ideas (A) ring tower and (B) early addition (§10.5):** which animal hosts each, and do they replace a game in §7 or come as extra games?
 11. **Monetisation / store:** stays a free web PWA with no purchases or ads? (Affects sticker book and parent gate.)
+12. **`docs/art-requests.md` numbering:** request 9 on `hub-lazy-load` is the scene WebPs; on `hippo-toyslide`, requests 9–12 are hippo art. Reconcile when the branches meet so later requests don't clash.
 
 ---
 
 ## 12. Roadmap — PROPOSED order (based on Erez's stated priorities)
-1. **Now:** Claude Code integrates art v1 + Rive monkey into the balloon game, fixes the zoom / floating branch / sideways balloons / portrait-vs-landscape layout (Erez 2026-11-30). QA per §3.2 → Netlify → Erez playtest.
-2. Merge approved branches to `main` (monkey-v4 → docs/agent-guide → art/v1 integration) — only with Erez's OK.
-3. Balloon twists: Erez picks → design sheet + moving mockup → build round.
-4. Rive animals in the hub (+ hub art decision).
-5. Elephant memory: Rive elephant, then the expansion once approved.
-6. Lion jigsaw → design sheet + mockup.
-7. Sticker book.
-8. Turtle (after Erez's pick), then penguin, giraffe, panda, hippo — one game per cycle, each with sheet → mockup → build → QA → playtest.
-9. Refresh stale docs (`README.md`, `docs/balloon-v3-design.md` status) and reconcile `docs/art-requests.md` between branches.
+1. **Now:** merge `hub-lazy-load` (0136062) into `main` — Erez approved this step (t129u / t130u). Then merge the new `main` into `hippo-toyslide` (keep the hub loading code from `main`) and build Toy Slide v2 from the art already at 320a014. Deploy a hippo preview; do not merge hippo to `main` until Erez has played it and said OK.
+2. Push the staged scene WebPs (art request 9) once the hub is on `main`, and give Claude a short integration prompt.
+3. Finale tree/branch: wait for Erez's OK, then push and write the tree-integration prompt.
+4. Balloon twists: Erez picks or adjusts the §7.4 redesign → design sheet + moving mockup → build round.
+5. Rive animals already lazy-load on the hub once `hub-lazy-load` is on `main`; the hub *art* decision (top-down map vs side-view meadow) is still open.
+6. Elephant memory expansion once approved.
+7. Lion jigsaw → design sheet + mockup.
+8. Sticker book.
+9. Turtle (after Erez's pick), then penguin, giraffe, panda — one game per cycle, each with sheet → mockup → build → QA → playtest.
+10. Refresh stale docs (`README.md`, `docs/balloon-v3-design.md` status) and reconcile `docs/art-requests.md` numbering across branches.
 
 ---
 
@@ -1005,8 +1019,11 @@ Regenerate with `python3 scripts/gen_spec_anim_appendix.py art/v1/rive` (needs t
 ## Appendix C — Where things are
 | Thing | Location |
 | --- | --- |
-| Approved code | GitHub `awkwardFish/tinyzoo` `main` |
-| Monkey v4c build | branch `monkey-v4` (`d0cd0b2`) |
+| Approved code | GitHub `awkwardFish/tinyzoo` `main` (includes monkey v3; finale lands ~34% / ~41% down) |
+| Hub speed-up | branch `hub-lazy-load` (`0136062`), approved to merge to `main` (t129u / t130u), not yet confirmed on `main` |
+| Hippo Toy Slide v2 art | branch `hippo-toyslide` (`320a014`); v2 build pending with Claude |
+| Scene WebPs (request 9) | staged by Grok Bot, not yet pushed |
+| Finale tree/branch art | done, held locally until Erez OKs it |
 | Agent guide | branch `docs/agent-guide` → `AGENTS.md` (+ `CLAUDE.md` symlink), `docs/art-requests.md` |
 | Art v1 + Rive | branch `art/v1` (`5644b79`) → `art/v1/` |
 | This spec | branch `docs/spec` → `docs/SPEC.md` |

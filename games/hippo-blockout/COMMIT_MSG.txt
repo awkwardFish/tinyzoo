@@ -1,18 +1,13 @@
-Hippo Toy Slide v2: Duplo bricks, baseplate floor, chunky colour doors.
+Hippo Toy Slide v3: steeper levels, long toys, grey toys, twin doors.
 
-Production art and docs for the approved look-dev (t120s858) and door
-fixes (t121u, t122u), staged for the hippo-toyslide branch at e0bbb70.
+Levels v3 (15, finale 16 min drags, forced blocking from L3, 0 dead ends,
+boards <= 6x7, cells >= 44 pt), approved by Erez (t137u).
 
-- Toys are symbol-free chunky clay Duplo bricks (one stud per cell).
-- Bank-tray floor is a cream Lego baseplate; plate studs stay low and
-  secondary to the brick studs. Checker tiles archived.
-- Doors are chunky rim frames in one uniform saturated clay colour
-  matching the bricks, with a dark opaque opening (no punch-through to
-  grass, no stains or symbols). Each door snaps to the exact cell span
-  the level assigns; they are not centred on the side.
-- While a brick is dragged, its door pulses with a soft colour glow.
-  No white touch ring on press; the 5 s hint is a soft glow on the toy.
-- Exit is slide-out-and-vanish (clip + poof). 15-level ramp unchanged.
-- Portrait and landscape mockups remade on mid L8 and hard L15.
+- levels-v3.json: new brick colour X (grey pebble, vanishes with a poof at
+  the end), shapes 3x1 / 1x3, door length 3, per-level metrics.
+- Twin doors (L6), grey toys (L8), 3-cell long toys (L10), then combined.
+- Production art: seamless 3-cell bricks, grey bricks, 3-cell doors.
+- Hints: stored solution, then weighted A* (reference in v3/hints_ref.py).
+- DESIGN.md section 13, SPEC 7.7 note, renders, solver and tests, ramp video.
 
-Do not merge to main without Erez's OK.
+Shutter door is held for later. Do not merge to main without Erez's OK.

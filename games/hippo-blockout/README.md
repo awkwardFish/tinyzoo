@@ -1,4 +1,7 @@
-# games/hippo-blockout — Hippo "Toy Slide" (IN PROGRESS, v2)
+# games/hippo-blockout — Hippo "Toy Slide" (IN PROGRESS, v3 levels)
+
+**v3 (approved t137u): the game uses `levels-v3.json`** (15 levels, finale 16 min drags; twin doors, grey pebble toys that vanish with a poof, 3-cell long toys). Design: `DESIGN.md` §13. `levels.json` is v2 and is kept only as the source of L1–L2. Tools in `v3/` (solver, level search, `hints_ref.py` hint reference, `test_hints.py`). Renders: `renders-v3/`; `render_v3.py`; ramp video `mockup/hippo-toyslide-v3-ramp-390x844.mp4`. Prompt for Claude Code: `CLAUDE_PROMPT.md`.
+
 
 Theme, rising finale and "oh" face approved (Erez, t106u, 2026-12-01). Bank tray chosen (t111u, Erez delegated the pick); the floating raft is a dropped alternative. v2 after playtest (t116u): toy-sized doors, slide-out-and-vanish exit, 15 levels on boards up to 6×7, more rocks, no one-move exits from level 5.
 

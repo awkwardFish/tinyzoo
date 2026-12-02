@@ -12,6 +12,12 @@
  *
  *   npm run check:layout -- [--base main] [--sizes 390x844,844x390] [--games monkey,elephant] [--levels 1,12] [--out dir]
  *   (--levels picks monkey levels; 0 is the level map)
+ *   npm run check:layout -- --base-url https://tinyzoo-1364.netlify.app --head-url https://<deploy>--tinyzoo-1364.netlify.app
+ *   compares two deployed sites instead of building (for example the live site against a preview).
+ *
+ * Monkey levels are captured three times while the balloons are in flight (1.5, 3 and 4.5 s after the
+ * level starts), and every balloon on screen is also compared pixel by pixel on its own, so a balloon
+ * drawn wrongly (cut, cropped, a different picture) fails even when the rest of the screen matches.
  *
  * Needs Chrome: CHROME_PATH, or the macOS app, or Playwright's own Chromium.
  */
@@ -47,6 +53,13 @@ const MOVING = /\.balloon-pos/
 const MOVING_TOLERANCE = 6
 const PIXEL_DELTA = 48 // per channel, out of 255
 const PIXEL_LIMIT = 0.01 // share of pixels; the same build against itself stays under 0.5%
+// One balloon against the same balloon on the other side (each cropped at its own spot, so a few px of
+// motion do not count): a cut or swapped balloon differs in far more than this.
+const BALLOON_LIMIT = 0.08
+const BASE_URL = opt('--base-url', '')
+const HEAD_URL = opt('--head-url', '')
+/** When the monkey level is captured, in ms after it starts (balloons in flight). */
+const FLIGHT_MS = [1500, 3000, 4500]
 
 const MAC_CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 const executablePath = process.env.CHROME_PATH ?? (existsSync(MAC_CHROME) ? MAC_CHROME : undefined)
@@ -136,6 +149,16 @@ const sceneLoaded = () => {
 async function capture(browser, url, [width, height], game, level) {
   const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: true, isMobile: true, deviceScaleFactor: 1, serviceWorkers: 'block' })
   await ctx.addInitScript(seedScript, SAVE)
+  // The live site carries Netlify's "Powered by" badge (an iframe); a preview does not. Hide it on both.
+  await ctx.addInitScript(() => {
+    const hide = () => {
+      const style = document.createElement('style')
+      style.textContent = '#nl-badge-frame { display: none !important; }'
+      document.documentElement.append(style)
+    }
+    if (document.documentElement) hide()
+    else document.addEventListener('DOMContentLoaded', hide)
+  })
   const page = await ctx.newPage()
   const errors = []
   page.on('pageerror', (e) => errors.push(e.message))
@@ -196,8 +219,21 @@ async function capture(browser, url, [width, height], game, level) {
       await page.clock.runFor(16)
     }
   }
-  // Let the entrance settle: balloons rise, the animal greets, any fade ends.
-  if (game !== 'hub') await run(3500)
+  const frames = []
+  const times = game === 'monkey' && level ? FLIGHT_MS : [game === 'hub' ? 0 : 3500]
+  let at = 0
+  for (const t of times) {
+    // Let the entrance settle (balloons rise, the animal greets, any fade ends), then capture.
+    await run(t - at)
+    at = t
+    frames.push({ at: t, ...(await snapshot(page)) })
+  }
+  await ctx.close()
+  return { frames, errors }
+}
+
+/** The layout of every visible element on the play screen (or hub), and a screenshot. */
+async function snapshot(page) {
   // CSS animations run on the real clock, not the frozen one: end the finite ones and park the looping
   // ones (bobbing, shimmer) at their start, so both sides are measured at the same pose.
   await page.evaluate(() => {
@@ -228,8 +264,19 @@ async function capture(browser, url, [width, height], game, level) {
     return out
   })
   const png = await page.screenshot({ animations: 'disabled' })
-  await ctx.close()
-  return { layout, png, errors }
+  return { layout, png }
+}
+
+/** Balloons on screen on both sides, each with its own rect on each side (key -> [base, branch]). */
+function balloonPairs(a, b, [width, height]) {
+  const pairs = []
+  for (const [key, ra] of Object.entries(a)) {
+    if (!/balloon-face/.test(key) || !b[key]) continue
+    const rb = b[key]
+    const inside = (r) => r[0] >= 0 && r[1] >= 0 && r[0] + r[2] <= width && r[1] + r[3] <= height
+    if (inside(ra) && inside(rb) && ra[2] > 20 && ra[3] > 20) pairs.push([key, ra, rb])
+  }
+  return pairs
 }
 
 function compareLayout(a, b, [width, height]) {
@@ -249,10 +296,10 @@ function compareLayout(a, b, [width, height]) {
 }
 
 /** Pixel diff and the base | branch | diff picture, drawn in a blank page. */
-async function picture(browser, basePng, headPng, title) {
+async function picture(browser, basePng, headPng, title, balloons = []) {
   const page = await browser.newPage()
   const result = await page.evaluate(
-    async ({ a, b, title, delta }) => {
+    async ({ a, b, title, delta, balloons }) => {
       const load = (src) =>
         new Promise((res, rej) => {
           const img = new Image()
@@ -307,20 +354,51 @@ async function picture(browser, basePng, headPng, title) {
         g.strokeStyle = '#bbb'
         g.strokeRect(x - 0.5, head - 0.5, w + 1, h + 1)
       })
-      return { changed, total: w * h, png: canvas.toDataURL('image/png').split(',')[1] }
+      // Each balloon on its own: crop it where it is on each side and compare the two crops.
+      const worst = []
+      for (const [key, ra, rb] of balloons) {
+        // Inset a little, then let the branch crop slide up to 3 px each way and keep the best match, so
+        // sub-frame motion does not count but a cut or a different picture does.
+        const m = 4
+        const bw = Math.floor(Math.min(ra[2], rb[2])) - 2 * m
+        const bh = Math.floor(Math.min(ra[3], rb[3])) - 2 * m
+        let best = Infinity
+        for (let oy = -3; oy <= 3; oy++)
+          for (let ox = -3; ox <= 3; ox++) {
+            let off = 0
+            for (let y = 0; y < bh; y++)
+              for (let x = 0; x < bw; x++) {
+                const ax = Math.floor(ra[0]) + m + x
+                const ay = Math.floor(ra[1]) + m + y
+                const bx = Math.floor(rb[0]) + m + x + ox
+                const by = Math.floor(rb[1]) + m + y + oy
+                if (bx < 0 || by < 0 || bx >= w || by >= h) continue
+                const pa = (ay * w + ax) * 4
+                const pb = (by * w + bx) * 4
+                const d = Math.max(Math.abs(da.data[pa] - db.data[pb]), Math.abs(da.data[pa + 1] - db.data[pb + 1]), Math.abs(da.data[pa + 2] - db.data[pb + 2]))
+                if (d > delta) off++
+              }
+            best = Math.min(best, off)
+          }
+        worst.push({ key, share: best / Math.max(1, bw * bh) })
+      }
+      worst.sort((x, y) => y.share - x.share)
+      return { changed, total: w * h, balloons: worst, png: canvas.toDataURL('image/png').split(',')[1] }
     },
-    { a: basePng.toString('base64'), b: headPng.toString('base64'), title, delta: PIXEL_DELTA },
+    { a: basePng.toString('base64'), b: headPng.toString('base64'), title, delta: PIXEL_DELTA, balloons },
   )
   await page.close()
-  return { share: result.changed / result.total, changed: result.changed, png: Buffer.from(result.png, 'base64') }
+  return { share: result.changed / result.total, changed: result.changed, balloons: result.balloons, png: Buffer.from(result.png, 'base64') }
 }
 
 async function main() {
-  const revs = build()
-  const base = await serve(baseTree, path.join(work, 'base-dist'), 43231)
-  const head = await serve(REPO, path.join(work, 'head-dist'), 43232)
+  const deployed = Boolean(BASE_URL && HEAD_URL)
+  const revs = deployed ? { baseRev: BASE_URL, headRev: HEAD_URL } : build()
+  const base = deployed ? { url: BASE_URL.replace(/\/$/, ''), stop: () => {} } : await serve(baseTree, path.join(work, 'base-dist'), 43231)
+  const head = deployed ? { url: HEAD_URL.replace(/\/$/, ''), stop: () => {} } : await serve(REPO, path.join(work, 'head-dist'), 43232)
   const browser = await chromium.launch({ executablePath })
-  const report = { base: `${BASE_REF} ${revs.baseRev}`, branch: revs.headRev, cases: [] }
+  const baseName = deployed ? 'base site' : BASE_REF
+  const report = { base: deployed ? BASE_URL : `${BASE_REF} ${revs.baseRev}`, branch: revs.headRev, cases: [] }
   let failed = 0
   try {
     // "Every existing game" is every game playable on the base.
@@ -330,7 +408,7 @@ async function main() {
     await probe.waitForSelector('[data-animal]', { state: 'attached' })
     const games = (await probe.$$eval('[data-animal]:not([data-locked])', (els) => els.map((e) => e.dataset.animal))).filter((g) => !ONLY.length || ONLY.includes(g))
     await probe.close()
-    console.log(`games on ${BASE_REF}: ${games.join(', ')}`)
+    console.log(`games on ${baseName}: ${games.join(', ')}`)
     rmSync(OUT, { recursive: true, force: true })
     for (const size of SIZES) {
       const dir = path.join(OUT, `${size[0]}x${size[1]}`)
@@ -342,14 +420,22 @@ async function main() {
           const name = game === 'monkey' ? (level ? `monkey-L${String(level).padStart(2, '0')}` : 'monkey-map') : game
           const a = await capture(browser, base.url, size, game, level)
           const b = await capture(browser, head.url, size, game, level)
-          const layout = compareLayout(a.layout, b.layout, size)
-          const pix = await picture(browser, a.png, b.png, `${name} ${size[0]}x${size[1]}`)
-          writeFileSync(path.join(dir, `${name}.png`), pix.png)
-          const ok = layout.length === 0 && pix.share <= PIXEL_LIMIT && b.errors.length === 0
-          if (!ok) failed++
-          report.cases.push({ size: `${size[0]}x${size[1]}`, name, ok, layout: layout.slice(0, 20), layoutDiffs: layout.length, pixels: pix.changed, share: +(pix.share * 100).toFixed(3), errors: b.errors })
-          console.log(`${ok ? 'same' : 'DIFF'}  ${size[0]}x${size[1]} ${name.padEnd(10)} layout diffs ${String(layout.length).padStart(3)}  pixels ${(pix.share * 100).toFixed(3)}%${b.errors.length ? '  errors: ' + b.errors[0] : ''}`)
-          for (const d of layout.slice(0, 4)) console.log('      ' + d)
+          for (let f = 0; f < a.frames.length; f++) {
+            const fa = a.frames[f]
+            const fb = b.frames[f]
+            const label = a.frames.length > 1 ? `${name}-${(fa.at / 1000).toFixed(1)}s` : name
+            const layout = compareLayout(fa.layout, fb.layout, size)
+            const pairs = balloonPairs(fa.layout, fb.layout, size)
+            const pix = await picture(browser, fa.png, fb.png, `${label} ${size[0]}x${size[1]}`, pairs)
+            writeFileSync(path.join(dir, `${label}.png`), pix.png)
+            const badBalloon = pix.balloons.find((x) => x.share > BALLOON_LIMIT)
+            const ok = layout.length === 0 && pix.share <= PIXEL_LIMIT && !badBalloon && b.errors.length === 0
+            if (!ok) failed++
+            report.cases.push({ size: `${size[0]}x${size[1]}`, name: label, ok, layout: layout.slice(0, 20), layoutDiffs: layout.length, pixels: pix.changed, share: +(pix.share * 100).toFixed(3), balloons: pix.balloons.length, worstBalloon: pix.balloons[0] ?? null, errors: b.errors })
+            const worst = pix.balloons[0] ? `  balloons ${pix.balloons.length}, worst ${(pix.balloons[0].share * 100).toFixed(1)}%` : ''
+            console.log(`${ok ? 'same' : 'DIFF'}  ${size[0]}x${size[1]} ${label.padEnd(15)} layout diffs ${String(layout.length).padStart(3)}  pixels ${(pix.share * 100).toFixed(3)}%${worst}${b.errors.length ? '  errors: ' + b.errors[0] : ''}`)
+            for (const d of layout.slice(0, 4)) console.log('      ' + d)
+          }
         }
       }
     }
@@ -359,12 +445,12 @@ async function main() {
     head.stop()
     writeFileSync(path.join(OUT, 'report.json'), JSON.stringify(report, null, 1))
     try {
-      sh('git', ['worktree', 'remove', '--force', baseTree], REPO)
+      if (!deployed) sh('git', ['worktree', 'remove', '--force', baseTree], REPO)
     } catch {
       /* left for the next run to clear */
     }
   }
-  console.log(failed ? `\n${failed} case(s) differ from ${BASE_REF}. Pictures: ${OUT}` : `\nAll games match ${BASE_REF}. Pictures: ${OUT}`)
+  console.log(failed ? `\n${failed} case(s) differ from ${baseName}. Pictures: ${OUT}` : `\nAll games match ${baseName}. Pictures: ${OUT}`)
   process.exit(failed ? 1 : 0)
 }
 

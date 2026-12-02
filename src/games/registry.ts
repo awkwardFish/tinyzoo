@@ -1,5 +1,6 @@
 import type { AnimalId } from '../core/types.ts'
 import { createElephantGame } from './elephant/view.ts'
+import { createHippoGame } from './hippo/view.ts'
 import { createMonkeyGame } from './monkey/view.ts'
 import type { GameModule } from './types.ts'
 
@@ -8,10 +9,10 @@ function asleep(id: AnimalId): GameModule {
 }
 
 /**
- * Phase 1 plays elephant and monkey. The other six stay on the map asleep
+ * Elephant, monkey and hippo (Toy Slide) play. The other five stay on the map asleep
  * until their modules land:
  * penguin slides on ice, lion jigsaw, giraffe leaf sizes,
- * panda color baskets, hippo bubbles, turtle star path.
+ * panda color baskets, turtle star path.
  */
 export const GAMES: Record<AnimalId, GameModule> = {
   elephant: {
@@ -36,6 +37,14 @@ export const GAMES: Record<AnimalId, GameModule> = {
   },
   giraffe: asleep('giraffe'),
   panda: asleep('panda'),
-  hippo: asleep('hippo'),
+  hippo: {
+    id: 'hippo',
+    available: true,
+    intro: 'hippoIntro',
+    hint: 'hippoHint',
+    win: 'hippoWin',
+    scene: 'hippo',
+    create: createHippoGame,
+  },
   turtle: asleep('turtle'),
 }

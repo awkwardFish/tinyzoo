@@ -35,6 +35,9 @@ export interface GameApi {
   awardSticker: () => void
   loadMonkey: () => MonkeyProgress
   saveMonkeyWin: (level: number, stars: number) => MonkeyProgress
+  /** Hippo Toy Slide: the tray to start on, and where to resume next time. */
+  hippoTray: () => number
+  saveHippoTray: (tray: number) => void
 }
 
 export interface RunningGame {

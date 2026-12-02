@@ -1,0 +1,107 @@
+[
+ {
+  "level": 1,
+  "valid_candidates": 24,
+  "difficulty_min": 1.35,
+  "difficulty_max": 1.36,
+  "picked": 1.35
+ },
+ {
+  "level": 2,
+  "valid_candidates": 40,
+  "difficulty_min": 4.75,
+  "difficulty_max": 8.42,
+  "picked": 8.41
+ },
+ {
+  "level": 3,
+  "valid_candidates": 40,
+  "difficulty_min": 9.87,
+  "difficulty_max": 11.71,
+  "picked": 10.8
+ },
+ {
+  "level": 4,
+  "valid_candidates": 32,
+  "difficulty_min": 11.62,
+  "difficulty_max": 13.4,
+  "picked": 12.59
+ },
+ {
+  "level": 5,
+  "valid_candidates": 30,
+  "difficulty_min": 14.3,
+  "difficulty_max": 16.27,
+  "picked": 16.27
+ },
+ {
+  "level": 6,
+  "valid_candidates": 10,
+  "difficulty_min": 18.26,
+  "difficulty_max": 19.28,
+  "picked": 19.03
+ },
+ {
+  "level": 7,
+  "valid_candidates": 6,
+  "difficulty_min": 20.91,
+  "difficulty_max": 21.95,
+  "picked": 21.71
+ },
+ {
+  "level": 8,
+  "valid_candidates": 2,
+  "difficulty_min": 24.23,
+  "difficulty_max": 24.34,
+  "picked": 24.23
+ },
+ {
+  "level": 9,
+  "valid_candidates": 12,
+  "difficulty_min": 27.83,
+  "difficulty_max": 33.42,
+  "picked": 31.34
+ },
+ {
+  "level": 10,
+  "valid_candidates": 12,
+  "difficulty_min": 28.78,
+  "difficulty_max": 36.09,
+  "picked": 32.39
+ },
+ {
+  "level": 11,
+  "valid_candidates": 12,
+  "difficulty_min": 29.23,
+  "difficulty_max": 33.29,
+  "picked": 33.05
+ },
+ {
+  "level": 12,
+  "valid_candidates": 12,
+  "difficulty_min": 33.48,
+  "difficulty_max": 39.9,
+  "picked": 34.16
+ },
+ {
+  "level": 13,
+  "valid_candidates": 12,
+  "difficulty_min": 36.51,
+  "difficulty_max": 40.34,
+  "picked": 37.46
+ },
+ {
+  "level": 14,
+  "valid_candidates": 12,
+  "difficulty_min": 35.99,
+  "difficulty_max": 40.72,
+  "picked": 39.16
+ },
+ {
+  "level": 15,
+  "valid_candidates": 12,
+  "difficulty_min": 37.39,
+  "difficulty_max": 42.95,
+  "picked": 42.95
+ }
+]

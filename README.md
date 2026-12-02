@@ -28,8 +28,10 @@ npm run check:layout   # every game that plays on main must look the same on thi
 
 `check:layout` builds `main` and this tree, opens every game playable on `main` (each monkey level) at
 390x844 and 844x390 with the same random seed and a frozen clock, and fails if any element moves or the
-pictures differ. The main | branch | diff pictures go to `compare-results/`. `--base <ref>`, `--sizes`,
-`--games` and `--levels` narrow it.
+pictures differ. Monkey levels are captured three times with balloons in flight, and each balloon is
+compared on its own, so a cut or wrongly drawn balloon fails. The main | branch | diff pictures go to
+`compare-results/`. `--base <ref>`, `--sizes`, `--games` and `--levels` narrow it; `--base-url <site>
+--head-url <site>` compares two deployed sites (for example the live site against a preview).
 
 ## Deploy
 

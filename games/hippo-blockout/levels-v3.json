@@ -1,0 +1,2418 @@
+{
+ "game": "hippo-toy-slide",
+ "version": 3,
+ "rule": "free",
+ "legend": {
+  "R": "red",
+  "B": "blue",
+  "Y": "yellow",
+  "G": "green",
+  "X": "grey pebble toy (no door; furniture; never exits; poofs away when the level is won)"
+ },
+ "schema_v3": {
+  "same_as_v2": "level, name, introduces, board{w,h}, rocks[[x,y]], bricks[{colour,shape,x,y}], doors[{side,start,length,colour}], solution[{brick,dir,cells}] (cells -1 = exit through the door; brick = index into bricks[]), metrics{...}",
+  "colour_X": "New brick colour 'X' = grey pebble toy. No door has colour X, so a grey toy can never leave. It is slid aside like a rock that can be pushed. The level is complete when every non-grey toy is out; the remaining grey toys then vanish with a poof (Erez t137u).",
+  "shape_3x1_1x3": "New brick shapes '3x1' (3 wide, 1 tall) and '1x3'. Anchor x,y is the top-left cell. A long toy leaves lengthwise through a 1-cell door, or sideways only if a door of its colour spans its whole face (3 cells).",
+  "door_length": "door.length may now be 3 (was 1-2). Twin doors = two doors of the same colour, always on different sides; any one of them lets that colour out.",
+  "mechanics_new": "list of strings: the ONE new idea this level introduces.",
+  "mechanics_used": "auto tags: rock, wide_door, twin_doors, grey, long3.",
+  "metrics.min_moves": "exact minimum drags (A* with an admissible heuristic; also an exact BFS where the state space fits in 4M states, see verified_by).",
+  "metrics.h0": "sum over toys of the drags each would need if it were alone on the board (rocks only). min_moves == h0 means no real toy-on-toy planning (all v2 levels).",
+  "metrics.interaction": "min_moves - h0 = extra drags forced by other toys. The v3 planning measure.",
+  "metrics.unlock_depth": "max over coloured toys of the fewest drags (any toys) before that toy can exit for the first time.",
+  "metrics.chain_depth": "longest simple chain of toys where each must move before the next (edge B->A if removing B shortens A's unlock). Counts toys, so 1 = no chain.",
+  "metrics.blocked_at_start": "coloured toys that cannot exit within 1 drag at the start.",
+  "metrics.branching": "average legal drags per explored state.",
+  "metrics.optimal_solutions": "number of distinct shortest solutions (null where only A* was run).",
+  "metrics.dead_end_samples_bad": "random-walk dead-end check: 60 random positions x 30 steps, each re-solved. 0 = never stuck. Moves are reversible, so dead ends are impossible by construction; this is a sanity check.",
+  "hints": "Use the stored `solution` while the child is on that line; otherwise capped A* from the current position (reference: v3/hints_ref.py). If the cap is hit, softly glow any toy that can still move."
+ },
+ "levels": [
+  {
+   "level": 1,
+   "name": "First slide",
+   "introduces": "drag one toy through its door",
+   "board": {
+    "w": 3,
+    "h": 3
+   },
+   "rocks": [],
+   "bricks": [
+    {
+     "colour": "R",
+     "shape": "1x1",
+     "x": 1,
+     "y": 0
+    }
+   ],
+   "doors": [
+    {
+     "side": "S",
+     "start": 1,
+     "length": 1,
+     "colour": "R"
+    }
+   ],
+   "solution": [
+    {
+     "brick": 0,
+     "dir": "S",
+     "cells": -1
+    }
+   ],
+   "metrics": {
+    "min_moves": 1,
+    "h0": 1,
+    "interaction": 0,
+    "start_moves": 5,
+    "exits_at_start": 1,
+    "branching": 4.75,
+    "states": 10,
+    "optimal_solutions": 1,
+    "verified_by": "exact BFS + A*",
+    "unlock_depth": 0,
+    "blocked_at_start": 0,
+    "chain_depth": 1,
+    "blocks": {},
+    "dead_end_samples_bad": 0
+   },
+   "mechanics_new": [
+    "drag to door"
+   ],
+   "mechanics_used": []
+  },
+  {
+   "level": 2,
+   "name": "Two colours",
+   "introduces": "two colours; a wrong-colour door is shut",
+   "board": {
+    "w": 3,
+    "h": 3
+   },
+   "rocks": [],
+   "bricks": [
+    {
+     "colour": "R",
+     "shape": "1x1",
+     "x": 1,
+     "y": 1
+    },
+    {
+     "colour": "B",
+     "shape": "1x1",
+     "x": 2,
+     "y": 2
+    }
+   ],
+   "doors": [
+    {
+     "side": "S",
+     "start": 1,
+     "length": 1,
+     "colour": "R"
+    },
+    {
+     "side": "W",
+     "start": 1,
+     "length": 1,
+     "colour": "B"
+    }
+   ],
+   "solution": [
+    {
+     "brick": 1,
+     "dir": "N",
+     "cells": 1
+    },
+    {
+     "brick": 0,
+     "dir": "S",
+     "cells": -1
+    },
+    {
+     "brick": 1,
+     "dir": "W",
+     "cells": -1
+    }
+   ],
+   "metrics": {
+    "min_moves": 3,
+    "h0": 3,
+    "interaction": 0,
+    "start_moves": 9,
+    "exits_at_start": 1,
+    "branching": 6.87,
+    "states": 90,
+    "optimal_solutions": 2,
+    "verified_by": "exact BFS + A*",
+    "unlock_depth": 2,
+    "blocked_at_start": 1,
+    "chain_depth": 2,
+    "blocks": {
+     "0": [
+      1
+     ]
+    },
+    "dead_end_samples_bad": 0
+   },
+   "mechanics_new": [
+    "two colours"
+   ],
+   "mechanics_used": []
+  },
+  {
+   "level": 3,
+   "name": "Who goes first",
+   "introduces": "order: the toy in the way must leave first",
+   "mechanics_new": [
+    "order"
+   ],
+   "board": {
+    "w": 3,
+    "h": 3
+   },
+   "rocks": [],
+   "bricks": [
+    {
+     "colour": "R",
+     "shape": "1x1",
+     "x": 0,
+     "y": 2
+    },
+    {
+     "colour": "B",
+     "shape": "1x1",
+     "x": 1,
+     "y": 1
+    },
+    {
+     "colour": "Y",
+     "shape": "1x1",
+     "x": 0,
+     "y": 1
+    }
+   ],
+   "doors": [
+    {
+     "side": "N",
+     "start": 0,
+     "length": 1,
+     "colour": "R"
+    },
+    {
+     "side": "W",
+     "start": 1,
+     "length": 1,
+     "colour": "B"
+    },
+    {
+     "side": "E",
+     "start": 1,
+     "length": 1,
+     "colour": "Y"
+    }
+   ],
+   "mechanics_used": [],
+   "solution": [
+    {
+     "brick": 2,
+     "dir": "N",
+     "cells": 1
+    },
+    {
+     "brick": 1,
+     "dir": "W",
+     "cells": -1
+    },
+    {
+     "brick": 2,
+     "dir": "S",
+     "cells": 1
+    },
+    {
+     "brick": 2,
+     "dir": "E",
+     "cells": -1
+    },
+    {
+     "brick": 0,
+     "dir": "N",
+     "cells": -1
+    }
+   ],
+   "metrics": {
+    "min_moves": 5,
+    "h0": 3,
+    "interaction": 2,
+    "start_moves": 6,
+    "exits_at_start": 0,
+    "branching": 8.36,
+    "states": 745,
+    "optimal_solutions": 7,
+    "verified_by": "exact BFS + A*",
+    "unlock_depth": 2,
+    "blocked_at_start": 1,
+    "chain_depth": 3,
+    "blocks": {
+     "1": [
+      0,
+      2
+     ],
+     "2": [
+      0,
+      1
+     ]
+    },
+    "dead_end_samples_bad": 0
+   }
+  },
+  {
+   "level": 4,
+   "name": "The rock",
+   "introduces": "a rock never moves; plan around it",
+   "mechanics_new": [
+    "rock"
+   ],
+   "board": {
+    "w": 3,
+    "h": 4
+   },
+   "rocks": [
+    [
+     1,
+     2
+    ]
+   ],
+   "bricks": [
+    {
+     "colour": "R",
+     "shape": "1x2",
+     "x": 2,
+     "y": 0
+    },
+    {
+     "colour": "B",
+     "shape": "1x1",
+     "x": 2,
+     "y": 2
+    },
+    {
+     "colour": "Y",
+     "shape": "1x1",
+     "x": 1,
+     "y": 1
+    }
+   ],
+   "doors": [
+    {
+     "side": "S",
+     "start": 2,
+     "length": 1,
+     "colour": "R"
+    },
+    {
+     "side": "N",
+     "start": 2,
+     "length": 1,
+     "colour": "B"
+    },
+    {
+     "side": "E",
+     "start": 1,
+     "length": 1,
+     "colour": "Y"
+    }
+   ],
+   "mechanics_used": [
+    "rock"
+   ],
+   "solution": [
+    {
+     "brick": 1,
+     "dir": "S",
+     "cells": 1
+    },
+    {
+     "brick": 1,
+     "dir": "W",
+     "cells": 2
+    },
+    {
+     "brick": 0,
+     "dir": "S",
+     "cells": -1
+    },
+    {
+     "brick": 2,
+     "dir": "E",
+     "cells": -1
+    },
+    {
+     "brick": 1,
+     "dir": "E",
+     "cells": 2
+    },
+    {
+     "brick": 1,
+     "dir": "N",
+     "cells": -1
+    }
+   ],
+   "metrics": {
+    "min_moves": 6,
+    "h0": 3,
+    "interaction": 3,
+    "start_moves": 3,
+    "exits_at_start": 0,
+    "branching": 7.44,
+    "states": 419,
+    "optimal_solutions": 7,
+    "verified_by": "exact BFS + A*",
+    "unlock_depth": 3,
+    "blocked_at_start": 3,
+    "chain_depth": 3,
+    "blocks": {
+     "0": [
+      1,
+      2
+     ],
+     "1": [
+      0,
+      2
+     ],
+     "2": [
+      1
+     ]
+    },
+    "dead_end_samples_bad": 0
+   }
+  },
+  {
+   "level": 5,
+   "name": "Wide door",
+   "introduces": "a wide door for a wide toy, narrow doors for small ones",
+   "mechanics_new": [
+    "wide door"
+   ],
+   "board": {
+    "w": 4,
+    "h": 4
+   },
+   "rocks": [
+    [
+     1,
+     2
+    ],
+    [
+     3,
+     3
+    ]
+   ],
+   "bricks": [
+    {
+     "colour": "R",
+     "shape": "2x1",
+     "x": 2,
+     "y": 2
+    },
+    {
+     "colour": "B",
+     "shape": "1x1",
+     "x": 3,
+     "y": 1
+    },
+    {
+     "colour": "Y",
+     "shape": "1x2",
+     "x": 2,
+     "y": 0
+    }
+   ],
+   "doors": [
+    {
+     "side": "N",
+     "start": 2,
+     "length": 2,
+     "colour": "R"
+    },
+    {
+     "side": "W",
+     "start": 1,
+     "length": 1,
+     "colour": "B"
+    },
+    {
+     "side": "S",
+     "start": 2,
+     "length": 1,
+     "colour": "Y"
+    }
+   ],
+   "mechanics_used": [
+    "rock",
+    "wide_door"
+   ],
+   "solution": [
+    {
+     "brick": 2,
+     "dir": "W",
+     "cells": 2
+    },
+    {
+     "brick": 1,
+     "dir": "W",
+     "cells": 2
+    },
+    {
+     "brick": 0,
+     "dir": "N",
+     "cells": -1
+    },
+    {
+     "brick": 1,
+     "dir": "E",
+     "cells": 2
+    },
+    {
+     "brick": 2,
+     "dir": "E",
+     "cells": 2
+    },
+    {
+     "brick": 2,
+     "dir": "S",
+     "cells": -1
+    },
+    {
+     "brick": 1,
+     "dir": "W",
+     "cells": -1
+    }
+   ],
+   "metrics": {
+    "min_moves": 7,
+    "h0": 3,
+    "interaction": 4,
+    "start_moves": 3,
+    "exits_at_start": 0,
+    "branching": 6.77,
+    "states": 356,
+    "optimal_solutions": 3,
+    "verified_by": "exact BFS + A*",
+    "unlock_depth": 5,
+    "blocked_at_start": 3,
+    "chain_depth": 3,
+    "blocks": {
+     "0": [
+      1,
+      2
+     ],
+     "1": [
+      0,
+      2
+     ],
+     "2": [
+      0,
+      1
+     ]
+    },
+    "dead_end_samples_bad": 0
+   }
+  },
+  {
+   "level": 6,
+   "name": "Twin doors",
+   "introduces": "twin doors: two doors of the same colour; either works, one is easier",
+   "mechanics_new": [
+    "twin doors"
+   ],
+   "board": {
+    "w": 4,
+    "h": 4
+   },
+   "rocks": [
+    [
+     1,
+     0
+    ]
+   ],
+   "bricks": [
+    {
+     "colour": "R",
+     "shape": "1x1",
+     "x": 0,
+     "y": 3
+    },
+    {
+     "colour": "R",
+     "shape": "1x1",
+     "x": 1,
+     "y": 3
+    },
+    {
+     "colour": "B",
+     "shape": "2x1",
+     "x": 2,
+     "y": 3
+    },
+    {
+     "colour": "Y",
+     "shape": "1x2",
+     "x": 2,
+     "y": 1
+    }
+   ],
+   "doors": [
+    {
+     "side": "E",
+     "start": 3,
+     "length": 1,
+     "colour": "R"
+    },
+    {
+     "side": "N",
+     "start": 1,
+     "length": 1,
+     "colour": "R"
+    },
+    {
+     "side": "W",
+     "start": 3,
+     "length": 1,
+     "colour": "B"
+    },
+    {
+     "side": "S",
+     "start": 2,
+     "length": 1,
+     "colour": "Y"
+    }
+   ],
+   "mechanics_used": [
+    "rock",
+    "twin_doors"
+   ],
+   "solution": [
+    {
+     "brick": 3,
+     "dir": "N",
+     "cells": 1
+    },
+    {
+     "brick": 2,
+     "dir": "N",
+     "cells": 1
+    },
+    {
+     "brick": 1,
+     "dir": "E",
+     "cells": -1
+    },
+    {
+     "brick": 0,
+     "dir": "E",
+     "cells": -1
+    },
+    {
+     "brick": 2,
+     "dir": "S",
+     "cells": 1
+    },
+    {
+     "brick": 2,
+     "dir": "W",
+     "cells": -1
+    },
+    {
+     "brick": 3,
+     "dir": "S",
+     "cells": -1
+    }
+   ],
+   "metrics": {
+    "min_moves": 7,
+    "h0": 4,
+    "interaction": 3,
+    "start_moves": 9,
+    "exits_at_start": 0,
+    "branching": 10.34,
+    "states": 6636,
+    "optimal_solutions": 1,
+    "verified_by": "exact BFS + A*",
+    "unlock_depth": 3,
+    "blocked_at_start": 4,
+    "chain_depth": 4,
+    "blocks": {
+     "0": [
+      2,
+      3
+     ],
+     "1": [
+      2,
+      3
+     ],
+     "2": [
+      0,
+      1,
+      3
+     ],
+     "3": [
+      0,
+      1
+     ]
+    },
+    "dead_end_samples_bad": 0
+   }
+  },
+  {
+   "level": 7,
+   "name": "Pick a door",
+   "introduces": "twin doors of different widths: the wide toy needs the wide door",
+   "mechanics_new": [
+    "two door sizes"
+   ],
+   "board": {
+    "w": 4,
+    "h": 4
+   },
+   "rocks": [
+    [
+     1,
+     2
+    ],
+    [
+     0,
+     2
+    ]
+   ],
+   "bricks": [
+    {
+     "colour": "R",
+     "shape": "2x1",
+     "x": 2,
+     "y": 3
+    },
+    {
+     "colour": "R",
+     "shape": "1x1",
+     "x": 1,
+     "y": 3
+    },
+    {
+     "colour": "B",
+     "shape": "1x2",
+     "x": 3,
+     "y": 1
+    },
+    {
+     "colour": "Y",
+     "shape": "1x1",
+     "x": 0,
+     "y": 3
+    }
+   ],
+   "doors": [
+    {
+     "side": "E",
+     "start": 0,
+     "length": 1,
+     "colour": "R"
+    },
+    {
+     "side": "W",
+     "start": 2,
+     "length": 2,
+     "colour": "R"
+    },
+    {
+     "side": "S",
+     "start": 3,
+     "length": 1,
+     "colour": "B"
+    },
+    {
+     "side": "E",
+     "start": 3,
+     "length": 1,
+     "colour": "Y"
+    }
+   ],
+   "mechanics_used": [
+    "rock",
+    "wide_door",
+    "twin_doors"
+   ],
+   "solution": [
+    {
+     "brick": 2,
+     "dir": "N",
+     "cells": 1
+    },
+    {
+     "brick": 2,
+     "dir": "W",
+     "cells": 2
+    },
+    {
+     "brick": 0,
+     "dir": "N",
+     "cells": 3
+    },
+    {
+     "brick": 0,
+     "dir": "E",
+     "cells": -1
+    },
+    {
+     "brick": 1,
+     "dir": "E",
+     "cells": 1
+    },
+    {
+     "brick": 1,
+     "dir": "N",
+     "cells": 3
+    },
+    {
+     "brick": 3,
+     "dir": "E",
+     "cells": -1
+    },
+    {
+     "brick": 1,
+     "dir": "E",
+     "cells": -1
+    },
+    {
+     "brick": 2,
+     "dir": "E",
+     "cells": 2
+    },
+    {
+     "brick": 2,
+     "dir": "S",
+     "cells": -1
+    }
+   ],
+   "metrics": {
+    "min_moves": 10,
+    "h0": 4,
+    "interaction": 6,
+    "start_moves": 2,
+    "exits_at_start": 0,
+    "branching": 8.88,
+    "states": 1757,
+    "optimal_solutions": 70,
+    "verified_by": "exact BFS + A*",
+    "unlock_depth": 6,
+    "blocked_at_start": 4,
+    "chain_depth": 4,
+    "blocks": {
+     "0": [
+      1,
+      2,
+      3
+     ],
+     "1": [
+      2,
+      3
+     ],
+     "2": [
+      0,
+      1,
+      3
+     ],
+     "3": [
+      0,
+      1,
+      2
+     ]
+    },
+    "dead_end_samples_bad": 0
+   }
+  },
+  {
+   "level": 8,
+   "name": "Parking spot",
+   "introduces": "grey toys have no door: they are furniture you slide aside (and they vanish when the last toy is out)",
+   "mechanics_new": [
+    "grey"
+   ],
+   "board": {
+    "w": 5,
+    "h": 5
+   },
+   "rocks": [
+    [
+     2,
+     1
+    ]
+   ],
+   "bricks": [
+    {
+     "colour": "R",
+     "shape": "1x1",
+     "x": 3,
+     "y": 3
+    },
+    {
+     "colour": "B",
+     "shape": "2x1",
+     "x": 3,
+     "y": 2
+    },
+    {
+     "colour": "Y",
+     "shape": "1x2",
+     "x": 3,
+     "y": 0
+    },
+    {
+     "colour": "X",
+     "shape": "1x1",
+     "x": 4,
+     "y": 1
+    }
+   ],
+   "doors": [
+    {
+     "side": "N",
+     "start": 3,
+     "length": 1,
+     "colour": "R"
+    },
+    {
+     "side": "E",
+     "start": 1,
+     "length": 1,
+     "colour": "B"
+    },
+    {
+     "side": "S",
+     "start": 3,
+     "length": 1,
+     "colour": "Y"
+    }
+   ],
+   "mechanics_used": [
+    "rock",
+    "grey"
+   ],
+   "solution": [
+    {
+     "brick": 1,
+     "dir": "W",
+     "cells": 3
+    },
+    {
+     "brick": 0,
+     "dir": "W",
+     "cells": 1
+    },
+    {
+     "brick": 2,
+     "dir": "S",
+     "cells": -1
+    },
+    {
+     "brick": 3,
+     "dir": "S",
+     "cells": 3
+    },
+    {
+     "brick": 1,
+     "dir": "E",
+     "cells": 3
+    },
+    {
+     "brick": 1,
+     "dir": "N",
+     "cells": 1
+    },
+    {
+     "brick": 1,
+     "dir": "E",
+     "cells": -1
+    },
+    {
+     "brick": 0,
+     "dir": "E",
+     "cells": 1
+    },
+    {
+     "brick": 0,
+     "dir": "N",
+     "cells": -1
+    }
+   ],
+   "metrics": {
+    "min_moves": 9,
+    "h0": 4,
+    "interaction": 5,
+    "start_moves": 9,
+    "exits_at_start": 0,
+    "branching": 16.84,
+    "states": 109067,
+    "optimal_solutions": 874,
+    "verified_by": "exact BFS + A*",
+    "unlock_depth": 6,
+    "blocked_at_start": 3,
+    "chain_depth": 4,
+    "blocks": {
+     "0": [
+      1,
+      2
+     ],
+     "1": [
+      0,
+      2
+     ],
+     "2": [
+      0,
+      1
+     ],
+     "3": [
+      0,
+      1
+     ]
+    },
+    "dead_end_samples_bad": 0
+   }
+  },
+  {
+   "level": 9,
+   "name": "Parking lot",
+   "introduces": "grey toys and rocks together",
+   "mechanics_new": [
+    "grey+rocks"
+   ],
+   "board": {
+    "w": 5,
+    "h": 5
+   },
+   "rocks": [
+    [
+     3,
+     1
+    ],
+    [
+     2,
+     0
+    ]
+   ],
+   "bricks": [
+    {
+     "colour": "R",
+     "shape": "2x1",
+     "x": 1,
+     "y": 2
+    },
+    {
+     "colour": "B",
+     "shape": "1x2",
+     "x": 4,
+     "y": 3
+    },
+    {
+     "colour": "Y",
+     "shape": "1x1",
+     "x": 4,
+     "y": 2
+    },
+    {
+     "colour": "G",
+     "shape": "1x1",
+     "x": 4,
+     "y": 0
+    },
+    {
+     "colour": "X",
+     "shape": "2x1",
+     "x": 0,
+     "y": 3
+    },
+    {
+     "colour": "X",
+     "shape": "1x1",
+     "x": 4,
+     "y": 1
+    }
+   ],
+   "doors": [
+    {
+     "side": "E",
+     "start": 2,
+     "length": 1,
+     "colour": "R"
+    },
+    {
+     "side": "N",
+     "start": 4,
+     "length": 1,
+     "colour": "B"
+    },
+    {
+     "side": "E",
+     "start": 0,
+     "length": 1,
+     "colour": "Y"
+    },
+    {
+     "side": "S",
+     "start": 4,
+     "length": 1,
+     "colour": "G"
+    }
+   ],
+   "mechanics_used": [
+    "rock",
+    "grey"
+   ],
+   "solution": [
+    {
+     "brick": 2,
+     "dir": "W",
+     "cells": 1
+    },
+    {
+     "brick": 1,
+     "dir": "W",
+     "cells": 2
+    },
+    {
+     "brick": 5,
+     "dir": "S",
+     "cells": 3
+    },
+    {
+     "brick": 5,
+     "dir": "W",
+     "cells": 1
+    },
+    {
+     "brick": 3,
+     "dir": "S",
+     "cells": -1
+    },
+    {
+     "brick": 2,
+     "dir": "E",
+     "cells": 1
+    },
+    {
+     "brick": 2,
+     "dir": "N",
+     "cells": 2
+    },
+    {
+     "brick": 0,
+     "dir": "E",
+     "cells": -1
+    },
+    {
+     "brick": 1,
+     "dir": "N",
+     "cells": 1
+    },
+    {
+     "brick": 1,
+     "dir": "E",
+     "cells": 2
+    },
+    {
+     "brick": 2,
+     "dir": "E",
+     "cells": -1
+    },
+    {
+     "brick": 1,
+     "dir": "N",
+     "cells": -1
+    }
+   ],
+   "metrics": {
+    "min_moves": 12,
+    "h0": 5,
+    "interaction": 7,
+    "start_moves": 10,
+    "exits_at_start": 0,
+    "branching": 14.32,
+    "states": null,
+    "optimal_solutions": null,
+    "verified_by": "A* (admissible heuristic)",
+    "unlock_depth": 6,
+    "blocked_at_start": 4,
+    "chain_depth": 5,
+    "blocks": {
+     "0": [
+      1
+     ],
+     "1": [
+      0,
+      2,
+      3
+     ],
+     "2": [
+      0,
+      1,
+      3
+     ],
+     "3": [
+      1,
+      2
+     ],
+     "5": [
+      0,
+      1,
+      2,
+      3
+     ]
+    },
+    "dead_end_samples_bad": 0
+   }
+  },
+  {
+   "level": 10,
+   "name": "Long toy",
+   "introduces": "a long 3-cell toy: it only passes a door when it lines up",
+   "mechanics_new": [
+    "long toy"
+   ],
+   "board": {
+    "w": 5,
+    "h": 6
+   },
+   "rocks": [
+    [
+     3,
+     3
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "bricks": [
+    {
+     "colour": "R",
+     "shape": "3x1",
+     "x": 0,
+     "y": 2
+    },
+    {
+     "colour": "B",
+     "shape": "1x1",
+     "x": 3,
+     "y": 4
+    },
+    {
+     "colour": "Y",
+     "shape": "1x2",
+     "x": 2,
+     "y": 4
+    },
+    {
+     "colour": "G",
+     "shape": "1x1",
+     "x": 2,
+     "y": 3
+    }
+   ],
+   "doors": [
+    {
+     "side": "E",
+     "start": 4,
+     "length": 1,
+     "colour": "R"
+    },
+    {
+     "side": "W",
+     "start": 4,
+     "length": 1,
+     "colour": "B"
+    },
+    {
+     "side": "N",
+     "start": 2,
+     "length": 1,
+     "colour": "Y"
+    },
+    {
+     "side": "S",
+     "start": 2,
+     "length": 1,
+     "colour": "G"
+    }
+   ],
+   "mechanics_used": [
+    "rock",
+    "long3"
+   ],
+   "solution": [
+    {
+     "brick": 1,
+     "dir": "E",
+     "cells": 1
+    },
+    {
+     "brick": 1,
+     "dir": "N",
+     "cells": 4
+    },
+    {
+     "brick": 2,
+     "dir": "E",
+     "cells": 2
+    },
+    {
+     "brick": 3,
+     "dir": "S",
+     "cells": -1
+    },
+    {
+     "brick": 0,
+     "dir": "S",
+     "cells": 2
+    },
+    {
+     "brick": 2,
+     "dir": "N",
+     "cells": 3
+    },
+    {
+     "brick": 2,
+     "dir": "W",
+     "cells": 2
+    },
+    {
+     "brick": 2,
+     "dir": "N",
+     "cells": -1
+    },
+    {
+     "brick": 0,
+     "dir": "E",
+     "cells": -1
+    },
+    {
+     "brick": 1,
+     "dir": "S",
+     "cells": 4
+    },
+    {
+     "brick": 1,
+     "dir": "W",
+     "cells": -1
+    }
+   ],
+   "metrics": {
+    "min_moves": 11,
+    "h0": 5,
+    "interaction": 6,
+    "start_moves": 8,
+    "exits_at_start": 0,
+    "branching": 15.45,
+    "states": 115078,
+    "optimal_solutions": 237,
+    "verified_by": "exact BFS + A*",
+    "unlock_depth": 6,
+    "blocked_at_start": 3,
+    "chain_depth": 4,
+    "blocks": {
+     "0": [
+      1,
+      2
+     ],
+     "1": [
+      0,
+      2
+     ],
+     "2": [
+      0,
+      1,
+      3
+     ],
+     "3": [
+      0
+     ]
+    },
+    "dead_end_samples_bad": 0
+   }
+  },
+  {
+   "level": 11,
+   "name": "Long traffic",
+   "introduces": "long toys, twin doors and rocks in traffic",
+   "mechanics_new": [
+    "long traffic"
+   ],
+   "board": {
+    "w": 5,
+    "h": 6
+   },
+   "rocks": [
+    [
+     3,
+     1
+    ],
+    [
+     2,
+     0
+    ],
+    [
+     3,
+     3
+    ]
+   ],
+   "bricks": [
+    {
+     "colour": "R",
+     "shape": "3x1",
+     "x": 0,
+     "y": 1
+    },
+    {
+     "colour": "B",
+     "shape": "1x3",
+     "x": 0,
+     "y": 2
+    },
+    {
+     "colour": "Y",
+     "shape": "2x1",
+     "x": 0,
+     "y": 5
+    },
+    {
+     "colour": "G",
+     "shape": "1x1",
+     "x": 2,
+     "y": 3
+    },
+    {
+     "colour": "B",
+     "shape": "1x1",
+     "x": 2,
+     "y": 2
+    }
+   ],
+   "doors": [
+    {
+     "side": "E",
+     "start": 4,
+     "length": 1,
+     "colour": "R"
+    },
+    {
+     "side": "N",
+     "start": 0,
+     "length": 1,
+     "colour": "B"
+    },
+    {
+     "side": "S",
+     "start": 2,
+     "length": 1,
+     "colour": "B"
+    },
+    {
+     "side": "E",
+     "start": 2,
+     "length": 1,
+     "colour": "Y"
+    },
+    {
+     "side": "W",
+     "start": 3,
+     "length": 1,
+     "colour": "G"
+    }
+   ],
+   "mechanics_used": [
+    "rock",
+    "twin_doors",
+    "long3"
+   ],
+   "solution": [
+    {
+     "brick": 3,
+     "dir": "S",
+     "cells": 2
+    },
+    {
+     "brick": 3,
+     "dir": "E",
+     "cells": 1
+    },
+    {
+     "brick": 4,
+     "dir": "S",
+     "cells": -1
+    },
+    {
+     "brick": 1,
+     "dir": "E",
+     "cells": 2
+    },
+    {
+     "brick": 2,
+     "dir": "N",
+     "cells": 3
+    },
+    {
+     "brick": 3,
+     "dir": "W",
+     "cells": 3
+    },
+    {
+     "brick": 3,
+     "dir": "N",
+     "cells": 2
+    },
+    {
+     "brick": 3,
+     "dir": "W",
+     "cells": -1
+    },
+    {
+     "brick": 1,
+     "dir": "S",
+     "cells": -1
+    },
+    {
+     "brick": 2,
+     "dir": "E",
+     "cells": -1
+    },
+    {
+     "brick": 0,
+     "dir": "S",
+     "cells": 3
+    },
+    {
+     "brick": 0,
+     "dir": "E",
+     "cells": -1
+    }
+   ],
+   "metrics": {
+    "min_moves": 12,
+    "h0": 7,
+    "interaction": 5,
+    "start_moves": 10,
+    "exits_at_start": 0,
+    "branching": 13.67,
+    "states": 158134,
+    "optimal_solutions": 270,
+    "verified_by": "exact BFS + A*",
+    "unlock_depth": 6,
+    "blocked_at_start": 4,
+    "chain_depth": 5,
+    "blocks": {
+     "0": [
+      1,
+      2,
+      3
+     ],
+     "1": [
+      0,
+      2,
+      3
+     ],
+     "2": [
+      3
+     ],
+     "3": [
+      0,
+      1,
+      2,
+      4
+     ],
+     "4": [
+      0,
+      1,
+      2
+     ]
+    },
+    "dead_end_samples_bad": 0
+   }
+  },
+  {
+   "level": 12,
+   "name": "The yard",
+   "introduces": "a 6x6 yard: long toy, grey blockers, rocks",
+   "mechanics_new": [
+    "yard"
+   ],
+   "board": {
+    "w": 6,
+    "h": 6
+   },
+   "rocks": [
+    [
+     3,
+     2
+    ],
+    [
+     5,
+     2
+    ],
+    [
+     1,
+     0
+    ]
+   ],
+   "bricks": [
+    {
+     "colour": "R",
+     "shape": "3x1",
+     "x": 2,
+     "y": 0
+    },
+    {
+     "colour": "B",
+     "shape": "1x2",
+     "x": 5,
+     "y": 0
+    },
+    {
+     "colour": "Y",
+     "shape": "1x1",
+     "x": 3,
+     "y": 1
+    },
+    {
+     "colour": "G",
+     "shape": "2x1",
+     "x": 1,
+     "y": 1
+    },
+    {
+     "colour": "X",
+     "shape": "2x1",
+     "x": 1,
+     "y": 2
+    }
+   ],
+   "doors": [
+    {
+     "side": "E",
+     "start": 0,
+     "length": 1,
+     "colour": "R"
+    },
+    {
+     "side": "N",
+     "start": 2,
+     "length": 1,
+     "colour": "B"
+    },
+    {
+     "side": "W",
+     "start": 1,
+     "length": 1,
+     "colour": "Y"
+    },
+    {
+     "side": "E",
+     "start": 4,
+     "length": 1,
+     "colour": "G"
+    }
+   ],
+   "mechanics_used": [
+    "rock",
+    "grey",
+    "long3"
+   ],
+   "solution": [
+    {
+     "brick": 4,
+     "dir": "S",
+     "cells": 3
+    },
+    {
+     "brick": 3,
+     "dir": "S",
+     "cells": 3
+    },
+    {
+     "brick": 3,
+     "dir": "E",
+     "cells": -1
+    },
+    {
+     "brick": 2,
+     "dir": "W",
+     "cells": -1
+    },
+    {
+     "brick": 0,
+     "dir": "S",
+     "cells": 1
+    },
+    {
+     "brick": 0,
+     "dir": "W",
+     "cells": 2
+    },
+    {
+     "brick": 1,
+     "dir": "W",
+     "cells": 1
+    },
+    {
+     "brick": 1,
+     "dir": "S",
+     "cells": 3
+    },
+    {
+     "brick": 1,
+     "dir": "W",
+     "cells": 2
+    },
+    {
+     "brick": 0,
+     "dir": "E",
+     "cells": 3
+    },
+    {
+     "brick": 1,
+     "dir": "N",
+     "cells": -1
+    },
+    {
+     "brick": 0,
+     "dir": "N",
+     "cells": 1
+    },
+    {
+     "brick": 0,
+     "dir": "E",
+     "cells": -1
+    }
+   ],
+   "metrics": {
+    "min_moves": 13,
+    "h0": 6,
+    "interaction": 7,
+    "start_moves": 6,
+    "exits_at_start": 0,
+    "branching": 18.07,
+    "states": 1163760,
+    "optimal_solutions": 182,
+    "verified_by": "exact BFS + A*",
+    "unlock_depth": 9,
+    "blocked_at_start": 4,
+    "chain_depth": 5,
+    "blocks": {
+     "0": [
+      1
+     ],
+     "1": [
+      0
+     ],
+     "2": [
+      0,
+      1
+     ],
+     "3": [
+      0,
+      1,
+      2
+     ],
+     "4": [
+      0,
+      1,
+      2,
+      3
+     ]
+    },
+    "dead_end_samples_bad": 0
+   }
+  },
+  {
+   "level": 13,
+   "name": "Tight corners",
+   "introduces": "two long toys, grey and twin doors in tight corners",
+   "mechanics_new": [
+    "tight corners"
+   ],
+   "board": {
+    "w": 6,
+    "h": 6
+   },
+   "rocks": [
+    [
+     3,
+     0
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     5,
+     4
+    ],
+    [
+     4,
+     3
+    ]
+   ],
+   "bricks": [
+    {
+     "colour": "R",
+     "shape": "1x3",
+     "x": 1,
+     "y": 3
+    },
+    {
+     "colour": "R",
+     "shape": "1x1",
+     "x": 5,
+     "y": 1
+    },
+    {
+     "colour": "B",
+     "shape": "2x1",
+     "x": 3,
+     "y": 4
+    },
+    {
+     "colour": "Y",
+     "shape": "2x1",
+     "x": 2,
+     "y": 5
+    },
+    {
+     "colour": "G",
+     "shape": "1x1",
+     "x": 2,
+     "y": 4
+    },
+    {
+     "colour": "X",
+     "shape": "1x2",
+     "x": 2,
+     "y": 0
+    }
+   ],
+   "doors": [
+    {
+     "side": "N",
+     "start": 2,
+     "length": 1,
+     "colour": "R"
+    },
+    {
+     "side": "W",
+     "start": 1,
+     "length": 1,
+     "colour": "R"
+    },
+    {
+     "side": "E",
+     "start": 5,
+     "length": 1,
+     "colour": "B"
+    },
+    {
+     "side": "E",
+     "start": 2,
+     "length": 1,
+     "colour": "Y"
+    },
+    {
+     "side": "W",
+     "start": 4,
+     "length": 1,
+     "colour": "G"
+    }
+   ],
+   "mechanics_used": [
+    "rock",
+    "twin_doors",
+    "grey",
+    "long3"
+   ],
+   "solution": [
+    {
+     "brick": 0,
+     "dir": "W",
+     "cells": 1
+    },
+    {
+     "brick": 0,
+     "dir": "N",
+     "cells": 2
+    },
+    {
+     "brick": 4,
+     "dir": "W",
+     "cells": -1
+    },
+    {
+     "brick": 5,
+     "dir": "W",
+     "cells": 1
+    },
+    {
+     "brick": 1,
+     "dir": "W",
+     "cells": 3
+    },
+    {
+     "brick": 1,
+     "dir": "N",
+     "cells": -1
+    },
+    {
+     "brick": 2,
+     "dir": "W",
+     "cells": 3
+    },
+    {
+     "brick": 3,
+     "dir": "N",
+     "cells": 3
+    },
+    {
+     "brick": 3,
+     "dir": "E",
+     "cells": -1
+    },
+    {
+     "brick": 2,
+     "dir": "S",
+     "cells": 1
+    },
+    {
+     "brick": 2,
+     "dir": "E",
+     "cells": -1
+    },
+    {
+     "brick": 0,
+     "dir": "S",
+     "cells": 2
+    },
+    {
+     "brick": 0,
+     "dir": "E",
+     "cells": 2
+    },
+    {
+     "brick": 0,
+     "dir": "N",
+     "cells": -1
+    }
+   ],
+   "metrics": {
+    "min_moves": 14,
+    "h0": 8,
+    "interaction": 6,
+    "start_moves": 14,
+    "exits_at_start": 0,
+    "branching": 17.37,
+    "states": null,
+    "optimal_solutions": null,
+    "verified_by": "A* (admissible heuristic)",
+    "unlock_depth": 5,
+    "blocked_at_start": 4,
+    "chain_depth": 5,
+    "blocks": {
+     "0": [
+      2,
+      3,
+      4
+     ],
+     "2": [
+      0,
+      3
+     ],
+     "3": [
+      0,
+      2
+     ],
+     "4": [
+      0,
+      3
+     ],
+     "5": [
+      0,
+      1,
+      3
+     ]
+    },
+    "dead_end_samples_bad": 0
+   }
+  },
+  {
+   "level": 14,
+   "name": "Deep bank",
+   "introduces": "a 6x7 bank: everything at once, long toy, twin doors, grey",
+   "mechanics_new": [
+    "deep bank"
+   ],
+   "board": {
+    "w": 6,
+    "h": 7
+   },
+   "rocks": [
+    [
+     1,
+     2
+    ],
+    [
+     0,
+     2
+    ],
+    [
+     5,
+     1
+    ],
+    [
+     5,
+     3
+    ]
+   ],
+   "bricks": [
+    {
+     "colour": "R",
+     "shape": "3x1",
+     "x": 0,
+     "y": 1
+    },
+    {
+     "colour": "B",
+     "shape": "1x2",
+     "x": 3,
+     "y": 0
+    },
+    {
+     "colour": "B",
+     "shape": "1x1",
+     "x": 5,
+     "y": 4
+    },
+    {
+     "colour": "Y",
+     "shape": "2x1",
+     "x": 3,
+     "y": 3
+    },
+    {
+     "colour": "G",
+     "shape": "1x2",
+     "x": 2,
+     "y": 3
+    },
+    {
+     "colour": "X",
+     "shape": "2x1",
+     "x": 3,
+     "y": 2
+    }
+   ],
+   "doors": [
+    {
+     "side": "E",
+     "start": 6,
+     "length": 1,
+     "colour": "R"
+    },
+    {
+     "side": "S",
+     "start": 3,
+     "length": 1,
+     "colour": "B"
+    },
+    {
+     "side": "W",
+     "start": 4,
+     "length": 1,
+     "colour": "B"
+    },
+    {
+     "side": "W",
+     "start": 1,
+     "length": 1,
+     "colour": "Y"
+    },
+    {
+     "side": "N",
+     "start": 2,
+     "length": 1,
+     "colour": "G"
+    }
+   ],
+   "mechanics_used": [
+    "rock",
+    "twin_doors",
+    "grey",
+    "long3"
+   ],
+   "solution": [
+    {
+     "brick": 0,
+     "dir": "N",
+     "cells": 1
+    },
+    {
+     "brick": 4,
+     "dir": "N",
+     "cells": 2
+    },
+    {
+     "brick": 3,
+     "dir": "W",
+     "cells": 2
+    },
+    {
+     "brick": 5,
+     "dir": "S",
+     "cells": 4
+    },
+    {
+     "brick": 5,
+     "dir": "W",
+     "cells": 3
+    },
+    {
+     "brick": 1,
+     "dir": "S",
+     "cells": -1
+    },
+    {
+     "brick": 0,
+     "dir": "E",
+     "cells": 3
+    },
+    {
+     "brick": 4,
+     "dir": "N",
+     "cells": -1
+    },
+    {
+     "brick": 3,
+     "dir": "E",
+     "cells": 2
+    },
+    {
+     "brick": 3,
+     "dir": "N",
+     "cells": 2
+    },
+    {
+     "brick": 3,
+     "dir": "W",
+     "cells": -1
+    },
+    {
+     "brick": 2,
+     "dir": "W",
+     "cells": -1
+    },
+    {
+     "brick": 0,
+     "dir": "W",
+     "cells": 1
+    },
+    {
+     "brick": 0,
+     "dir": "S",
+     "cells": 6
+    },
+    {
+     "brick": 0,
+     "dir": "E",
+     "cells": -1
+    }
+   ],
+   "metrics": {
+    "min_moves": 15,
+    "h0": 8,
+    "interaction": 7,
+    "start_moves": 16,
+    "exits_at_start": 0,
+    "branching": 20.65,
+    "states": null,
+    "optimal_solutions": null,
+    "verified_by": "A* (admissible heuristic)",
+    "unlock_depth": 8,
+    "blocked_at_start": 4,
+    "chain_depth": 6,
+    "blocks": {
+     "0": [
+      3,
+      4
+     ],
+     "1": [
+      0,
+      3,
+      4
+     ],
+     "3": [
+      0,
+      1
+     ],
+     "4": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "5": [
+      0,
+      1,
+      3,
+      4
+     ]
+    },
+    "dead_end_samples_bad": 0
+   }
+  },
+  {
+   "level": 15,
+   "name": "Big bath",
+   "introduces": "finale: two long toys, twin red doors, grey; plan the order",
+   "mechanics_new": [
+    "finale"
+   ],
+   "board": {
+    "w": 6,
+    "h": 7
+   },
+   "rocks": [
+    [
+     0,
+     6
+    ],
+    [
+     2,
+     3
+    ],
+    [
+     5,
+     2
+    ],
+    [
+     1,
+     4
+    ]
+   ],
+   "bricks": [
+    {
+     "colour": "R",
+     "shape": "3x1",
+     "x": 0,
+     "y": 5
+    },
+    {
+     "colour": "R",
+     "shape": "1x1",
+     "x": 3,
+     "y": 0
+    },
+    {
+     "colour": "B",
+     "shape": "1x3",
+     "x": 1,
+     "y": 1
+    },
+    {
+     "colour": "Y",
+     "shape": "2x1",
+     "x": 2,
+     "y": 2
+    },
+    {
+     "colour": "Y",
+     "shape": "1x1",
+     "x": 3,
+     "y": 5
+    },
+    {
+     "colour": "G",
+     "shape": "1x2",
+     "x": 2,
+     "y": 0
+    },
+    {
+     "colour": "X",
+     "shape": "2x1",
+     "x": 0,
+     "y": 0
+    }
+   ],
+   "doors": [
+    {
+     "side": "E",
+     "start": 5,
+     "length": 1,
+     "colour": "R"
+    },
+    {
+     "side": "W",
+     "start": 0,
+     "length": 1,
+     "colour": "R"
+    },
+    {
+     "side": "S",
+     "start": 4,
+     "length": 1,
+     "colour": "B"
+    },
+    {
+     "side": "W",
+     "start": 2,
+     "length": 1,
+     "colour": "Y"
+    },
+    {
+     "side": "N",
+     "start": 3,
+     "length": 1,
+     "colour": "Y"
+    },
+    {
+     "side": "N",
+     "start": 0,
+     "length": 1,
+     "colour": "G"
+    }
+   ],
+   "mechanics_used": [
+    "rock",
+    "twin_doors",
+    "grey",
+    "long3"
+   ],
+   "solution": [
+    {
+     "brick": 4,
+     "dir": "S",
+     "cells": 1
+    },
+    {
+     "brick": 0,
+     "dir": "E",
+     "cells": -1
+    },
+    {
+     "brick": 2,
+     "dir": "W",
+     "cells": 1
+    },
+    {
+     "brick": 2,
+     "dir": "S",
+     "cells": 2
+    },
+    {
+     "brick": 3,
+     "dir": "W",
+     "cells": -1
+    },
+    {
+     "brick": 6,
+     "dir": "S",
+     "cells": 2
+    },
+    {
+     "brick": 5,
+     "dir": "W",
+     "cells": 2
+    },
+    {
+     "brick": 5,
+     "dir": "N",
+     "cells": -1
+    },
+    {
+     "brick": 1,
+     "dir": "W",
+     "cells": -1
+    },
+    {
+     "brick": 6,
+     "dir": "E",
+     "cells": 3
+    },
+    {
+     "brick": 2,
+     "dir": "N",
+     "cells": 3
+    },
+    {
+     "brick": 6,
+     "dir": "S",
+     "cells": 3
+    },
+    {
+     "brick": 2,
+     "dir": "E",
+     "cells": 4
+    },
+    {
+     "brick": 6,
+     "dir": "W",
+     "cells": 3
+    },
+    {
+     "brick": 2,
+     "dir": "S",
+     "cells": -1
+    },
+    {
+     "brick": 4,
+     "dir": "N",
+     "cells": -1
+    }
+   ],
+   "metrics": {
+    "min_moves": 16,
+    "h0": 9,
+    "interaction": 7,
+    "start_moves": 10,
+    "exits_at_start": 0,
+    "branching": 19.72,
+    "states": null,
+    "optimal_solutions": null,
+    "verified_by": "A* (admissible heuristic)",
+    "unlock_depth": 6,
+    "blocked_at_start": 4,
+    "chain_depth": 5,
+    "blocks": {
+     "0": [
+      3,
+      4,
+      5
+     ],
+     "1": [
+      4
+     ],
+     "2": [
+      3,
+      4,
+      5
+     ],
+     "3": [
+      4
+     ],
+     "4": [
+      0,
+      3,
+      5
+     ],
+     "6": [
+      5
+     ]
+    },
+    "dead_end_samples_bad": 0
+   }
+  }
+ ]
+}

@@ -2258,6 +2258,116 @@ input[type="range"]::-webkit-slider-thumb {
   }
 }
 
+/* Hippo Toy Slide v2 (src/games/hippo, games/hippo-blockout/DESIGN.md) --------------------------- */
+.hippo-game { position: absolute; inset: 0; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+.hippo-game .hp-layer, .hippo-game .hp-hippo { position: absolute; inset: 0; pointer-events: none; }
+.hippo-game .hp-rig { position: absolute; pointer-events: auto; }
+/* She sits in the water: below the waterline (artboard y 880 of 1320) the body shows faintly. */
+.hippo-game .hp-rig .rig-canvas {
+  -webkit-mask-image: linear-gradient(to bottom, #000 66.67%, rgba(0, 0, 0, 0.24) 66.67%);
+  mask-image: linear-gradient(to bottom, #000 66.67%, rgba(0, 0, 0, 0.24) 66.67%);
+}
+/* The painted water lip (fx/waterline) and the ripple ring (fx/ripples, 4 frames at 8 fps, drawn flat). */
+.hp-waterline {
+  position: absolute; display: block; max-width: none; pointer-events: none;
+  /* Soft ends, so the strip's square sides never show over the reeds. */
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 22%, #000 78%, transparent);
+  mask-image: linear-gradient(to right, transparent, #000 22%, #000 78%, transparent);
+}
+.hp-ripples {
+  position: absolute; display: block; pointer-events: none; opacity: 0.85;
+  background-repeat: no-repeat; background-size: 400% 100%; background-position: 0 0;
+  animation: hp-ripple 0.5s steps(1, end) infinite;
+}
+@keyframes hp-ripple {
+  0% { background-position: 0% 0; }
+  25% { background-position: 33.333% 0; }
+  50% { background-position: 66.667% 0; }
+  75% { background-position: 100% 0; }
+}
+.hp-tray { position: absolute; will-change: transform; }
+.hp-tray-img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; filter: drop-shadow(0 10px 9px rgba(40, 60, 20, 0.3)); }
+.hp-floor { position: absolute; }
+.hp-rock { position: absolute; display: block; }
+/* v4 doors: chunky colour frames on the rim, snapped to their cell span; never over a cell. */
+.hp-door { position: absolute; display: block; max-width: none; z-index: 1; --hp-door: 255, 240, 200; }
+.hp-door[data-colour='R'] { --hp-door: 230, 65, 46; }
+.hp-door[data-colour='B'] { --hp-door: 74, 174, 223; }
+.hp-door[data-colour='Y'] { --hp-door: 242, 186, 38; }
+.hp-door[data-colour='G'] { --hp-door: 111, 168, 59; }
+.hp-door.wobble { animation: hp-wobble 0.52s ease-out; }
+/* Its own door, while the brick is dragged and after a wrong-door bonk: a soft glow in its colour. */
+.hp-door.pulse, .hp-door.glow { animation: hp-door-glow 1s ease-in-out infinite; }
+.hp-door.wobble.glow { animation: hp-wobble 0.52s ease-out, hp-door-glow 1s ease-in-out infinite; }
+@keyframes hp-wobble {
+  0%, 100% { translate: 0 0; }
+  20% { translate: 4px 0; }
+  40% { translate: -3px 0; }
+  60% { translate: 2px 0; }
+  80% { translate: -1px 0; }
+}
+@keyframes hp-door-glow {
+  0%, 100% { filter: drop-shadow(0 0 0 rgba(var(--hp-door), 0)); }
+  50% { filter: drop-shadow(0 0 6px rgba(var(--hp-door), 0.95)) drop-shadow(0 0 12px rgba(var(--hp-door), 0.6)); }
+}
+/* Bricks: no ring, circle, outline or tap highlight when touched (t119u) — the brick only moves. */
+.hp-toy {
+  position: absolute; padding: 0; margin: 0; border: 0; background: none; display: block; touch-action: none;
+  transform-origin: 50% 50%; outline: none; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none;
+}
+.hp-toy:focus, .hp-toy:focus-visible, .hp-toy:active { outline: none; background: none; }
+.hp-toy img { display: block; width: 100%; height: 100%; pointer-events: none; }
+.hp-toy.lift { z-index: 3; }
+.hp-toy.settle { transition: transform 0.16s ease-out; }
+.hp-toy.leaving { z-index: 4; }
+.hp-toy img.squash { animation: hp-squash 0.3s ease-out; }
+@keyframes hp-squash {
+  0%, 100% { scale: 1 1; }
+  40% { scale: 0.9 1.08; }
+}
+/* The 5 s hint: a soft warm glow on the brick itself (not a white ring). */
+.hp-toy.hint img { animation: hp-toy-glow 1.4s ease-in-out infinite; }
+@keyframes hp-toy-glow {
+  0%, 100% { filter: drop-shadow(0 0 0 rgba(255, 214, 120, 0)); }
+  50% { filter: drop-shadow(0 0 7px rgba(255, 214, 120, 0.95)) drop-shadow(0 0 14px rgba(255, 196, 90, 0.55)); }
+}
+/* The exit poof (fx/poof, 4 frames). */
+.hp-poof {
+  position: absolute; display: block; pointer-events: none;
+  background-repeat: no-repeat; background-size: 400% 100%; background-position: 0 0;
+  animation: hp-poof 0.4s steps(1, end) forwards;
+}
+@keyframes hp-poof {
+  0% { background-position: 0% 0; }
+  25% { background-position: 33.333% 0; }
+  50% { background-position: 66.667% 0; }
+  75% { background-position: 100% 0; opacity: 1; }
+  100% { background-position: 100% 0; opacity: 0; }
+}
+.hp-bubble {
+  position: absolute; margin: -6px 0 0 -6px; border-radius: 50%; opacity: 0;
+  border: 2px solid rgba(255, 255, 255, 0.85); background: radial-gradient(circle at 32% 30%, #fff 0 14%, rgba(200, 240, 255, 0.25) 18%);
+  animation-name: hp-bubble; animation-timing-function: ease-out; animation-fill-mode: forwards;
+}
+@keyframes hp-bubble {
+  0% { transform: translate(0, 0); opacity: 0.95; }
+  35% { transform: translate(5px, calc(var(--rise) * 0.35)); }
+  70% { transform: translate(-5px, calc(var(--rise) * 0.7)); opacity: 0.7; }
+  100% { transform: translate(3px, var(--rise)); opacity: 0; }
+}
+/* The 12 s demo: a see-through copy of the brick and the hand icon, no circle. */
+.hp-ghost { position: absolute; pointer-events: none; opacity: 0; }
+.hp-ghost-toy { display: block; opacity: 0.55; }
+.hp-ghost-hand { position: absolute; left: 40%; top: 35%; width: 66px; height: 76px; filter: drop-shadow(0 5px 0 rgba(80, 50, 20, 0.18)); }
+.hp-ghost-hand svg { width: 100%; height: 100%; }
+/* After tray 15: the rubber-duck sticker on the celebration. */
+.celebrate .hp-duck { display: block; height: clamp(96px, 22vmin, 170px); width: auto; filter: drop-shadow(0 6px 6px rgba(80, 50, 20, 0.25)); animation: hp-duck 1.6s ease-in-out infinite; }
+@keyframes hp-duck {
+  0%, 100% { transform: rotate(-4deg) translateY(0); }
+  50% { transform: rotate(4deg) translateY(-6px); }
+}
+.reduce-motion .hp-ripples, .reduce-motion .celebrate .hp-duck { animation: none; }
+
 /* Entering a game: the scene loads first (only the back button shows), then scene and animal fade in
    together. The loader only appears if the wait is long enough to notice. */
 .play-screen.scene-wait > :not(.home-back):not(.scene-loader) { opacity: 0; }

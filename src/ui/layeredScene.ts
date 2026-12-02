@@ -17,14 +17,14 @@ interface SceneLayout {
 }
 
 // Only the scenes a live game draws are bundled (each is ~4–9 MB). Add a scene here when its game ships.
-const LAYOUTS = import.meta.glob('../../art/v1/scenes/{monkey,elephant}/layout.json', { eager: true, import: 'default' }) as Record<string, SceneLayout>
-const FILES = import.meta.glob('../../art/v1/scenes/{monkey,elephant}/{sky-portrait.jpg,sky-landscape.jpg,far.png,mid.png,fg-left.png,fg-right.png}', {
+const LAYOUTS = import.meta.glob('../../art/v1/scenes/{monkey,elephant,hippo}/layout.json', { eager: true, import: 'default' }) as Record<string, SceneLayout>
+const FILES = import.meta.glob('../../art/v1/scenes/{monkey,elephant,hippo}/{sky-portrait.jpg,sky-landscape.jpg,far.png,mid.png,fg-left.png,fg-right.png}', {
   eager: true,
   query: '?url',
   import: 'default',
 }) as Record<string, string>
 
-export type LayeredSceneId = 'monkey' | 'elephant'
+export type LayeredSceneId = 'monkey' | 'elephant' | 'hippo'
 
 function file(scene: LayeredSceneId, name: string): string {
   const key = Object.keys(FILES).find((path) => path.endsWith(`/scenes/${scene}/${name}`))

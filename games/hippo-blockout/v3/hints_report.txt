@@ -1,0 +1,16 @@
+L 1 stored ok | A* solved 150/150 capped 0 | max expansions 2 | longest hint plan 2 | plans that slide a grey 0 | twin plans using other doors 0
+L 2 stored ok | A* solved 150/150 capped 0 | max expansions 6 | longest hint plan 5 | plans that slide a grey 0 | twin plans using other doors 0
+L 3 stored ok | A* solved 150/150 capped 0 | max expansions 21 | longest hint plan 7 | plans that slide a grey 0 | twin plans using other doors 0
+L 4 stored ok | A* solved 150/150 capped 0 | max expansions 17 | longest hint plan 7 | plans that slide a grey 0 | twin plans using other doors 0
+L 5 stored ok | A* solved 150/150 capped 0 | max expansions 20 | longest hint plan 9 | plans that slide a grey 0 | twin plans using other doors 0
+L 6 stored ok | A* solved 150/150 capped 0 | max expansions 94 | longest hint plan 10 | plans that slide a grey 0 | twin plans using other doors 107
+L 7 stored ok | A* solved 150/150 capped 0 | max expansions 25 | longest hint plan 10 | plans that slide a grey 0 | twin plans using other doors 148
+L 8 stored ok | A* solved 150/150 capped 0 | max expansions 377 | longest hint plan 10 | plans that slide a grey 82 | twin plans using other doors 0
+L 9 stored ok | A* solved 150/150 capped 0 | max expansions 13571 | longest hint plan 15 | plans that slide a grey 150 | twin plans using other doors 0
+L10 stored ok | A* solved 150/150 capped 0 | max expansions 813 | longest hint plan 18 | plans that slide a grey 0 | twin plans using other doors 0
+L11 stored ok | A* solved 150/150 capped 0 | max expansions 424 | longest hint plan 17 | plans that slide a grey 0 | twin plans using other doors 145
+L12 stored ok | A* solved 150/150 capped 0 | max expansions 11469 | longest hint plan 17 | plans that slide a grey 88 | twin plans using other doors 0
+L13 stored ok | A* solved 150/150 capped 0 | max expansions 574 | longest hint plan 18 | plans that slide a grey 103 | twin plans using other doors 150
+L14 stored ok | A* solved 150/150 capped 0 | max expansions 5884 | longest hint plan 19 | plans that slide a grey 148 | twin plans using other doors 147
+L15 stored ok | A* solved 150/150 capped 0 | max expansions 721 | longest hint plan 19 | plans that slide a grey 147 | twin plans using other doors 150
+cap 20000 weight 2.0

@@ -1,0 +1,450 @@
+<!doctype html><html><head><meta charset="utf-8"></head>
+<body style="margin:0;background:#000;overflow:hidden">
+<canvas id="c"></canvas><canvas id="rc" style="display:none"></canvas>
+<script src="../rive.js"></script>
+<script>
+// tinyZoo hippo "Toy Slide" moving mockup — production clay art.
+// window.setup(W,H,S,levels,plan,variant)  variant = 'bank' | 'raft'
+const DT = 1 / 30;
+let W, H, S, PORT, VARIANT = 'bank', ctx, cv, bgImg, fgImg, R, file, ab, smi, renderer, rc, LEVELS, PLAN, T = 0, ART = {}, SLICE = {};
+const PAD = 20, CELL_ART = 512;
+const SHAPES = { '1x1': [[0, 0]], '2x1': [[0, 0], [1, 0]], '1x2': [[0, 0], [0, 1]], '3x1': [[0, 0], [1, 0], [2, 0]], '1x3': [[0, 0], [0, 1], [0, 2]], 'L': [[0, 0], [0, 1], [1, 1]] };
+const DIRS = { N: [0, -1], E: [1, 0], S: [0, 1], W: [-1, 0] };
+const COL_NAME = { R: 'red', B: 'blue', Y: 'yellow', G: 'green', X: 'grey' };
+const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2, eout = t => 1 - Math.pow(1 - t, 3);
+const lerp = (a, b, t) => a + (b - a) * t;
+function img(src) { return new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(i); i.src = src; }); }
+
+async function loadArt() {
+  const colours = ['red','blue','yellow','green'], shapes = ['1x1','2x1','1x2'], sides = ['n','e','s','w'];
+  const jobs = [];
+  const put = (k, src) => jobs.push(img(src).then(i => ART[k] = i));
+  for (const c of colours) for (const s of shapes) put(`toy_${c}_${s}`, `art/toys/toy_${c}_${s}.png`);
+  for (const c of colours) for (const s of ['3x1', '1x3']) put(`toy_${c}_${s}`, `art/toys/toy_${c}_${s}.png`);
+  for (const s of shapes) put(`toy_grey_${s}`, `art/toys/toy_grey_${s}.png`);
+  for (const c of colours) for (const n of [1, 2, 3]) for (const d of sides) put(`door_${c}_${n}_${d}`, `art/doors/door_${c}_${n}_${d}.png`);
+  put('rock', 'art/rock.png'); put('splash', 'art/fx/splash.png');
+  put('poof', 'art/fx/poof.png'); put('waterline', 'art/fx/waterline.png'); put('ripples', 'art/fx/ripples.png');
+  const bankSz = ['3x3','3x4','4x4','5x5','5x6','6x5','6x6','6x7','7x5','7x6'];
+  for (const sz of bankSz) put(`tray_bank_${sz}`, `art/tray/bank/assembled_${sz}.png`);
+  for (const sz of ['3x3','3x4','4x4']) put(`tray_raft_${sz}`, `art/tray/raft/assembled_${sz}.png`);
+  await Promise.all(jobs);
+  for (const v of ['bank','raft']) SLICE[v] = await (await fetch(`art/tray/${v}/slice.json`)).json();
+}
+
+function rims() { const r = SLICE[VARIANT].rim_px; return r; }
+const CELL_PT = {
+  '3x3':[84,84],'3x4':[83,72],'4x4':[77,71],'5x5':[63,58],'5x6':[58,51],
+  '6x5':[54,50],'6x6':[54,50],'6x7':[51,44],'7x5':[47,43],'7x6':[47,43]
+};
+function layout(L) {
+  const w = L.board.w, h = L.board.h, RIM = rims();
+  const pair = CELL_PT[w + 'x' + h];
+  let cell = pair ? (PORT ? pair[0] : pair[1]) : 50;
+  if (VARIANT === 'raft') cell = Math.min(cell, PORT ? 56 : 62);
+  const s = cell / CELL_ART;
+  const rw = (PAD + RIM.w) * s, re = (PAD + RIM.e) * s, rn = (PAD + RIM.n) * s, rs = (PAD + RIM.s) * s;
+  const bw = rw + w * cell + re, bh = rn + h * cell + rs;
+  let x, y;
+  if (PORT) {
+    x = 195 - bw / 2;
+    if (VARIANT === 'raft') y = (844 - 258 * 1.42) + 16; // just below the zoomed grass line
+    else y = 548 - bh; // outer south rim on the grass, with a clear strip above Hippo
+  } else {
+    if (VARIANT === 'raft') { x = 270 - bw / 2; y = 240 - bh / 2; }
+    else { x = 290 - bw / 2; y = 190 - bh / 2; }
+  }
+  return { cell, x, y, bw, bh, rw, re, rn, rs, s };
+}
+function hippoBox() {
+  if (PORT) {
+    if (VARIANT === 'raft') {
+      const hw = 240, hh = hw * 1320 / 1500, wl = 808;
+      return { hw, hh, wl, x: 195 - .48 * hw, y: wl - (880 / 1320) * hh };
+    }
+    const hw = 270, hh = hw * 1320 / 1500, wl = 785;
+    return { hw, hh, wl, x: 195 - .48 * hw, y: wl - (880 / 1320) * hh };
+  }
+  const hw = 330, hh = hw * 1320 / 1500, wl = 320;
+  return { hw, hh, wl, x: 655 - .48 * hw, y: wl - (880 / 1320) * hh };
+}
+function pondSpot(k, n) {
+  if (PORT) return [195 + (k - (n - 1) / 2) * Math.min(56, 250 / n), 800 + (k % 2) * 14];
+  return [640 + (k - (n - 1) / 2) * Math.min(60, 280 / n), 350 + (k % 2) * 12];
+}
+
+function cellsOf(b, x, y) { return SHAPES[b.shape].map(([dx, dy]) => [x + dx, y + dy]); }
+function doorAt(L, side, i) { for (const d of L.doors) if (d.side === side && i >= d.start && i < d.start + d.length) return d.colour; return null; }
+function movesOf(L, pos) {
+  const out = [];
+  pos.forEach((p, i) => {
+    if (!p) return; const b = L.bricks[i];
+    const occ = new Set(L.rocks.map(c => c + ''));
+    pos.forEach((q, j) => { if (q && j !== i) cellsOf(L.bricks[j], q[0], q[1]).forEach(c => occ.add(c + '')); });
+    for (const [d, [dx, dy]] of Object.entries(DIRS)) {
+      let cur = p, k = 0;
+      for (;;) {
+        const nx = [cur[0] + dx, cur[1] + dy], cs = cellsOf(b, nx[0], nx[1]);
+        if (cs.every(([x, y]) => x >= 0 && y >= 0 && x < L.board.w && y < L.board.h && !occ.has([x, y] + ''))) { k++; cur = nx; const np = pos.slice(); np[i] = cur; out.push([i, d, k, np]); continue; }
+        const cc = cellsOf(b, cur[0], cur[1]), set = new Set(cc.map(c => c + ''));
+        const face = cc.filter(([x, y]) => !set.has([x + dx, y + dy] + ''));
+        const ok = face.every(([x, y]) => { const nx2 = x + dx, ny2 = y + dy; if (nx2 >= 0 && ny2 >= 0 && nx2 < L.board.w && ny2 < L.board.h) return false; return doorAt(L, d, 'EW'.includes(d) ? y : x) === b.colour; });
+        if (ok) { const np = pos.slice(); np[i] = null; out.push([i, d, -1, np]); }
+        break;
+      }
+    }
+  });
+  return out;
+}
+function solve(L, pos) {
+  const key = p => JSON.stringify(p), seen = new Map([[key(pos), null]]); let q = [pos];
+  while (q.length) {
+    const nq = [];
+    for (const s of q) {
+      if (s.every(p => !p)) { const path = []; let k = key(s); while (seen.get(k)) { const [prev, mv] = seen.get(k); path.unshift(mv); k = prev; } return path; }
+      for (const [i, d, kk, np] of movesOf(L, s)) { const k2 = key(np); if (!seen.has(k2)) { seen.set(k2, [key(s), [i, d, kk]]); nq.push(np); } }
+    }
+    q = nq;
+  }
+  return null;
+}
+
+let tray = null, trayOld = null, floating = [], flying = [], splashes = [], bubbles = [], poofs = [], hand = { x: 0, y: 0, vis: 0, down: 0 }, cue = { text: '', a: 0 }, glow = null, ring = null, shake = null;
+function makeTray(L, offX) { return { L, lay: layout(L), off: offX, bricks: L.bricks.map(b => ({ ...b, fx: b.x, fy: b.y, sc: 1, sq: [1, 1], out: false })) }; }
+function brickPx(tr, b) { const l = tr.lay; return [tr.off + l.x + l.rw + b.fx * l.cell, l.y + l.rn + b.fy * l.cell]; }
+function brickSize(tr, b) { const cs = SHAPES[b.shape]; return [(Math.max(...cs.map(c => c[0])) + 1) * tr.lay.cell, (Math.max(...cs.map(c => c[1])) + 1) * tr.lay.cell]; }
+function fire(name) { for (let j = 0; j < smi.inputCount(); j++) { const inp = smi.input(j); if (inp.name === name) inp.asTrigger().fire(); } }
+
+function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
+function contentBox(im) {
+  // approximate: use the full image; sprites already have a small pad
+  return [0, 0, im.width, im.height];
+}
+function drawToy(img, x, y, w, h, sc = 1, sq = [1, 1], alpha = 1) {
+  if (!img || !img.width) return;
+  ctx.save(); ctx.globalAlpha = alpha; ctx.translate(x + w / 2, y + h / 2); ctx.scale(sc * sq[0], sc * sq[1]); ctx.translate(-w / 2, -h / 2);
+  ctx.drawImage(img, 0, 0, w, h);
+  ctx.restore();
+}
+
+const DOOR_OVERHANG = 56, DOOR_PRIDE = 44; // art px; must match doors.json
+const DOOR_GLOW = { R: '#ff5a3c', B: '#4aaee0', Y: '#f2ba26', G: '#6fa83b' };
+let dragColour = null, dragT0 = 0;
+function rimBox(tr, d, x, y, l, L) {
+  // Snap to the exact cell span [start, start+length). Doors sit wherever
+  // the level places that span — they are not centred on the side.
+  const s = l.s, pad = 20 * s, oh = DOOR_OVERHANG * s, pr = DOOR_PRIDE * s;
+  const fx = x + l.rw, fy = y + l.rn;
+  // l.r* = (PAD + rim) * s. Thickness of the sprite is rim + pride.
+  // Inner edge is flush with the cell join; pride hangs outside the rim.
+  if (d.side === 'S') return { x: fx + d.start * l.cell - oh, y: fy + L.board.h * l.cell, w: d.length * l.cell + 2 * oh, h: (l.rs - pad) + pr, inner: 'N' };
+  if (d.side === 'N') return { x: fx + d.start * l.cell - oh, y: y + pad - pr, w: d.length * l.cell + 2 * oh, h: (l.rn - pad) + pr, inner: 'S' };
+  if (d.side === 'W') return { x: x + pad - pr, y: fy + d.start * l.cell - oh, w: (l.rw - pad) + pr, h: d.length * l.cell + 2 * oh, inner: 'E' };
+  return { x: fx + L.board.w * l.cell, y: fy + d.start * l.cell - oh, w: (l.re - pad) + pr, h: d.length * l.cell + 2 * oh, inner: 'W' };
+}
+function punchU(box, side, cell) {
+  // U-notch open at the inner edge, in the rim band. Geometry matches doors.json.
+  const inset = 0.08 * cell, sillF = 0.52, overlap = 10 * (cell / 512);
+  const along = 'NS'.includes(side) ? box.w : box.h;
+  const thick = 'NS'.includes(side) ? box.h : box.w;
+  const sill = thick * sillF, r = Math.min(48 * (thick / 172), (thick - sill) * 0.45);
+  const x0 = inset, x1 = along - inset, depth = (thick - sill) + overlap;
+  ctx.save();
+  ctx.beginPath();
+  if (side === 'S') {
+    const x = box.x + x0, y = box.y - overlap, w = x1 - x0, h = depth;
+    ctx.moveTo(x, y); ctx.lineTo(x, y + h - r); ctx.quadraticCurveTo(x, y + h, x + r, y + h);
+    ctx.lineTo(x + w - r, y + h); ctx.quadraticCurveTo(x + w, y + h, x + w, y + h - r); ctx.lineTo(x + w, y); ctx.closePath();
+  } else if (side === 'N') {
+    const x = box.x + x0, y = box.y + box.h + overlap, w = x1 - x0, h = depth;
+    ctx.moveTo(x, y); ctx.lineTo(x, y - h + r); ctx.quadraticCurveTo(x, y - h, x + r, y - h);
+    ctx.lineTo(x + w - r, y - h); ctx.quadraticCurveTo(x + w, y - h, x + w, y - h + r); ctx.lineTo(x + w, y); ctx.closePath();
+  } else if (side === 'W') {
+    const y = box.y + x0, x = box.x - overlap, h = x1 - x0, w = depth;
+    ctx.moveTo(x, y); ctx.lineTo(x + w - r, y); ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r); ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h); ctx.lineTo(x, y + h); ctx.closePath();
+  } else {
+    const y = box.y + x0, x = box.x + box.w + overlap, h = x1 - x0, w = depth;
+    ctx.moveTo(x, y); ctx.lineTo(x - w + r, y); ctx.quadraticCurveTo(x - w, y, x - w, y + r);
+    ctx.lineTo(x - w, y + h - r); ctx.quadraticCurveTo(x - w, y + h, x - w + r, y + h); ctx.lineTo(x, y + h); ctx.closePath();
+  }
+  ctx.fillStyle = '#000'; ctx.fill();
+  ctx.restore();
+}
+function drawRimDoor(tr, d, di, x, y, l, L) {
+  const box = rimBox(tr, d, x, y, l, L);
+  let sx = 0; if (shake && shake.door === di && tr === tray) sx = Math.sin((T - shake.t0) * 50) * 2 * Math.max(0, 1 - (T - shake.t0) / .5);
+  const name = `door_${COL_NAME[d.colour]}_${d.length}_${d.side.toLowerCase()}`;
+  const dimg = ART[name];
+  const pulsing = tr === tray && ((dragColour && d.colour === dragColour) || (glow && glow.door === di));
+  const t0 = (glow && glow.door === di) ? glow.t0 : dragT0;
+  // Soft coloured pulse on the door of the brick being dragged (and on a missed door).
+  // No white ring or rectangle — colour glow only.
+  if (pulsing && dimg && dimg.width) {
+    const a = .5 + .5 * Math.sin((T - t0) * 5);
+    ctx.save();
+    ctx.shadowColor = DOOR_GLOW[d.colour];
+    ctx.shadowBlur = 14 + 10 * a;
+    ctx.globalAlpha = 0.75;
+    ctx.drawImage(dimg, box.x + sx, box.y, box.w, box.h);
+    ctx.restore();
+  }
+  if (dimg && dimg.width) ctx.drawImage(dimg, box.x + sx, box.y, box.w, box.h);
+}
+
+function drawTray(tr) {
+  const l = tr.lay, L = tr.L, x = tr.off + l.x, y = l.y;
+  const key = `tray_${VARIANT}_${L.board.w}x${L.board.h}`;
+  const timg = ART[key];
+  // soft contact shadow on the main canvas
+  ctx.save();
+  ctx.fillStyle = 'rgba(40,60,20,.28)'; ctx.filter = 'blur(10px)';
+  rr(x + 6, y + 14, l.bw, l.bh, 26); ctx.fill(); ctx.filter = 'none';
+  ctx.restore();
+  // Door sprites carry an opaque dark opening — do not punch through to grass.
+  // Draw doors on the main canvas so pride can hang past the tray bitmap.
+  if (timg && timg.width) ctx.drawImage(timg, x, y, l.bw, l.bh);
+  L.doors.forEach((d, di) => drawRimDoor(tr, d, di, x, y, l, L));
+  // rocks
+  const rock = ART.rock;
+  for (const [rx, ry] of L.rocks) {
+    const inset = l.cell * .10;
+    if (rock && rock.width) ctx.drawImage(rock, x + l.rw + rx * l.cell + inset, y + l.rn + ry * l.cell + inset, l.cell - 2 * inset, l.cell - 2 * inset);
+  }
+  // toys still on the tray
+  const inset = l.cell * .06;
+  for (const b of tr.bricks) if (!b.out) {
+    const [px, py] = brickPx(tr, b), [bw, bh] = brickSize(tr, b);
+    const tname = `toy_${COL_NAME[b.colour]}_${b.shape}`;
+    ctx.save();
+    if (b.exiting && b.exitSide) {
+      const side = b.exitSide, cut = l.cell * .15;
+      ctx.beginPath();
+      if (side === 'N') ctx.rect(x - 40, y - l.cell, l.bw + 80, l.rn + cut + 40);
+      else if (side === 'S') ctx.rect(x - 40, y + l.rn + L.board.h * l.cell - cut, l.bw + 80, l.rs + l.cell);
+      else if (side === 'W') ctx.rect(x - l.cell, y - 40, l.rw + cut + 40, l.bh + 80);
+      else ctx.rect(x + l.rw + L.board.w * l.cell - cut, y - 40, l.re + l.cell, l.bh + 80);
+      // also keep the interior so the trailing half is visible while sliding through
+      ctx.rect(x + l.rw, y + l.rn, L.board.w * l.cell, L.board.h * l.cell);
+      ctx.clip();
+    } else {
+      ctx.beginPath(); ctx.rect(x - 30, y - 30, l.bw + 60, l.bh + 60); ctx.clip();
+    }
+    drawToy(ART[tname], px + inset, py + inset, bw - 2 * inset, bh - 2 * inset, b.sc, b.sq, b.alpha ?? 1);
+    ctx.restore();
+    if (ring && ring.b === b) {
+      const a = 0.40 + 0.30 * Math.sin((T - ring.t0) * 4);
+      ctx.save(); ctx.globalAlpha = a;
+      ctx.shadowColor = 'rgba(255, 210, 80, 0.95)'; ctx.shadowBlur = 22;
+      ctx.fillStyle = 'rgba(255, 220, 120, 0.28)';
+      rr(px + inset - 4, py + inset - 4, bw - 2 * inset + 8, bh - 2 * inset + 8, 20); ctx.fill();
+      ctx.restore();
+    }
+  }
+}
+function drawHippo() {
+  const hb = hippoBox();
+  ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, hb.wl); ctx.clip(); ctx.drawImage(rc, hb.x, hb.y, hb.hw, hb.hh); ctx.restore();
+  ctx.save(); ctx.beginPath(); ctx.rect(0, hb.wl, W, H); ctx.clip(); ctx.globalAlpha = .22; ctx.drawImage(rc, hb.x, hb.y, hb.hw, hb.hh); ctx.restore();
+  const cx = hb.x + hb.hw * .47, rw = hb.hw * .38;
+  const wl = ART.waterline;
+  if (wl && wl.width) {
+    const drawW = hb.hw * 1.15, drawH = drawW * (wl.height / wl.width), lip = (160 / wl.height) * drawH;
+    ctx.drawImage(wl, cx - drawW / 2, hb.wl - lip, drawW, drawH);
+  }
+  const rp = ART.ripples;
+  if (rp && rp.width) {
+    const fr = Math.floor(T * 8) % 4, rw2 = hb.hw * .74, rh2 = rw2 * .20;
+    ctx.save(); ctx.globalAlpha = .9;
+    ctx.drawImage(rp, fr * (rp.width / 4), 0, rp.width / 4, rp.height, cx - rw2 / 2, hb.wl - rh2 / 2, rw2, rh2);
+    ctx.restore();
+  } else {
+    for (let k = 0; k < 3; k++) { const ph = (T * .6 + k / 3) % 1; ctx.strokeStyle = `rgba(255,255,255,${.55 * (1 - ph)})`; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.ellipse(cx, hb.wl + 2, rw * (1 + ph * .35), 7 + ph * 6, 0, 0, 7); ctx.stroke(); }
+    ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.ellipse(cx, hb.wl + 1, rw * .95, 5, 0, 0, 7); ctx.fill();
+  }
+}
+function drawFloating() {
+  for (const f of floating) {
+    const bob = Math.sin((T - f.t0) * 2.6 + f.k) * 2.2, s = f.s, w = f.w * s, h = f.h * s, x = f.x - w / 2, y = f.y - h * .55 + bob;
+    const tname = `toy_${COL_NAME[f.colour]}_${f.shape}`;
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, f.y + bob + 2); ctx.clip();
+    drawToy(ART[tname], x, y, w, h, 1, [1, 1], f.a ?? 1); ctx.restore();
+    ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(f.x, f.y + bob + 1, w * .62, 4, 0, 0, 7); ctx.stroke();
+  }
+}
+function drawFlying(behind) {
+  for (const f of flying) {
+    if (!!f.behind !== behind) continue;
+    const t = Math.min(1, (T - f.t0) / f.dur), e = t; let x, y;
+    if (f.cx !== undefined) { const u = 1 - e; x = u * u * f.x0 + 2 * u * e * f.cx + e * e * f.x1; y = u * u * f.y0 + 2 * u * e * f.cy + e * e * f.y1; }
+    else { x = lerp(f.x0, f.x1, e); y = lerp(f.y0, f.y1, e) - Math.sin(Math.PI * e) * f.arc; }
+    const s = lerp(1, f.s1, eout(t)), rot = f.spin * e;
+    const tname = `toy_${COL_NAME[f.colour]}_${f.shape}`;
+    ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+    drawToy(ART[tname], -f.w * s / 2, -f.h * s / 2, f.w * s, f.h * s);
+    ctx.restore();
+  }
+}
+function drawSplashes() {
+  const spimg = ART.splash;
+  for (const sp of splashes) {
+    const t = (T - sp.t0) / .8; if (t > 1) continue;
+    if (spimg && spimg.width) {
+      const s = 40 + 90 * t, a = Math.max(0, 1 - t);
+      ctx.save(); ctx.globalAlpha = .95 * a;
+      ctx.drawImage(spimg, sp.x - s, sp.y - s * 1.15, s * 2, s * 2);
+      ctx.restore();
+    }
+    ctx.strokeStyle = `rgba(255,255,255,${.8 * (1 - t)})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(sp.x, sp.y, 10 + 34 * t, 4 + 9 * t, 0, 0, 7); ctx.stroke();
+  }
+  for (const bu of bubbles) {
+    const t = (T - bu.t0) / bu.d; if (t < 0 || t > 1) continue;
+    const x = bu.x + Math.sin(t * 9 + bu.k) * 6, y = bu.y - t * bu.rise;
+    ctx.strokeStyle = `rgba(255,255,255,${.85 * (1 - t * t)})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, bu.r, 0, 7); ctx.stroke();
+    ctx.fillStyle = `rgba(200,240,255,${.25 * (1 - t)})`; ctx.fill(); ctx.fillStyle = `rgba(255,255,255,${.8 * (1 - t)})`; ctx.beginPath(); ctx.arc(x - bu.r * .35, y - bu.r * .35, bu.r * .22, 0, 7); ctx.fill();
+  }
+}
+function drawHand() {
+  // v2t119: no touch ring, circle or highlight on press. The toy only moves.
+  // The demo drag still tracks an invisible hand for timing.
+}
+function drawCue() {
+  if (cue.a <= 0) return;
+  ctx.save(); ctx.globalAlpha = cue.a; ctx.font = (PORT ? '600 17px' : '600 16px') + ' DejaVu Sans, sans-serif';
+  const tw = ctx.measureText(cue.text).width + 54, x = (PORT ? W / 2 : 655) - tw / 2, y = PORT ? 62 : 40;
+  ctx.fillStyle = 'rgba(255,255,255,.9)'; rr(x, y, tw, 34, 17); ctx.fill();
+  ctx.fillStyle = '#7a5a3a'; ctx.beginPath(); ctx.moveTo(x + 14, y + 13); ctx.lineTo(x + 19, y + 13); ctx.lineTo(x + 25, y + 8); ctx.lineTo(x + 25, y + 26); ctx.lineTo(x + 19, y + 21); ctx.lineTo(x + 14, y + 21); ctx.fill();
+  ctx.strokeStyle = '#7a5a3a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x + 25, y + 17, 6, -.9, .9); ctx.stroke();
+  ctx.fillText(cue.text, x + 38, y + 23); ctx.restore();
+  ctx.save(); ctx.font = '11px DejaVu Sans, sans-serif'; ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillText('mockup: spoken line shown as a caption for review only', 8, H - 8); ctx.restore();
+}
+function drawLevelTag() {
+  if (!tray) return; ctx.save(); ctx.font = '600 13px DejaVu Sans, sans-serif'; ctx.fillStyle = 'rgba(90,60,30,.75)';
+  const t = `mockup · level ${tray.L.level}` + (VARIANT === 'raft' ? ' · raft' : ''); ctx.fillText(t, PORT ? 12 : 560, PORT ? 40 : 24); ctx.restore();
+}
+function drawPoofs() {
+  const im = ART.poof; if (!im || !im.width) return;
+  const fw = im.width / 4;
+  for (const p of poofs) {
+    const t = (T - p.t0) / .45; if (t < 0 || t > 1) continue;
+    const fr = Math.min(3, Math.floor(t * 4)), s = p.s * (0.9 + 0.25 * t);
+    ctx.save(); ctx.globalAlpha = 1 - t * .2;
+    ctx.drawImage(im, fr * fw, 0, fw, im.height, p.x - s / 2, p.y - s / 2, s, s);
+    ctx.restore();
+  }
+}
+function render() {
+  ctx.setTransform(S, 0, 0, S, 0, 0);
+  ctx.drawImage(bgImg, 0, 0, W, H);
+  ctx.drawImage(fgImg, 0, 0, W, H); drawHippo();
+  if (trayOld) drawTray(trayOld); if (tray) drawTray(tray);
+  drawPoofs(); drawSplashes(); drawHand(); drawCue(); drawLevelTag();
+}
+
+function* wait(s) { for (let t = 0; t < s; t += DT) yield; }
+function* tween(s, f, e = ease) { for (let t = 0; t < s; t += DT) { f(e(t / s)); yield; } f(1); }
+function* say(text, s = 2.2) { cue.text = text; yield* tween(.25, k => cue.a = k); yield* wait(s); yield* tween(.3, k => cue.a = 1 - k); }
+function sayBg(text, s = 2.2) { bg.push(say(text, s)); }
+let bg = [];
+function brickCenter(b) { const [px, py] = brickPx(tray, b), [bw, bh] = brickSize(tray, b); return [px + bw / 2, py + bh / 2]; }
+function* handTo(x, y, s = .28) { const x0 = hand.x, y0 = hand.y; hand.vis = 0; if (hand.x === 0 && hand.y === 0) { hand.x = x; hand.y = y; return; } yield* tween(s, k => { hand.x = lerp(x0, x, k); hand.y = lerp(y0, y, k); }); }
+function* drag(i, d, k) {
+  const b = tray.bricks[i], [dx, dy] = DIRS[d]; const [cx, cy] = brickCenter(b);
+  yield* handTo(cx, cy); hand.down = 1;
+  dragColour = b.colour; dragT0 = T;
+  const L = tray.L; let cells = k;
+  if (k === -1) {
+    const cs = cellsOf(b, b.x, b.y); cells = d === 'E' ? L.board.w - 1 - Math.max(...cs.map(c => c[0])) : d === 'W' ? Math.min(...cs.map(c => c[0])) : d === 'S' ? L.board.h - 1 - Math.max(...cs.map(c => c[1])) : Math.min(...cs.map(c => c[1]));
+  }
+  const fx0 = b.fx, fy0 = b.fy, dur = .2 + .16 * Math.max(cells, .5);
+  yield* tween(dur, e => { b.fx = fx0 + dx * cells * e; b.fy = fy0 + dy * cells * e; const [hx, hy] = brickCenter(b); hand.x = hx; hand.y = hy; });
+  b.x += dx * cells; b.y += dy * cells;
+  if (k !== -1) { hand.down = 0; dragColour = null; return; }
+  hand.down = 0; dragColour = null; const fx1 = b.fx, fy1 = b.fy, [bw, bh] = brickSize(tray, b);
+  bg.push((function* () { yield* tween(.25, e => { hand.vis = 1 - e; }); })());
+  b.exiting = true; b.exitSide = d;
+  const l = tray.lay, Lboard = tray.L;
+  const doorCx = d === 'W' ? tray.off + l.x + l.rw : d === 'E' ? tray.off + l.x + l.rw + Lboard.board.w * l.cell
+    : tray.off + l.x + l.rw + (b.fx + (d === 'N' || d === 'S' ? (SHAPES[b.shape].reduce((m, c) => Math.max(m, c[0]), 0) + 1) / 2 : 0.5)) * l.cell;
+  const doorCy = d === 'N' ? l.y + l.rn : d === 'S' ? l.y + l.rn + Lboard.board.h * l.cell
+    : l.y + l.rn + (b.fy + (d === 'E' || d === 'W' ? (SHAPES[b.shape].reduce((m, c) => Math.max(m, c[1]), 0) + 1) / 2 : 0.5)) * l.cell;
+  poofs.push({ x: doorCx + (d === 'W' ? -l.cell * .2 : d === 'E' ? l.cell * .2 : 0), y: doorCy + (d === 'N' ? -l.cell * .2 : d === 'S' ? l.cell * .2 : 0), t0: T + .12, s: l.cell * 1.45 });
+  yield* tween(.38, e => {
+    b.fx = fx1 + dx * 1.05 * e; b.fy = fy1 + dy * 1.05 * e;
+    b.sq = dx ? [1 + .08 * e, 1 - .1 * e] : [1 - .1 * e, 1 + .08 * e];
+    b.alpha = 1 - e;
+  }, e => e * e);
+  b.out = true; b.exiting = false; fire('happy');
+}
+function* bump(i, d) {
+  const b = tray.bricks[i], [dx, dy] = DIRS[d]; const [cx, cy] = brickCenter(b); const L = tray.L;
+  yield* handTo(cx, cy); hand.down = 1;
+  const cs = cellsOf(b, b.x, b.y); const cells = d === 'E' ? L.board.w - 1 - Math.max(...cs.map(c => c[0])) : d === 'W' ? Math.min(...cs.map(c => c[0])) : d === 'S' ? L.board.h - 1 - Math.max(...cs.map(c => c[1])) : Math.min(...cs.map(c => c[1]));
+  const fx0 = b.fx, fy0 = b.fy;
+  yield* tween(.2 + .16 * Math.max(cells, .5) + .08, e => { const m = cells + .16; b.fx = fx0 + dx * m * e; b.fy = fy0 + dy * m * e; const [hx, hy] = brickCenter(b); hand.x = hx; hand.y = hy; });
+  const di = L.doors.findIndex(q => q.side === d && q.colour !== b.colour); shake = { door: di, t0: T }; fire('tap');
+  const fx1 = b.fx, fy1 = b.fy; hand.down = 0;
+  yield* tween(.3, e => { b.fx = lerp(fx1, fx0 + dx * cells, e); b.fy = lerp(fy1, fy0 + dy * cells, e); b.sq = dx ? [1 - .14 * Math.sin(Math.PI * e), 1 + .1 * Math.sin(Math.PI * e)] : [1 + .1 * Math.sin(Math.PI * e), 1 - .14 * Math.sin(Math.PI * e)]; }, eout);
+  b.x += dx * cells; b.y += dy * cells;
+  glow = { door: L.doors.findIndex(q => q.colour === b.colour), t0: T };
+  sayBg('Oops! Find the ' + { R: 'red', B: 'blue', Y: 'yellow', G: 'green' }[b.colour] + ' door!', 2.0);
+  yield* wait(1.4);
+}
+function* vanishGreys() {
+  // v3: grey parking bricks never leave on their own; when the last coloured toy is out they poof away.
+  const l = tray.lay, gs = tray.bricks.filter(b => b.colour === 'X' && !b.out);
+  if (!gs.length) return;
+  for (const b of gs) { const [px, py] = brickPx(tray, b), [bw, bh] = brickSize(tray, b); poofs.push({ x: px + bw / 2, y: py + bh / 2, t0: T + .05, s: l.cell * 1.45 }); }
+  yield* tween(.4, e => { for (const b of gs) { b.alpha = 1 - e; b.sc = 1 + .12 * e; } }, e => e * e);
+  for (const b of gs) b.out = true;
+}
+function* celebrate() {
+  fire('greet'); const hb = hippoBox();
+  for (let k = 0; k < 16; k++) bubbles.push({ x: hb.x + hb.hw * (.15 + .7 * ((k * 37) % 16) / 16), y: hb.wl + 4, t0: T + k * .08, d: 1.6 + (k % 4) * .2, rise: 120 + (k % 5) * 30, r: 6 + (k % 4) * 3, k });
+  sayBg('All out! The tray is empty!', 2.0); yield* wait(2.6);
+}
+function* swapTo(L) {
+  const old = tray; trayOld = old; tray = makeTray(L, W); const dist = W;
+  yield* tween(1.0, e => { old.off = -dist * e; tray.off = dist * (1 - e); }, ease);
+  trayOld = null;
+}
+function* main() {
+  const first = LEVELS[PLAN[0].level - 1]; tray = makeTray(first, W);
+  yield* wait(.3); fire('greet');
+  yield* tween(.9, e => tray.off = W * (1 - e));
+  yield* say('Help Hippo! Slide the toys out!', 1.6);
+  for (let li = 0; li < PLAN.length; li++) {
+    const P = PLAN[li], L = LEVELS[P.level - 1];
+    if (li > 0) { for (const f of floating) f.x0 = f.x; yield* swapTo(L); sayBg(P.cue || 'Each toy to its door!', 1.6); yield* wait(.8); }
+    if (P.bump) yield* bump(P.bump.brick, P.bump.dir);
+    let pos = tray.bricks.map(b => b.out ? null : [b.x, b.y]);
+    let plan = (P.solution ? P.solution : (L.solution || []).map(s => [s.brick, s.dir, s.cells]));
+    if (!plan.length || P.bump) plan = solve(L, pos);
+    if (P.hint) { ring = { b: tray.bricks[plan[0][0]], t0: T }; yield* wait(1.6); ring = null; }
+    for (const [i, d, k] of plan) { yield* drag(i, d, k); yield* wait(.25); }
+    yield* wait(.3); yield* vanishGreys(); yield* wait(.3); yield* celebrate();
+  }
+  yield* wait(1.0);
+}
+let G;
+window.setup = async (w, h, s, levels, plan, variant) => {
+  W = w; H = h; S = s; PORT = h > w; LEVELS = levels; PLAN = plan; VARIANT = variant || 'bank';
+  cv = document.getElementById('c'); cv.width = W * S; cv.height = H * S; ctx = cv.getContext('2d');
+  const bgName = (VARIANT === 'raft' && PORT) ? 'bg-portrait-raft.jpg' : `bg-${PORT ? 'portrait' : 'landscape'}.jpg`;
+  const fgName = (VARIANT === 'raft' && PORT) ? 'fg-portrait-raft.png' : `fg-${PORT ? 'portrait' : 'landscape'}.png`;
+  bgImg = await img(bgName); fgImg = await img(fgName);
+  await loadArt();
+  rc = document.getElementById('rc'); const hb = hippoBox(); rc.width = Math.round(hb.hw * S); rc.height = Math.round(hb.hh * S);
+  rive.RuntimeLoader.setWasmUrl('../rive.wasm'); R = await rive.RuntimeLoader.awaitInstance();
+  file = await R.load(new Uint8Array(await (await fetch('hippo.riv')).arrayBuffer()));
+  ab = file.artboardByName('Hippo'); smi = new R.StateMachineInstance(ab.stateMachineByName('hippo'), ab); renderer = R.makeRenderer(rc);
+  for (let i = 0; i < 30; i++) { await new Promise(r => setTimeout(r, 30)); drawRive(0); }
+  G = main(); return true;
+};
+function drawRive(dt) { smi.advance(dt); ab.advance(dt); renderer.clear(); renderer.save(); renderer.align(R.Fit.contain, R.Alignment.center, { minX: 0, minY: 0, maxX: rc.width, maxY: rc.height }, ab.bounds); ab.draw(renderer); renderer.restore(); renderer.flush && renderer.flush(); if (R.resolveAnimationFrame) R.resolveAnimationFrame(); }
+window.step = () => {
+  const done = G.next().done; bg = bg.filter(g => !g.next().done);
+  drawRive(DT); render(); T += DT;
+  return { done, url: cv.toDataURL('image/jpeg', .92) };
+};
+</script></body></html>

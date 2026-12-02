@@ -108,3 +108,19 @@ These were in progress with Grok Bot from the same playtest; Erez approved the s
 ### Note: hub stills (code, not art)
 
 - `src/assets/hub-stills/` holds small WebP copies (160/320/480 px wide) of each `art/v1/animals/<animal>/assembled.png`, made by `scripts/make-hub-stills.mjs`, so the hub shows every animal without the Rive files. They are cropped to the rig body box and are not new drawings. If an animal's rest pose changes, rerun the script; hand-made stills can replace them at the same paths.
+
+## Hippo Toy Slide (`hippo-toyslide`)
+
+v2 uses `art/v1/games/hippo/` as delivered on Dec 2 (`320a014`): Duplo bricks, baseplate bank trays 3×3–6×7, v4 rim doors (`doors.json`), rock, poof, waterline and ripples, rubber duck — all from the WebP copies. Not used: `tray/raft/`, `alternates/`, `fx/splash.png`.
+
+### 10. Hippo "in water" overlay (DESIGN A4) — DELIVERED (Dec 2, 2026), wired
+- `fx/waterline` (lip at y 160 on her waterline, 1.15× her width; the code softens its two ends so the strip's sides never show over the reeds) and `fx/ripples` (4 frames at 8 fps, drawn as a flat ellipse). The ~24% body fade below artboard y 880 stays.
+
+### 11. Rubber-duck sticker (DESIGN A6) — DELIVERED (Dec 2, 2026), wired
+- `sticker/rubber-duck.webp` shows on the celebration after tray 15.
+
+### 12. Lighter copies of the tray and toy PNGs — DELIVERED (Dec 2, 2026), wired
+- The game loads only the WebP copies (toys, trays, doors, rock, FX, sticker).
+
+### 13. Assembled trays: thin seam on the right rim — DELIVERED (Dec 2, 2026)
+- Fixed in `assembled_{3x3,3x4,4x4}` and their WebPs.

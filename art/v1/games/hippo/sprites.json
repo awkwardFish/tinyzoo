@@ -1,0 +1,233 @@
+{
+  "cell": 512,
+  "pad": 12,
+  "door_h": 240,
+  "assets": {
+    "toy_red_1x1": {
+      "w": 512,
+      "h": 512,
+      "src": "toy-red-1x1-raw.jpg",
+      "bg_sample": [
+        212.0,
+        23.0,
+        110.0
+      ]
+    },
+    "toy_blue_1x1": {
+      "w": 512,
+      "h": 512,
+      "src": "toy-blue-1x1-raw.jpg",
+      "bg_sample": [
+        231.0,
+        37.0,
+        191.0
+      ]
+    },
+    "toy_yellow_1x1": {
+      "w": 512,
+      "h": 512,
+      "src": "toy-yellow-1x1-raw.jpg",
+      "bg_sample": [
+        214.0,
+        20.0,
+        107.0
+      ]
+    },
+    "toy_green_1x1": {
+      "w": 512,
+      "h": 512,
+      "src": "toy-green-1x1-raw.jpg",
+      "bg_sample": [
+        197.0,
+        15.0,
+        98.0
+      ]
+    },
+    "toy_red_2x1": {
+      "w": 1024,
+      "h": 512,
+      "src": "toy-red-2x1-raw.jpg",
+      "bg_sample": [
+        209.0,
+        23.0,
+        106.0
+      ]
+    },
+    "toy_blue_2x1": {
+      "w": 1024,
+      "h": 512,
+      "src": "toy-blue-2x1-raw.jpg",
+      "bg_sample": [
+        231.0,
+        28.0,
+        185.0
+      ]
+    },
+    "toy_yellow_2x1": {
+      "w": 1024,
+      "h": 512,
+      "src": "toy-yellow-2x1-raw.jpg",
+      "bg_sample": [
+        211.0,
+        19.0,
+        103.0
+      ]
+    },
+    "toy_green_2x1": {
+      "w": 1024,
+      "h": 512,
+      "src": "toy-green-2x1-raw.jpg",
+      "bg_sample": [
+        197.0,
+        12.0,
+        94.0
+      ]
+    },
+    "toy_red_1x2": {
+      "w": 512,
+      "h": 1024,
+      "src": "toy-red-1x2-raw.jpg",
+      "bg_sample": [
+        209.0,
+        20.0,
+        105.0
+      ]
+    },
+    "toy_blue_1x2": {
+      "w": 512,
+      "h": 1024,
+      "src": "toy-blue-1x2-raw.jpg",
+      "bg_sample": [
+        229.0,
+        32.0,
+        184.0
+      ]
+    },
+    "toy_yellow_1x2": {
+      "w": 512,
+      "h": 1024,
+      "src": "toy-yellow-1x2-raw.jpg",
+      "bg_sample": [
+        210.0,
+        18.0,
+        101.0
+      ]
+    },
+    "toy_green_1x2": {
+      "w": 512,
+      "h": 1024,
+      "src": "toy-green-1x2-raw.jpg",
+      "bg_sample": [
+        196.0,
+        14.0,
+        92.0
+      ]
+    },
+    "door_red_1": {
+      "w": 512,
+      "h": 240,
+      "src": "door-red-1-south-raw.jpg"
+    },
+    "door_blue_1": {
+      "w": 512,
+      "h": 240,
+      "src": "door-blue-1-south-raw.jpg"
+    },
+    "door_yellow_1": {
+      "w": 512,
+      "h": 240,
+      "src": "door-yellow-1-south-raw.jpg"
+    },
+    "door_green_1": {
+      "w": 512,
+      "h": 240,
+      "src": "door-green-1-south-raw.jpg"
+    },
+    "door_red_2": {
+      "w": 1024,
+      "h": 240,
+      "src": "door-red-2-south-raw.jpg"
+    },
+    "door_blue_2": {
+      "w": 1024,
+      "h": 240,
+      "src": "door-blue-2-south-raw.jpg"
+    },
+    "door_yellow_2": {
+      "w": 1024,
+      "h": 240,
+      "src": "door-yellow-2-south-raw.jpg"
+    },
+    "door_green_2": {
+      "w": 1024,
+      "h": 240,
+      "src": "door-green-2-south-raw.jpg"
+    },
+    "rock": {
+      "w": 512,
+      "h": 512
+    },
+    "splash": {
+      "w": 1024,
+      "h": 1024
+    },
+    "tray_bank": {
+      "cells": 4,
+      "cell": 512,
+      "scale_from_source": 3.4247491638795986,
+      "src_outer": [
+        174,
+        166,
+        849,
+        833
+      ],
+      "src_floor": [
+        202,
+        182,
+        800,
+        785
+      ],
+      "src_rim_lrtb": [
+        28,
+        49,
+        16,
+        48
+      ],
+      "rim_px": {
+        "w": 96,
+        "e": 168,
+        "n": 55,
+        "s": 164
+      }
+    },
+    "tray_raft": {
+      "cells": 4,
+      "cell": 512,
+      "scale_from_source": 2.938307030129125,
+      "src_outer": [
+        146,
+        146,
+        879,
+        867
+      ],
+      "src_floor": [
+        153,
+        163,
+        850,
+        805
+      ],
+      "src_rim_lrtb": [
+        7,
+        29,
+        17,
+        62
+      ],
+      "rim_px": {
+        "w": 21,
+        "e": 85,
+        "n": 50,
+        "s": 182
+      }
+    }
+  }
+}

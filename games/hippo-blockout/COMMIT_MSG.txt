@@ -1,0 +1,13 @@
+Hippo Toy Slide v3: steeper levels, long toys, grey toys, twin doors.
+
+Levels v3 (15, finale 16 min drags, forced blocking from L3, 0 dead ends,
+boards <= 6x7, cells >= 44 pt), approved by Erez (t137u).
+
+- levels-v3.json: new brick colour X (grey pebble, vanishes with a poof at
+  the end), shapes 3x1 / 1x3, door length 3, per-level metrics.
+- Twin doors (L6), grey toys (L8), 3-cell long toys (L10), then combined.
+- Production art: seamless 3-cell bricks, grey bricks, 3-cell doors.
+- Hints: stored solution, then weighted A* (reference in v3/hints_ref.py).
+- DESIGN.md section 13, SPEC 7.7 note, renders, solver and tests, ramp video.
+
+Shutter door is held for later. Do not merge to main without Erez's OK.

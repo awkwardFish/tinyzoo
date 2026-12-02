@@ -99,11 +99,12 @@ These were in progress with Grok Bot from the same playtest; Erez approved the s
 
 ## Loading on a slow connection (`hub-lazy-load`)
 
-### 9. Lighter copies of the layered scene layers
+### 9. Lighter copies of the layered scene layers — DELIVERED (Dec 3, 2026), wired on `scene-webp`
 
 - **Why:** a game can't open until its scene has loaded (the scene and the animal fade in together). The PNG layers are about 4.8 MB per scene, which takes about 27 s on Chrome's "Slow 4G" (180 KB/s) and is now most of the wait after a tap.
 - **Asked for:** WebP (or AVIF) copies of `far.png`, `mid.png`, `fg-left.png` and `fg-right.png` in `art/v1/scenes/<scene>/`, same pixel size and alpha, next to the PNGs, for `monkey` and `elephant` (and later scenes). Aim for about 1 MB a scene with no visible banding on the sky edges and leaves. The code will prefer them when present.
 - **Not changing:** the PNGs stay the source.
+- **Delivered:** `sky-portrait`, `sky-landscape`, `far`, `mid`, `fg-left` and `fg-right` as `.webp` for all nine scenes (elephant, monkey, hippo, hub, giraffe, lion, panda, penguin, turtle), same pixel size and alpha, next to the masters (see `art/v1/work/scene-webp/MANIFEST.md`). About 0.4–0.9 MB a scene instead of 4–7 MB. `src/ui/layeredScene.ts` now loads only the WebPs for the scenes a game draws (monkey, elephant, hippo). `monkey-finale` was left out: its masters are not on `main` yet.
 
 ### Note: hub stills (code, not art)
 

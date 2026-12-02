@@ -18,7 +18,7 @@ interface SceneLayout {
 
 // Only the scenes a live game draws are bundled (each is ~4–9 MB). Add a scene here when its game ships.
 const LAYOUTS = import.meta.glob('../../art/v1/scenes/{monkey,elephant,hippo}/layout.json', { eager: true, import: 'default' }) as Record<string, SceneLayout>
-const FILES = import.meta.glob('../../art/v1/scenes/{monkey,elephant,hippo}/{sky-portrait.jpg,sky-landscape.jpg,far.png,mid.png,fg-left.png,fg-right.png}', {
+const FILES = import.meta.glob('../../art/v1/scenes/{monkey,elephant,hippo}/{sky-portrait.webp,sky-landscape.webp,far.webp,mid.webp,fg-left.webp,fg-right.webp}', {
   eager: true,
   query: '?url',
   import: 'default',
@@ -53,7 +53,7 @@ function warm(src: string): Promise<void> {
  * them and show scene and animal together. Only that scene's files: other games' art is never touched.
  */
 export function preloadScene(scene: LayeredSceneId, landscape = window.innerWidth > window.innerHeight): Promise<void> {
-  const names = [landscape ? 'sky-landscape.jpg' : 'sky-portrait.jpg', 'far.png', 'mid.png', 'fg-left.png', 'fg-right.png']
+  const names = [landscape ? 'sky-landscape.webp' : 'sky-portrait.webp', 'far.webp', 'mid.webp', 'fg-left.webp', 'fg-right.webp']
   return Promise.all(names.map((name) => warm(file(scene, name)))).then(() => undefined)
 }
 
@@ -110,12 +110,12 @@ export function mountLayeredScene(host: HTMLElement, scene: LayeredSceneId): Lay
   }
   // Only the sky for the current orientation loads; the other one loads if the phone turns.
   const startLandscape = (host.clientWidth || window.innerWidth) > (host.clientHeight || window.innerHeight)
-  const skyP = img('ls-sky ls-sky-portrait', 'sky-portrait.jpg', !startLandscape)
-  const skyL = img('ls-sky ls-sky-landscape', 'sky-landscape.jpg', startLandscape)
-  const far = img('ls-far', 'far.png')
-  const mid = img('ls-mid', 'mid.png')
-  const fgL = img('ls-fg ls-fg-left', 'fg-left.png')
-  const fgR = img('ls-fg ls-fg-right', 'fg-right.png')
+  const skyP = img('ls-sky ls-sky-portrait', 'sky-portrait.webp', !startLandscape)
+  const skyL = img('ls-sky ls-sky-landscape', 'sky-landscape.webp', startLandscape)
+  const far = img('ls-far', 'far.webp')
+  const mid = img('ls-mid', 'mid.webp')
+  const fgL = img('ls-fg ls-fg-left', 'fg-left.webp')
+  const fgR = img('ls-fg ls-fg-right', 'fg-right.webp')
   // Slots between layers so a game can put props (a tree, a log seat) at the right depth.
   const behindMid = document.createElement('div')
   behindMid.className = 'ls-slot ls-behind-mid'
@@ -161,7 +161,7 @@ export function mountLayeredScene(host: HTMLElement, scene: LayeredSceneId): Lay
     skyP.hidden = landscape
     skyL.hidden = !landscape
     const sky = landscape ? skyL : skyP
-    if (!sky.getAttribute('src')) sky.src = file(scene, landscape ? 'sky-landscape.jpg' : 'sky-portrait.jpg')
+    if (!sky.getAttribute('src')) sky.src = file(scene, landscape ? 'sky-landscape.webp' : 'sky-portrait.webp')
     far.style.width = `${farW * stripScale}px`
     far.style.height = `${farHeight}px`
     far.style.left = `${(width - farW * stripScale) / 2}px`
@@ -191,7 +191,7 @@ export function mountLayeredScene(host: HTMLElement, scene: LayeredSceneId): Lay
     front.style.transform = midShift
     const fgShift = y ? `translate3d(0, ${(y * PARALLAX.fg).toFixed(1)}px, 0)` : ''
     fgL.style.transform = fgShift
-    // fg-right.png is already the mirrored file.
+    // fg-right(.webp) is already the mirrored file.
     fgR.style.transform = fgShift
   }
 

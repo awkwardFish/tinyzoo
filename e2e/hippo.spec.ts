@@ -1,10 +1,26 @@
 import { expect, test, type Page } from '@playwright/test'
-import { DIRS, LEVELS, run, startPos, type Side } from '../src/games/hippo/logic.ts'
+import { DIRS, LEVELS, isGrey, run, startPos, type Side } from '../src/games/hippo/logic.ts'
 
 const DIR: Record<string, [number, number]> = { N: [0, -1], E: [1, 0], S: [0, 1], W: [-1, 0] }
 
-async function boot(page: Page, tray: number, width: number, height: number) {
+/** iPhone 14 safe areas (DESIGN.md §4 table), as the full-screen app gets them. */
+const IPHONE14 = { portrait: '47px 0px 34px 0px', landscape: '0px 47px 21px 47px' }
+
+async function boot(page: Page, tray: number, width: number, height: number, iphone = false) {
   await page.setViewportSize({ width, height })
+  if (iphone) {
+    const [t, r, b, l] = (height > width ? IPHONE14.portrait : IPHONE14.landscape).split(' ')
+    await page.addInitScript(
+      ([t, r, b, l]) => {
+        document.addEventListener('DOMContentLoaded', () => {
+          const style = document.createElement('style')
+          style.textContent = `:root { --safe-t: ${t} !important; --safe-r: ${r} !important; --safe-b: ${b} !important; --safe-l: ${l} !important; }`
+          document.head.append(style)
+        })
+      },
+      [t, r, b, l],
+    )
+  }
   await page.addInitScript((open) => {
     localStorage.setItem(
       'tinyzoo.save.v2',
@@ -81,11 +97,13 @@ for (const [width, height] of [
   [390, 844],
   [844, 390],
 ] as const) {
-  test(`hippo: the 6x7 tray sits clear of Hippo and the back button at ${width}x${height}, cells >= 44`, async ({ page }) => {
-    await boot(page, 15, width, height)
+  test(`hippo: the 6x7 tray sits clear of Hippo and the back button at ${width}x${height}, cells >= ${height > width ? 51 : 44} pt (iPhone 14 insets)`, async ({ page }) => {
+    await boot(page, 15, width, height, true)
     const tray = (await page.locator('.hp-tray').boundingBox())!
     const rig = (await page.locator('.hp-rig').boundingBox())!
-    expect(await cellOf(page)).toBeGreaterThanOrEqual(44)
+    const cell = Math.floor(await cellOf(page))
+    expect(cell).toBeGreaterThanOrEqual(height > width ? 51 : 44)
+    test.info().annotations.push({ type: 'cell', description: `${width}x${height}: ${cell} pt` })
     expect(tray.x).toBeGreaterThanOrEqual(0)
     expect(tray.x + tray.width).toBeLessThanOrEqual(width)
     expect(tray.y + tray.height).toBeLessThanOrEqual(height)
@@ -156,6 +174,18 @@ test('hippo: bricks slide out and vanish (no pond), Hippo cheers, and the next t
   await expect(page.locator('.hp-rig')).toHaveAttribute('data-last', 'greet')
   await expect(page.locator('.hippo-game')).toHaveAttribute('data-tray', '3', { timeout: 6000 })
   await expect(page.locator('.hippo-game')).toHaveAttribute('data-state', 'play', { timeout: 4000 })
+})
+
+test('hippo: grey toys never leave; once the coloured toys are out they poof away, then Hippo greets', async ({ page }) => {
+  const tray = LEVELS.findIndex((l) => l.toys.some(isGrey)) + 1
+  await boot(page, tray, 390, 844)
+  const greys = LEVELS[tray - 1]!.toys.filter(isGrey).length
+  await expect(page.locator('.hp-toy[data-colour="X"]')).toHaveCount(greys)
+  await solveTray(page)
+  await expect(page.locator('.hippo-game')).toHaveAttribute('data-state', 'clear')
+  await expect(page.locator('.hippo-game')).toHaveAttribute('data-greys', 'gone')
+  await expect(page.locator('.hp-toy')).toHaveCount(0)
+  await expect(page.locator('.hp-rig')).toHaveAttribute('data-last', 'greet')
 })
 
 test('hippo: idle shows a soft glow on the next useful brick (no ring), then the ghost hand', async ({ page }) => {

@@ -1,7 +1,8 @@
 /**
- * Hippo "Toy Slide" v2 (games/hippo-blockout/DESIGN.md, SPEC §7.7). Drag each clay brick off the
- * baseplate tray through the rim door of its colour (colour alone, no symbols); it slides into the
- * opening, vanishes and poofs. Rive: first tray in → greet · toy leaves → happy · wrong door / tap
+ * Hippo "Toy Slide" v3 (games/hippo-blockout/DESIGN.md §13, SPEC §7.7). Drag each clay brick off the
+ * baseplate tray through a rim door of its colour (colour alone, no symbols; twin doors: either one); it
+ * slides into the opening, vanishes and poofs. Grey bricks never leave; when the last coloured brick is
+ * out they poof away together. Rive: first tray in → greet · toy leaves → happy · wrong door / tap
  * Hippo → tap · tray empty → greet.
  */
 import { createRig, type Rig } from '../../fx/rive.ts'
@@ -17,6 +18,7 @@ import {
   TRAY_COUNT,
   apply,
   cleared,
+  isGrey,
   run,
   size,
   startPos,
@@ -50,6 +52,8 @@ const WATERLINE = { w: 2048, h: 512, lip: 160, scale: 1.15 } as const
 
 const HINT_MS = 5000
 const DEMO_MS = 12000
+/** After a drag settles (the settle animation is 200 ms). */
+const HINT_DELAY_MS = 220
 const TOY_INSET = 0.06
 
 interface ToyView {
@@ -125,6 +129,7 @@ export function createHippoGame(api: GameApi): RunningGame {
   const timers = new Set<number>()
   const rafs = new Set<number>()
   let idleTimer = 0
+  let hintTimer = 0
   let demoTimer = 0
   let nextHint: Move | null = null
   let lastOops = 0
@@ -325,14 +330,24 @@ export function createHippoGame(api: GameApi): RunningGame {
     root?.querySelector('.hp-ghost')?.remove()
   }
 
+  /**
+   * Off the stored line the hint is a search (up to ~80 ms on this Mac for L9, more on a phone), so it runs
+   * just after the brick has settled, never while it is moving.
+   */
   const refreshHint = () => {
-    nextHint = accepting && !cleared(pos) && hinter ? (hinter.next(pos)?.move ?? null) : null
-    if (root) root.dataset.hint = nextHint ? `${nextHint.toy},${nextHint.dir},${nextHint.cells}` : ''
+    nextHint = null
+    if (root) root.dataset.hint = ''
+    window.clearTimeout(hintTimer)
+    timers.delete(hintTimer)
+    hintTimer = later(HINT_DELAY_MS, () => {
+      nextHint = accepting && !cleared(level, pos) && hinter && !drag ? (hinter.next(pos)?.move ?? null) : null
+      if (root) root.dataset.hint = nextHint ? `${nextHint.toy},${nextHint.dir},${nextHint.cells}` : ''
+    })
   }
 
   const armIdle = () => {
     clearHint()
-    if (!accepting || cleared(pos)) return
+    if (!accepting || cleared(level, pos)) return
     idleTimer = later(HINT_MS, () => {
       if (!nextHint || !tray || drag) return
       tray.toys[nextHint.toy]?.el.classList.add('hint')
@@ -417,7 +432,11 @@ export function createHippoGame(api: GameApi): RunningGame {
       lastOops = now
       const name = COLOUR_NAME[toy.colour]
       const own = doors.every((d) => level.doors[d]!.colour === toy.colour)
-      api.say(own ? `Too small! Find the big ${name} door!` : `Oops! Find the ${name} door!`)
+      const [sw, sh] = size(toy.shape)
+      const long = Math.max(sw, sh) === 3 && !level.doors.some((d) => d.colour === toy.colour && d.length === 3)
+      if (isGrey(toy)) api.say('Grey stays in the tray!')
+      else if (own && long) api.say('Too small! Slide it the long way!')
+      else api.say(own ? `Too small! Find the big ${name} door!` : `Oops! Find the ${name} door!`)
     }
   }
 
@@ -468,6 +487,8 @@ export function createHippoGame(api: GameApi): RunningGame {
     moveCount++
     root.dataset.moves = String(moveCount)
     leaving++
+    // The last coloured toy is on its way out: the grey ones stay put until they poof.
+    if (cleared(level, pos)) accepting = false
     refreshHint()
     armIdle()
     const l = lay
@@ -524,9 +545,51 @@ export function createHippoGame(api: GameApi): RunningGame {
         leaving--
         gone++
         if (root) root.dataset.out = String(gone)
-        if (cleared(pos) && leaving === 0) later(reduced() ? 200 : 420, trayDone)
+        if (cleared(level, pos) && leaving === 0) vanishGreys(trayDone)
       },
     )
+  }
+
+  /**
+   * DESIGN.md §13.4: once every coloured toy is out, the grey toys poof together (fx/poof) and fade,
+   * with a short wait each side (mockup/mock.html vanishGreys()), then the tray is done.
+   */
+  const vanishGreys = (then: () => void) => {
+    const greys = tray ? tray.toys.flatMap((view, i) => (pos[i] && isGrey(level.toys[i]!) ? [{ view, i }] : [])) : []
+    if (!greys.length || !tray || !root) {
+      later(reduced() ? 200 : 420, then)
+      return
+    }
+    later(reduced() ? 120 : 300, () => {
+      if (!root || !tray) return
+      const host = root.getBoundingClientRect()
+      for (const { view } of greys) {
+        const r = view.el.getBoundingClientRect()
+        poof(r.left - host.left + r.width / 2, r.top - host.top + r.height / 2)
+        view.el.classList.remove('hint', 'lift')
+        view.el.classList.add('vanish')
+        view.el.disabled = true
+      }
+      api.play('pop')
+      frames(
+        reduced() ? 160 : 400,
+        (t) => {
+          const e = t * t
+          for (const { view } of greys) {
+            view.el.style.opacity = String(1 - e)
+            view.el.style.transform = `scale(${(1 + 0.12 * e).toFixed(3)})`
+          }
+        },
+        () => {
+          for (const { view, i } of greys) {
+            view.el.remove()
+            pos = pos.map((p, k) => (k === i ? null : p))
+          }
+          if (root) root.dataset.greys = 'gone'
+          later(reduced() ? 120 : 300, then)
+        },
+      )
+    })
   }
 
   // ---------- trays ----------

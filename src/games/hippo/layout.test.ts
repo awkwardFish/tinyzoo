@@ -62,6 +62,10 @@ describe('hippo layout', () => {
     [6, 6, 54, 50],
     [6, 7, 51, 44],
   ]
+  it('6x7 (L14, L15): 54 pt portrait (width-bound, above the 51 minimum) and exactly 44 pt landscape on an iPhone 14', () => {
+    expect(layoutFor(390, 844, { w: 6, h: 7 }, scene(390, 844), { t: 47, b: 34, l: 0, r: 0 }).cell).toBe(54)
+    expect(layoutFor(844, 390, { w: 6, h: 7 }, scene(844, 390), { t: 0, b: 21, l: 47, r: 47 }).cell).toBe(44)
+  })
   for (const [bw, bh, portrait, landscape] of table) {
     it(`${bw}x${bh}: at least the design cell size (${portrait} / ${landscape} pt) on an iPhone 14`, () => {
       expect(layoutFor(390, 844, { w: bw, h: bh }, scene(390, 844), { t: 47, b: 34, l: 0, r: 0 }).cell).toBeGreaterThanOrEqual(portrait)

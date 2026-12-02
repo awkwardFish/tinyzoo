@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { V3_KEPT, v3Node, v4Save } from './monkey-v4.ts'
 
 const SIZES = [
   { name: '390', width: 390, height: 844 },
@@ -22,21 +23,12 @@ const RULES: Record<number, { rule: string; scene: string }> = {
   12: { rule: 'color', scene: 'jungle' },
 }
 
-async function boot(page: Page, level: number, width = 390, height = 844) {
+/** Open the map node that runs v3 level `level` (v4: L1, L4, L12 are map levels 1, 2, 7). */
+async function boot(page: Page, level: number, width = 390, height = 844, open = 7) {
   await page.setViewportSize({ width, height })
-  await page.addInitScript((open) => {
-    localStorage.setItem(
-      'tinyzoo.save.v2',
-      JSON.stringify({
-        v: 2,
-        stickers: {},
-        sfx: 0,
-        music: 0,
-        voice: false,
-        monkey: { unlocked: open, stars: Array.from({ length: 12 }, () => 0) },
-      }),
-    )
-  }, level)
+  await page.addInitScript((save) => {
+    localStorage.setItem('tinyzoo.save.v2', JSON.stringify(save))
+  }, v4Save(open))
   await page.goto('/')
   const play = page.getByRole('button', { name: 'Play' })
   if (width < 900) await play.tap({ force: true })
@@ -44,8 +36,8 @@ async function boot(page: Page, level: number, width = 390, height = 844) {
   const monkey = page.locator('[data-animal="monkey"]')
   if (width < 900) await monkey.tap({ force: true })
   else await monkey.click({ force: true })
-  // The monkey opens the level map; start the unlocked level.
-  await page.locator('.level-node.current').click({ force: true })
+  // The monkey opens the level map; start the level that runs v3 level `level`.
+  await page.locator(v3Node(level)).click({ force: true })
   await expect(page.locator('.monkey-game')).toHaveAttribute('data-level', String(level))
   await expect(page.locator('.hold')).toBeVisible()
   // The first level of a visit opens with the monkey's hello wave before the balloons rise.
@@ -85,7 +77,7 @@ test('each level enforces its rule and the sky stays clear', async ({ page }) =>
     if (msg.type() === 'error') errors.push(msg.text())
   })
 
-  for (let level = 1; level <= 12; level++) {
+  for (const level of V3_KEPT) {
     await boot(page, level)
     const hold = page.locator('.hold')
     await expect(hold).toHaveAttribute('data-rule', RULES[level]!.rule)
@@ -147,14 +139,14 @@ test('each level enforces its rule and the sky stays clear', async ({ page }) =>
     await page.locator('button[aria-label="Levels"]').tap({ force: true }).catch(async () => {
       await page.locator('button[aria-label="Levels"]').click({ force: true })
     })
-    await expect(page.locator('.level-node')).toHaveCount(12)
+    await expect(page.locator('.level-node')).toHaveCount(7)
     const taps = await page.locator('.level-node').evaluateAll((nodes) =>
       nodes.map((node) => {
         const box = node.getBoundingClientRect()
         return { w: box.width, h: box.height, scene: (node as HTMLElement).dataset.scene ?? '', text: node.textContent ?? '' }
       }),
     )
-    expect(taps).toHaveLength(12)
+    expect(taps).toHaveLength(7)
     for (const tile of taps) {
       expect(tile.w).toBeGreaterThanOrEqual(64)
       expect(tile.h).toBeGreaterThanOrEqual(64)
@@ -169,11 +161,11 @@ test('each level enforces its rule and the sky stays clear', async ({ page }) =>
 test('the back button stays off every level tile', async ({ page }) => {
   test.setTimeout(90_000)
   for (const size of SIZES) {
-    await boot(page, 1, size.width, size.height)
+    await boot(page, 1, size.width, size.height, 1)
     const levels = page.locator('button[aria-label="Levels"]')
     if (size.width < 900) await levels.tap({ force: true })
     else await levels.click({ force: true })
-    await expect(page.locator('.level-node')).toHaveCount(12)
+    await expect(page.locator('.level-node')).toHaveCount(7)
     const fit = await page.evaluate(() => {
       const back = document.querySelector('.home-back')!.getBoundingClientRect()
       const overlap = (a: DOMRect, b: DOMRect) =>
@@ -190,14 +182,16 @@ test('the back button stays off every level tile', async ({ page }) => {
     })
     expect(fit.covered, size.name).toEqual([])
     expect(fit.icon).toBeGreaterThan(fit.num)
-    expect(fit.locks).toBe(11)
+    expect(fit.locks).toBe(6)
     expect(fit.tile).toBeGreaterThanOrEqual(64)
   }
 })
 
-test('an old six-level save still opens and the map unlocks forward', async ({ page }) => {
+test('an old v3 save moves to the v4 map once: reached v3 L4 opens up to level 2, and the v3 fields stay', async ({ page }) => {
   test.setTimeout(90_000)
   await page.addInitScript(() => {
+    if (sessionStorage.getItem('seeded')) return
+    sessionStorage.setItem('seeded', '1')
     localStorage.setItem(
       'tinyzoo.save.v2',
       JSON.stringify({
@@ -214,29 +208,29 @@ test('an old six-level save still opens and the map unlocks forward', async ({ p
   await page.goto('/')
   await page.getByRole('button', { name: 'Play' }).tap({ force: true })
   await page.locator('[data-animal="monkey"]').tap({ force: true })
-  // The monkey opens the level map; start the unlocked level.
+  await expect(page.locator('.level-node:not(.locked)')).toHaveCount(2)
+  await expect(page.locator('.level-node.locked')).toHaveCount(5)
+  await expect(page.locator('.level-node.current')).toHaveAttribute('data-id', 'pop-shape')
+  await expect(page.locator('.level-node[data-id="pop-colour"]')).toHaveClass(/done/)
+  // The current node runs v3 L4 unchanged.
   await page.locator('.level-node.current').click({ force: true })
   await expect(page.locator('.monkey-game')).toHaveAttribute('data-level', '4')
-  const migrated = await page.evaluate(() => {
-    const raw = JSON.parse(localStorage.getItem('tinyzoo.save.v2') ?? '{}') as { monkey?: { unlocked?: number; stars?: number[] } }
-    return raw.monkey
-  })
-  expect(migrated?.unlocked).toBe(4)
-  expect(migrated?.stars).toHaveLength(12)
-  expect(migrated?.stars?.slice(0, 3)).toEqual([3, 2, 1])
-
-  await page.locator('button[aria-label="Levels"]').tap({ force: true })
-  await expect(page.locator('.level-node:not(.locked)')).toHaveCount(4)
-  await expect(page.locator('.level-node.locked')).toHaveCount(8)
-  await page.locator('.level-node[data-level="1"]').tap({ force: true })
-  await expect(page.locator('.monkey-game')).toHaveAttribute('data-level', '1')
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('tinyzoo.save.v2') ?? '{}') as { monkey?: { unlocked?: number; stars?: number[] }; monkeyLevels?: { open: string[]; stars: Record<string, number> } })
+  expect(saved.monkey?.unlocked).toBe(4)
+  expect(saved.monkey?.stars?.slice(0, 3)).toEqual([3, 2, 1])
+  expect(saved.monkeyLevels?.open).toEqual(['pop-colour', 'pop-shape'])
+  expect(saved.monkeyLevels?.stars).toEqual({ 'pop-colour': 3 })
+  // Reloading does not migrate again.
+  await page.reload()
+  await page.getByRole('button', { name: 'Play' }).tap({ force: true })
+  await page.locator('[data-animal="monkey"]').tap({ force: true })
+  await expect(page.locator('.level-node:not(.locked)')).toHaveCount(2)
 })
 
-test('all twelve levels can be finished', async ({ page }) => {
+test('the v3 levels that stay (L1, L4, L12 = map 1, 2, 7) can be finished', async ({ page }) => {
   test.setTimeout(600_000)
-  await boot(page, 1)
-  for (let level = 1; level <= 12; level++) {
-    await expect(page.locator('.monkey-game')).toHaveAttribute('data-level', String(level))
+  for (const level of V3_KEPT) {
+    await boot(page, level)
     const beforeStickers = await page.evaluate(() => {
       const raw = JSON.parse(localStorage.getItem('tinyzoo.save.v2') ?? '{}') as { stickers?: { monkey?: number } }
       return raw.stickers?.monkey ?? 0
@@ -244,13 +238,7 @@ test('all twelve levels can be finished', async ({ page }) => {
     const started = Date.now()
     while (Date.now() - started < 45_000) {
       if ((await page.locator('.celebrate').count()) > 0) break
-      const boss = page.locator('.balloon.boss')
-      if ((await boss.count()) > 0) {
-        const box = await boss.first().boundingBox()
-        if (box) await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
-      } else {
-        await tapMatch(page, 'yes')
-      }
+      await tapMatch(page, 'yes')
       await page.waitForTimeout(180)
     }
     await expect(page.locator('.celebrate')).toBeVisible()
@@ -260,12 +248,6 @@ test('all twelve levels can be finished', async ({ page }) => {
         return raw.stickers?.monkey ?? 0
       })
       expect(stickers).toBe(beforeStickers)
-    }
-    if (level < 12) {
-      await page.locator('.celebrate .next').click({ force: true })
-      await expect(page.locator('.level-map')).toBeVisible({ timeout: 8_000 })
-      await page.locator(`.level-node[data-level="${level + 1}"]`).click({ force: true })
-      await expect(page.locator('.monkey-game')).toHaveAttribute('data-level', String(level + 1), { timeout: 8_000 })
     }
   }
 })
@@ -310,7 +292,7 @@ test('the monkey opens the level map, and the map scrolls by touch drag', async 
       expect(await map.evaluate((node) => node.scrollTop)).toBeGreaterThan(20)
       await map.evaluate((node) => node.scrollTo(0, node.scrollHeight))
     }
-    const last = await page.locator('.level-node[data-level="12"]').boundingBox()
+    const last = await page.locator('.level-node[data-level="7"]').boundingBox()
     expect(last && last.y + last.height <= height + 1, `${width}x${height}`).toBe(true)
     expect(last && last.height >= 64, `${width}x${height}`).toBe(true)
   }

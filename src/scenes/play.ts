@@ -50,6 +50,8 @@ export function mountPlay(screen: HTMLElement, ctx: AppContext, animal: AnimalId
     awardSticker: () => ctx.save.award(animal),
     loadMonkey: () => ctx.save.monkeyProgress(),
     saveMonkeyWin: (level, stars) => ctx.save.completeMonkey(level, stars),
+    loadMonkeyLevels: () => ctx.save.monkeyLevels(),
+    saveMonkeyLevelWin: (id, stars) => ctx.save.completeMonkeyLevel(id, stars),
     hippoTray: () => ctx.save.data.hippo,
     saveHippoTray: (tray) => ctx.save.setHippoTray(tray),
   }
@@ -168,7 +170,7 @@ export function mountPlay(screen: HTMLElement, ctx: AppContext, animal: AnimalId
       loader.className = 'scene-loader'
       loader.setAttribute('aria-hidden', 'true')
       screen.append(loader)
-      await Promise.race([Promise.all([preloadScene(game.scene), preloadRig(animal)]), pause(15000)])
+      await Promise.race([Promise.all([preloadScene(game.scene), preloadRig(animal, undefined, game.rigFile)]), pause(15000)])
       if (stopped) return
       start()
       // The files are in memory now; give the mounted scene and animal a moment to draw before showing them.

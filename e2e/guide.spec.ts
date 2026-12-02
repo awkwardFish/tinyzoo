@@ -91,8 +91,9 @@ test('level 1 into the level 2 picture', async ({ page }) => {
   await page.screenshot({ path: `${ARTIFACTS}/break-390.png`, animations: 'disabled' })
   await page.getByRole('button', { name: 'Next' }).click({ force: true })
   await expect(page.locator('.level-map')).toBeVisible({ timeout: 5_000 })
-  await page.locator('.level-node[data-level="2"]').click({ force: true })
-  await expect(page.locator('.monkey-game')).toHaveAttribute('data-level', '2', { timeout: 5_000 })
-  await expect(page.locator('.hold')).toHaveAttribute('data-rule', 'color')
+  // v4: map level 2 runs v3 L4 (Pop the shape) unchanged.
+  await page.locator('.level-node[data-v3="4"]').click({ force: true })
+  await expect(page.locator('.monkey-game')).toHaveAttribute('data-level', '4', { timeout: 5_000 })
+  await expect(page.locator('.hold')).toHaveAttribute('data-rule', 'shape')
   await page.waitForTimeout(600)
 })

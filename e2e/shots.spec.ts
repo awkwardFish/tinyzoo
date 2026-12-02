@@ -78,21 +78,20 @@ test('capture elephant, play, map, and hub', async ({ page }) => {
     if (clip) await page.screenshot({ path: `${ARTIFACTS}/monkey-${size.name}.png`, clip, animations: 'disabled' })
 
     await tap(page, 'button[aria-label="Levels"]', size.width)
-    await expect(page.locator('.level-node')).toHaveCount(12)
+    await expect(page.locator('.level-node')).toHaveCount(7)
     await page.waitForFunction(() =>
       [...document.querySelectorAll<HTMLImageElement>('.node-thumb img')].every((img) => img.complete && img.naturalWidth > 0),
     )
     await page.screenshot({ path: `${ARTIFACTS}/map-${size.name}.png`, animations: 'disabled' })
     if (size.name === '390' || size.name === '844x390') {
+      // v4: the v3 levels that stay (L1, L4, L12 = map 1, 2, 7); night and snow left the list.
       const scenes = [
         { level: 1, name: 'beach' },
         { level: 4, name: 'jungle' },
-        { level: 7, name: 'night' },
-        { level: 10, name: 'snow' },
         { level: 12, name: 'jungle' },
       ]
       for (const scene of scenes) {
-        await tap(page, `.level-node[data-level="${scene.level}"]`, size.width)
+        await tap(page, `.level-node[data-v3="${scene.level}"]`, size.width)
         await expect(page.locator('.monkey-game')).toHaveAttribute('data-scene', scene.name)
         await expect(page.locator('.hold')).toBeVisible()
         await page.waitForTimeout(350)
@@ -155,7 +154,7 @@ test('capture elephant, play, map, and hub', async ({ page }) => {
     await page.goto('/')
     await tap(page, 'button[aria-label="Play"]', size.width)
     await tap(page, '[data-animal="monkey"]', size.width)
-    await expect(page.locator('.level-node.locked')).toHaveCount(11)
+    await expect(page.locator('.level-node.locked')).toHaveCount(6)
     await page.screenshot({ path: `${ARTIFACTS}/map-fresh-${size.name}.png`, animations: 'disabled' })
   }
 
@@ -180,8 +179,9 @@ test('capture elephant, play, map, and hub', async ({ page }) => {
     await page.goto('/')
     await tap(page, 'button[aria-label="Play"]', size.width)
     await tap(page, '[data-animal="monkey"]', size.width)
-    await expect(page.locator('.level-node.done')).toHaveCount(3)
-    await expect(page.locator('.level-node.locked')).toHaveCount(6)
+    // v3 save: reached L6 -> v4 levels 1-2 open; v3 L1's stars carry to level 1.
+    await expect(page.locator('.level-node.done')).toHaveCount(1)
+    await expect(page.locator('.level-node.locked')).toHaveCount(5)
     await page.screenshot({ path: `${ARTIFACTS}/map-partial-${size.name}.png`, animations: 'disabled' })
   }
 })

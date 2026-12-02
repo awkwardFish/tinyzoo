@@ -2,8 +2,10 @@ import type { LineId } from '../audio/lines.ts'
 import type { AnimalId } from '../core/types.ts'
 import type { SfxName } from '../audio/engine.ts'
 import type { Particles } from '../fx/particles.ts'
-import type { MonkeyProgress } from './monkey/progress.ts'
+import type { LevelId } from './monkey/levels.ts'
+import type { MonkeyLevels, MonkeyProgress } from './monkey/progress.ts'
 import type { LayeredSceneId } from '../ui/layeredScene.ts'
+import type { RigFile } from '../fx/rive.ts'
 
 export interface WinDetail {
   /** 1–3. Omitted means a full three stars. */
@@ -35,6 +37,9 @@ export interface GameApi {
   awardSticker: () => void
   loadMonkey: () => MonkeyProgress
   saveMonkeyWin: (level: number, stars: number) => MonkeyProgress
+  /** Balloons v4: progress keyed by level id. */
+  loadMonkeyLevels: () => MonkeyLevels
+  saveMonkeyLevelWin: (id: LevelId, stars: number) => MonkeyLevels
   /** Hippo Toy Slide: the tray to start on, and where to resume next time. */
   hippoTray: () => number
   saveHippoTray: (tray: number) => void
@@ -63,5 +68,7 @@ export interface GameModule {
   win: LineId
   /** The layered scene the game draws, loaded before the game shows so scene and animal appear together. */
   scene?: LayeredSceneId
+  /** The animal's Rive file this game uses, when it is not the app-wide one (preloaded with the scene). */
+  rigFile?: RigFile
   create?: (api: GameApi) => RunningGame
 }

@@ -91,6 +91,8 @@ export interface HeldArt {
   count?: number
   /** Draw even a single balloon at bunch size (the finale's flying bunch). */
   bunch?: boolean
+  /** v4 Fly up!: one colour per balloon of the bunch (otherwise every balloon is `color`). */
+  colors?: string[]
 }
 
 /** Size of the held balloon in Rive artboard px (the rig's head is ~830 px wide with ears). */
@@ -118,6 +120,7 @@ export async function paintHeld(art: HeldArt): Promise<HTMLCanvasElement> {
   const count = Math.max(1, art.count ?? 1)
   const shape = art.shape
   const image = await svgImage(balloonSvg(shape, { rainbow: art.rainbow, clip: 'held' }), art.color)
+  const images = art.colors ? await Promise.all(art.colors.map((c) => svgImage(balloonSvg(shape, { clip: 'held' }), c))) : null
   const knot = knotIn(shape)
   const body = count > 1 || art.bunch ? HELD_SIZE.body * 0.5 : HELD_SIZE.body
   const scale = body / (knot.w * 0.88)
@@ -146,7 +149,7 @@ export async function paintHeld(art: HeldArt): Promise<HTMLCanvasElement> {
       g.shadowColor = art.glow
       g.shadowBlur = 46
     }
-    g.drawImage(image, kx - knot.x * scale, ky - knot.y * scale, dw, dh)
+    g.drawImage(images ? images[i % images.length]! : image, kx - knot.x * scale, ky - knot.y * scale, dw, dh)
     g.restore()
   }
   return canvas

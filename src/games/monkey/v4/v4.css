@@ -1,0 +1,103 @@
+/* Monkey Balloons v4, Phase 1: the new levels (twins, track, pattern, steer) and the 7-level map.
+   Scoped to .mk4-* and the v4 map, so today's v3 levels (L1, L2, L7) draw exactly as on main. */
+
+.monkey-game .level-map[data-count='7'] { grid-template-rows: repeat(4, minmax(132px, 1fr)); }
+@media (min-aspect-ratio: 1/1) {
+  .monkey-game .level-map[data-count='7'] { grid-template-columns: repeat(4, minmax(64px, 1fr)); grid-template-rows: repeat(2, minmax(116px, 1fr)); }
+}
+@media (max-height: 520px) {
+  .monkey-game .level-map[data-count='7'] { grid-template-rows: repeat(4, minmax(104px, 1fr)); }
+}
+@media (max-height: 520px) and (min-aspect-ratio: 1/1) {
+  .monkey-game .level-map[data-count='7'] { grid-template-rows: repeat(2, minmax(104px, 1fr)); }
+}
+.level-node[data-scene='sky'] { background: radial-gradient(circle at 50% 28%, #fff8f2, #bfe3fb 70%, #f6c3a6); }
+
+.monkey-game[data-module] { overflow: hidden; touch-action: none; }
+.mk4-painting {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: var(--p) center center / cover no-repeat;
+  pointer-events: none;
+}
+@media (min-aspect-ratio: 1/1) {
+  .mk4-painting { background-image: var(--l); }
+}
+.mk4-monkey { position: absolute; z-index: 4; pointer-events: none; }
+.mk4-layer { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
+.mk4-layer > * { position: absolute; left: 0; top: 0; }
+
+/* Balloons (today's balloonSvg) hover and bob a little; never spin. */
+.mk4-balloon svg,
+.mk4-bead svg { width: 100%; height: 100%; overflow: visible; display: block; filter: drop-shadow(0 6px 4px rgba(40, 24, 12, 0.16)); }
+.mk4-layer > .mk4-balloon { animation: mk4-bob 3.2s ease-in-out infinite; }
+.mk4-layer > .mk4-balloon.held svg { filter: drop-shadow(0 0 10px rgba(255, 220, 120, 0.9)); }
+@keyframes mk4-bob {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -5px; }
+}
+
+/* L3 rope: cap, seamless tile, cap, about 13 css thick. */
+.mk4-layer > .mk4-rope { height: 13px; display: flex; transform-origin: 0 50%; pointer-events: none; z-index: 2; }
+.mk4-rope img { height: 13px; flex: none; display: block; }
+.mk4-rope span { flex: 1 1 auto; height: 13px; background-repeat: repeat-x; background-position: left center; }
+.mk4-layer > .mk4-rope.ghost { opacity: 0.55; }
+.mk4-layer > .mk4-knot { width: 28px; transform-origin: 50% 50%; z-index: 3; }
+
+/* L4 cups and L5 choices: big buttons (hit 96) around the balloon. */
+.mk4-cup,
+.mk4-choice {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  background: none;
+  pointer-events: auto;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+  outline: none;
+}
+.mk4-cup-body { position: absolute; }
+.mk4-cup-red,
+.mk4-cup-clear { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.mk4-cup-red svg { width: 100%; height: 100%; overflow: visible; display: block; filter: drop-shadow(0 6px 4px rgba(40, 24, 12, 0.16)); }
+.mk4-cup-clear { max-width: none; }
+.mk4-choice > .mk4-balloon { position: absolute; }
+
+/* L5 garland. The gap is the only outline in the new levels (it is the question). */
+.mk4-garland-string { pointer-events: none; }
+.mk4-layer > .mk4-gap {
+  border-radius: 50% / 46%;
+  border: 3px dashed rgba(255, 246, 192, 0.95);
+  background: rgba(255, 246, 192, 0.16);
+  box-shadow: 0 0 18px rgba(255, 236, 150, 0.65);
+}
+.mk4-layer > .mk4-gap.pulse { animation: mk4-gap 0.9s ease-in-out 2; }
+@keyframes mk4-gap {
+  0%, 100% { scale: 1; box-shadow: 0 0 18px rgba(255, 236, 150, 0.65); }
+  50% { scale: 1.14; box-shadow: 0 0 30px rgba(255, 236, 150, 0.95); }
+}
+.mk4-bead { transition: opacity 0.2s; }
+
+/* L6 the rising sky, scrolled as separate images. */
+.mk4-world { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.mk4-sky { z-index: 0; background: #56c0fa; }
+.mk4-front { z-index: 5; }
+.mk4-plate,
+.mk4-canopy,
+.mk4-puff,
+.mk4-branch,
+.mk4-banana,
+.mk4-cloud { position: absolute; max-width: none; display: block; margin: 0; user-select: none; -webkit-user-drag: none; }
+.mk4-puff { opacity: 0.92; }
+.mk4-branch { transform-origin: 0 60%; }
+.mk4-branch[data-side='right'] { transform-origin: 100% 60%; }
+.mk4-branch.rustle { animation: mk4-rustle 0.5s ease-out; }
+@keyframes mk4-rustle {
+  0%, 100% { rotate: 0deg; }
+  30% { rotate: -1.2deg; }
+  60% { rotate: 0.8deg; }
+}
+.mk4-banana { filter: drop-shadow(0 4px 3px rgba(80, 50, 0, 0.25)); }
+
+.monkey-game > .mk4-banana-fly { position: absolute; left: 0; top: 0; z-index: 8; pointer-events: none; transform-origin: 50% 50%; }

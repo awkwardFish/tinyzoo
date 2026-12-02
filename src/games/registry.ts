@@ -33,6 +33,8 @@ export const GAMES: Record<AnimalId, GameModule> = {
     hint: 'monkeyHint',
     win: 'monkeyWin',
     scene: 'monkey',
+    // Balloons v4: the v3 rig plus clap, munch and lean, only inside the balloon game (the hub keeps monkey.riv).
+    rigFile: 'monkey-v4',
     create: createMonkeyGame,
   },
   giraffe: asleep('giraffe'),

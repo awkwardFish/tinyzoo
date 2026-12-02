@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { V3_KEPT, v3Node, v4Save } from './monkey-v4.ts'
 import { ARTIFACTS } from './artifacts.ts'
 
 const SIZES = [
@@ -10,19 +11,9 @@ const SIZES = [
 
 async function boot(page: Page, level: number, width: number, height: number) {
   await page.setViewportSize({ width, height })
-  await page.addInitScript((open) => {
-    localStorage.setItem(
-      'tinyzoo.save.v2',
-      JSON.stringify({
-        v: 2,
-        stickers: {},
-        sfx: 0,
-        music: 0,
-        voice: false,
-        monkey: { unlocked: open, stars: Array.from({ length: 12 }, () => 0) },
-      }),
-    )
-  }, level)
+  await page.addInitScript((save) => {
+    localStorage.setItem('tinyzoo.save.v2', JSON.stringify(save))
+  }, v4Save())
   await page.goto('/')
   const play = page.getByRole('button', { name: 'Play' })
   if (width < 900) await play.tap({ force: true })
@@ -30,8 +21,8 @@ async function boot(page: Page, level: number, width: number, height: number) {
   const monkey = page.locator('[data-animal="monkey"]')
   if (width < 900) await monkey.tap({ force: true })
   else await monkey.click({ force: true })
-  // The monkey opens the level map; start the unlocked level.
-  await page.locator('.level-node.current').click({ force: true })
+  // The monkey opens the level map; start the node that runs v3 level `level` (v4 map).
+  await page.locator(v3Node(level)).click({ force: true })
   await expect(page.locator('.monkey-game')).toHaveAttribute('data-level', String(level))
   // The first level of a visit opens with the monkey's hello wave before the balloons rise.
   await expect(page.locator('.monkey-game')).toHaveAttribute('data-ready', 'yes', { timeout: 15_000 })
@@ -81,7 +72,7 @@ test('every level finishes, slots stay big, and the finale sits on a trunk', asy
   })
 
   for (const size of SIZES) {
-    for (let level = 1; level <= 12; level++) {
+    for (const level of V3_KEPT) {
       await boot(page, level, size.width, size.height)
       await expect(page.locator('.jar')).toHaveCount(0)
       const goal = Number(await page.locator('.meter').getAttribute('data-goal'))
@@ -226,8 +217,8 @@ test('hub and elephant still open', async ({ page }) => {
   await expect(page.locator('.hub-screen')).toBeVisible()
   await page.screenshot({ path: `${ARTIFACTS}/still-v3-map-wait.png` })
   await page.locator('[data-animal="monkey"]').tap({ force: true })
-  await expect(page.locator('.level-node')).toHaveCount(12)
-  await expect(page.locator('.level-node.locked')).toHaveCount(11)
+  await expect(page.locator('.level-node')).toHaveCount(7)
+  await expect(page.locator('.level-node.locked')).toHaveCount(6)
   await page.screenshot({ path: `${ARTIFACTS}/still-v3-map.png` })
   await page.locator('.home-back').tap({ force: true })
   await page.locator('[data-animal="elephant"]').tap({ force: true })

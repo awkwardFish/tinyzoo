@@ -30,7 +30,19 @@ function loadRuntime(): Promise<Runtime> {
 
 const RIV_URLS = import.meta.glob('../../art/v1/rive/*/*.riv', { query: '?url', import: 'default', eager: true }) as Record<string, string>
 
-function rivUrl(animal: AnimalId): string {
+/**
+ * Another file for an animal's rig, used only where a game asks for it. `monkey-v4` is the v3 monkey plus
+ * clap, munch and leanLeft/leanRight (art/v1/games/monkey/v4/rive/README.md); the balloon game loads it.
+ */
+export type RigFile = 'monkey-v4'
+const RIG_FILES = import.meta.glob('../../art/v1/games/monkey/v4/rive/*.riv', { query: '?url', import: 'default', eager: true }) as Record<string, string>
+
+function rivUrl(animal: AnimalId, file?: RigFile): string {
+  if (file) {
+    const own = RIG_FILES[`../../art/v1/games/monkey/v4/rive/${file}.riv`]
+    if (!own) throw new Error(`No Rive file ${file}`)
+    return own
+  }
   const url = RIV_URLS[`../../art/v1/rive/${animal}/${animal}.riv`]
   if (!url) throw new Error(`No Rive file for ${animal}`)
   return url
@@ -69,25 +81,28 @@ export const HELD = {
   fist: HOLD_FIST,
 }
 
-/** Triggers the rigs have (fired only when the file has them; `sad` and `rise` are the monkey's, v3). */
-export type RigInput = 'tap' | 'happy' | 'greet' | 'sad' | 'rise'
+/** Triggers the rigs have (fired only when the file has them; `sad` and `rise` are the monkey's, v3; `clap` and `munch` monkey-v4). */
+export type RigInput = 'tap' | 'happy' | 'greet' | 'sad' | 'rise' | 'clap' | 'munch'
 
 /**
  * One decoded file per animal for the whole session. Every rig of that animal (hub, game, celebration)
  * is built from it, so after the first load a rig is on screen at once instead of re-fetching and
  * re-decoding ~1 MB of parts. The cache keeps its own reference so a destroyed rig never frees the file.
  */
-const files = new Map<AnimalId, Promise<RiveFile | null>>()
-let monkeyHeldAsset: FileAsset | null = null
+const files = new Map<string, Promise<RiveFile | null>>()
+/** The monkey's held-balloon image, per loaded file (v3 and v4 each have their own). */
+const heldAssets = new Map<string, FileAsset>()
+const fileKey = (animal: AnimalId, file?: RigFile) => file ?? animal
 
 /**
  * Load an animal's file once per session. A background load passes `signal`, so it can be cancelled
  * when the child leaves the hub; a cancelled load is forgotten and starts again the next time it is asked for.
  */
-export function preloadRig(animal: AnimalId, signal?: AbortSignal): Promise<RiveFile | null> {
-  let file = files.get(animal)
+export function preloadRig(animal: AnimalId, signal?: AbortSignal, variant?: RigFile): Promise<RiveFile | null> {
+  const key = fileKey(animal, variant)
+  let file = files.get(key)
   if (!file) {
-    const bytes = fetch(rivUrl(animal), { signal }).then((response) => {
+    const bytes = fetch(rivUrl(animal, variant), { signal }).then((response) => {
       if (!response.ok) throw new Error(`${animal}.riv: ${response.status}`)
       return response.arrayBuffer()
     })
@@ -97,7 +112,7 @@ export function preloadRig(animal: AnimalId, signal?: AbortSignal): Promise<Rive
           buffer,
           assetLoader: (asset) => {
             // The monkey's held balloon: the game replaces this image with its own balloon at runtime.
-            if (animal === 'monkey' && asset.name === HELD.asset) monkeyHeldAsset = asset
+            if (animal === 'monkey' && asset.name === HELD.asset) heldAssets.set(key, asset)
             return false
           },
         })
@@ -106,10 +121,10 @@ export function preloadRig(animal: AnimalId, signal?: AbortSignal): Promise<Rive
         return riveFile
       })
       .catch(() => {
-        files.delete(animal)
+        files.delete(key)
         return null
       })
-    files.set(animal, file)
+    files.set(key, file)
   }
   return file
 }
@@ -125,6 +140,8 @@ export interface Rig {
   setHold(on: boolean): void
   /** Monkey: hang from the bunch (needs setHold(true) first). */
   setFlying(on: boolean): void
+  /** Set a boolean input the file has (monkey-v4: leanLeft / leanRight). */
+  setBool(name: string, on: boolean): void
   /** Replace the held balloon picture with a canvas drawn by `paintHeld` (monkey only). */
   setHeld(art: HTMLCanvasElement | null): Promise<void>
   /** Start loading (only needed for a rig made with `lazy`; a second call does nothing). A background
@@ -139,7 +156,7 @@ const loaded = new Set<AnimalId>()
  * A Rive animal. It starts loading at once, unless `lazy`: then nothing is fetched until `load()`
  * (the hub shows a still and wakes its animals once it is idle).
  */
-export function createRig(animal: AnimalId, options: { className?: string; label?: string; lazy?: boolean } = {}): Rig {
+export function createRig(animal: AnimalId, options: { className?: string; label?: string; lazy?: boolean; file?: RigFile } = {}): Rig {
   const meta = RIGS[animal]
   const [bx, by, bx2, by2] = meta.box
   const boxW = bx2 - bx
@@ -197,7 +214,7 @@ export function createRig(animal: AnimalId, options: { className?: string; label
   observer?.observe(el)
 
   const applyArt = async (art: HTMLCanvasElement | null) => {
-    const heldAsset = monkeyHeldAsset
+    const heldAsset = heldAssets.get(fileKey(animal, options.file))
     if (!heldAsset || !rt || dead) return
     if (!art) return
     const blob = await new Promise<Blob | null>((resolve) => art.toBlob(resolve, 'image/png'))
@@ -218,7 +235,7 @@ export function createRig(animal: AnimalId, options: { className?: string; label
   const start = (signal?: AbortSignal) => {
     if (started) return
     started = true
-    void Promise.all([preloadRig(animal, signal), loadRuntime().catch(() => null)]).then(([file, runtime]) => {
+    void Promise.all([preloadRig(animal, signal, options.file), loadRuntime().catch(() => null)]).then(([file, runtime]) => {
       if (dead) return
       if (!file || !runtime) {
         fail()
@@ -285,6 +302,11 @@ export function createRig(animal: AnimalId, options: { className?: string; label
       el.dataset.flying = on ? 'yes' : 'no'
       const fly = input('flying')
       if (fly) fly.value = on
+    },
+    setBool(name, on) {
+      el.dataset[name] = on ? 'yes' : 'no'
+      const item = input(name)
+      if (item) item.value = on
     },
     async setHeld(art) {
       pendingArt = art

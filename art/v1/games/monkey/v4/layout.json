@@ -1,0 +1,273 @@
+{
+ "banana-single": {
+  "file": "banana-single.png",
+  "w": 684,
+  "h": 684,
+  "centre": [
+   342.0,
+   342.0
+  ],
+  "displayCssHint": "44-56 css wide (collectible, hit >= 44 pt)"
+ },
+ "banana-single-upright": {
+  "file": "banana-single-upright.png",
+  "w": 456,
+  "h": 784,
+  "centre": [
+   228.0,
+   392.0
+  ],
+  "displayCssHint": "~40 css tall (inside the see-through balloon; munch prop)"
+ },
+ "banana-bunch": {
+  "file": "banana-bunch.png",
+  "w": 846,
+  "h": 760,
+  "centre": [
+   423.0,
+   380.0
+  ],
+  "displayCssHint": "56-72 css wide (reward / top of the finale tree, optional)"
+ },
+ "cloud-puff-1": {
+  "file": "cloud-puff-1.png",
+  "w": 948,
+  "h": 502,
+  "role": "decor / parallax; never an obstacle"
+ },
+ "cloud-puff-2": {
+  "file": "cloud-puff-2.png",
+  "w": 844,
+  "h": 466,
+  "role": "decor / parallax; never an obstacle"
+ },
+ "cloud-puff-3": {
+  "file": "cloud-puff-3.png",
+  "w": 782,
+  "h": 452,
+  "role": "decor / parallax; never an obstacle"
+ },
+ "cloud-puff-4": {
+  "file": "cloud-puff-4.png",
+  "w": 434,
+  "h": 266,
+  "role": "decor / parallax; never an obstacle"
+ },
+ "cloud-puff-5": {
+  "file": "cloud-puff-5.png",
+  "w": 754,
+  "h": 412,
+  "role": "decor / parallax; never an obstacle"
+ },
+ "cloud-puff-sunset-1": {
+  "file": "cloud-puff-sunset-1.png",
+  "w": 948,
+  "h": 502,
+  "role": "decor for the sunset part of the sky"
+ },
+ "cloud-puff-sunset-3": {
+  "file": "cloud-puff-sunset-3.png",
+  "w": 782,
+  "h": 452,
+  "role": "decor for the sunset part of the sky"
+ },
+ "cloud-puff-sunset-4": {
+  "file": "cloud-puff-sunset-4.png",
+  "w": 434,
+  "h": 266,
+  "role": "decor for the sunset part of the sky"
+ },
+ "banana-cloud": {
+  "file": "banana-cloud.png",
+  "w": 1716,
+  "h": 1186,
+  "landing": [
+   377,
+   329
+  ],
+  "note": "landing = seat line (box top + 0.93 box height) of the sitting monkey; bananas are baked on the right",
+  "displayCssHint": "~0.62 x screen width in portrait (cap 300 css in landscape)"
+ },
+ "steer-canopy": {
+  "file": "steer-canopy.png",
+  "w": 2560,
+  "h": 756,
+  "rule": "bottom-anchored to the bottom of steer-sky-bottom; scale = max(1, screenW/2560) at 3x; centre-cropped",
+  "role": "jungle treetops he rises out of at the start"
+ },
+ "steer-sky-bottom": {
+  "file": "steer-sky-bottom.jpg",
+  "webp": "steer-sky-bottom.webp",
+  "w": 2560,
+  "h": 2560,
+  "opaque": true
+ },
+ "steer-sky-tile": {
+  "file": "steer-sky-tile.jpg",
+  "webp": "steer-sky-tile.webp",
+  "w": 2560,
+  "h": 2560,
+  "opaque": true
+ },
+ "steer-sky-top": {
+  "file": "steer-sky-top.jpg",
+  "webp": "steer-sky-top.webp",
+  "w": 2560,
+  "h": 2560,
+  "opaque": true
+ },
+ "steer-sky": {
+  "stack_bottom_to_top": [
+   "steer-sky-bottom",
+   "steer-sky-tile (repeat N >= 0)",
+   "steer-sky-top"
+  ],
+  "joins": "bottom.top row == tile colour == top.bottom row (flat BLUE [86, 192, 250]); the tile is vertically seamless (clouds wrap)",
+  "rule": "width 2560 = landscape 3x (2532) + margin; portrait centre-crops (cover by width). Scroll the stack; never merge it into one bitmap taller than 4096 px (iOS Safari / WebGL texture limits).",
+  "suggested_length": "portrait: bottom + 2 tiles + top ~ 4.4 portrait screens at 3x; add tiles for longer runs"
+ },
+ "branch-side-left-long": {
+  "file": "branch-side-left-long.png",
+  "w": 1931,
+  "h": 769,
+  "scalePxPerCss": 8.0,
+  "cssWidthAtReference": 241.375,
+  "anchor": "left edge = screen edge (the cut end sits off screen)",
+  "hit": {
+   "wood_capsule": {
+    "x0": 0,
+    "x1": 1587,
+    "yTop": 461,
+    "yBottom": 748
+   },
+   "leaves_circle": {
+    "cx": 1646,
+    "cy": 285,
+    "r": 230
+   }
+  }
+ },
+ "branch-side-right-long": {
+  "file": "branch-side-right-long.png",
+  "w": 1931,
+  "h": 769,
+  "scalePxPerCss": 8.0,
+  "cssWidthAtReference": 241.375,
+  "anchor": "right edge = screen edge (mirror of the left one; light stays on top)",
+  "hit": {
+   "wood_capsule": {
+    "x0": 344,
+    "x1": 1931,
+    "yTop": 461,
+    "yBottom": 748
+   },
+   "leaves_circle": {
+    "cx": 285,
+    "cy": 285,
+    "r": 230
+   }
+  }
+ },
+ "branch-side-left-short": {
+  "file": "branch-side-left-short.png",
+  "w": 1371,
+  "h": 769,
+  "scalePxPerCss": 8.0,
+  "cssWidthAtReference": 171.375,
+  "anchor": "left edge = screen edge (the cut end sits off screen)",
+  "hit": {
+   "wood_capsule": {
+    "x0": 0,
+    "x1": 1027,
+    "yTop": 461,
+    "yBottom": 749
+   },
+   "leaves_circle": {
+    "cx": 1086,
+    "cy": 285,
+    "r": 230
+   }
+  }
+ },
+ "branch-side-right-short": {
+  "file": "branch-side-right-short.png",
+  "w": 1371,
+  "h": 769,
+  "scalePxPerCss": 8.0,
+  "cssWidthAtReference": 171.375,
+  "anchor": "right edge = screen edge (mirror of the left one; light stays on top)",
+  "hit": {
+   "wood_capsule": {
+    "x0": 344,
+    "x1": 1371,
+    "yTop": 461,
+    "yBottom": 749
+   },
+   "leaves_circle": {
+    "cx": 285,
+    "cy": 285,
+    "r": 230
+   }
+  }
+ },
+ "rope": {
+  "tile": {
+   "file": "rope-tile.png",
+   "w": 210,
+   "h": 149,
+   "repeat": "x (seamless)",
+   "periodPx": 105
+  },
+  "capLeft": {
+   "file": "rope-cap-left.png",
+   "w": 110,
+   "h": 149,
+   "join": "right edge to the tile's left edge"
+  },
+  "capRight": {
+   "file": "rope-cap-right.png",
+   "w": 119,
+   "h": 149,
+   "join": "left edge to the tile's right edge"
+  },
+  "knot": {
+   "file": "rope-knot.png",
+   "w": 296,
+   "h": 352,
+   "role": "golden knot when the twins tie"
+  },
+  "displayCssHint": "rope ~12-14 css thick (scale = 13 / tile height); draw along the drag path as a strip, or as tiled segments rotated along the path"
+ },
+ "balloon-clear-banana": {
+  "file": "balloon-clear-banana.png",
+  "w": 480,
+  "h": 749,
+  "pxPerSvgUnit": 4.8,
+  "svgViewBox": "0 0 100 156 (today's round balloon; string from (50,126))",
+  "role": "Where's the banana?: shown before the swap (banana) and after a wrong tap (empty, 'Not here!'); cross-fade with today's red balloon"
+ },
+ "balloon-clear-empty": {
+  "file": "balloon-clear-empty.png",
+  "w": 480,
+  "h": 749,
+  "pxPerSvgUnit": 4.8,
+  "svgViewBox": "0 0 100 156 (today's round balloon; string from (50,126))",
+  "role": "Where's the banana?: shown before the swap (banana) and after a wrong tap (empty, 'Not here!'); cross-fade with today's red balloon"
+ },
+ "banana-peeled": {
+  "files": [
+   "banana-peeled-0.png",
+   "banana-peeled-1.png",
+   "banana-peeled-2.png"
+  ],
+  "w": 522,
+  "h": 794,
+  "same_canvas": true,
+  "holdPoint": [
+   142.3284543325527,
+   572.1252927400468
+  ],
+  "stages": "0 full, 1 one bite, 2 nearly eaten",
+  "role": "munch prop (also in monkey-v4.riv, swapped per chomp)"
+ }
+}

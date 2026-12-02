@@ -1,0 +1,56 @@
+[
+ {
+  "card": [
+   "Monkey balloons v4 · round 3",
+   "Phase 1 · 7 levels",
+   "1 Pop the colour — today's v3 L1",
+   "2 Pop the shape — today's v3 L4",
+   "3 Find the twins — drag a rope",
+   "4 Where's the banana? — track",
+   "5 What comes next? — pattern",
+   "6 Fly up! — steer past branches",
+   "7 The big climb — today's finale"
+  ],
+  "dur": 5,
+  "sub": [
+   "PROPOSED mockup. Prototype art: bananas, clouds, rope.",
+   "White circle = the child's finger (never shown in the game)."
+  ]
+ },
+ {
+  "lv": 1
+ },
+ {
+  "lv": 2
+ },
+ {
+  "lv": 3
+ },
+ {
+  "lv": 4
+ },
+ {
+  "lv": 5
+ },
+ {
+  "lv": 6
+ },
+ {
+  "lv": 7
+ },
+ {
+  "card": [
+   "Phase 2 — held for later",
+   "Copy the tune (listen & repeat)",
+   "Harder patterns (shapes, ABB)",
+   "Replay knobs: today's v3 L2-3, L5-6",
+   "Shoo the birds (needs a clearer idea)",
+   "",
+   "Rejected: Tie & lift, Big or small?, Whoosh!"
+  ],
+  "dur": 4,
+  "sub": [
+   "Not built. See DESIGN.md / SPEC §7.4."
+  ]
+ }
+]

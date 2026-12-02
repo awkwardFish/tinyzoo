@@ -2,6 +2,7 @@
 
 **For:** Claude Code (coding agent), Grok Bot (art + first animations), Erez (owner, final say).
 **Version:** draft 7 · 2026-12-02 (draft 1: 2026-11-30) · written by Grok Bot for Erez to review and edit. Draft 2 adds the monkey level redesign (§7.4) and two new game ideas (§10.5). Draft 3 replaces the hippo game with Toy Slide (§7.7). Draft 4 records Erez's Toy Slide decisions (t106u): theme approved, finale stays at 6–7 drags, no sad face. Draft 5 records the bank-tray pick (t111u, Erez delegated): raft is a dropped alternative. Draft 6 is Toy Slide v2 after playtest (t116u / t119u): rim-notch doors (not mini football goals; nothing over the board), slide-out-and-vanish exit, 15-level ramp on boards up to 6×7, no touch ring on press; and a no-regression rule for other games (t117u). Draft 7 records everything decided after draft 6: the Toy Slide v2 look (t120u–t124u — colour-only IDs, chunky clay Duplo bricks with one stud per cell, cream Lego baseplate floor A, v4 bold uniform doors anywhere on the rim; art on `hippo-toyslide` @ 320a014; v2 build pending with Claude); monkey v3 on `main` (finale lands about 34% down in portrait and 41% in landscape; finale tree/branch art is done but held locally until Erez OKs it; the §7.4 12-level twist redesign stays PROPOSED); `hub-lazy-load` (0136062, approved to merge t129u/t130u) and scene WebP art request 9 (staged, not yet pushed); process rules (the no-regression line in every Claude prompt; merge to `main` only on Erez's plain OK; hub to `main` first, then rebase `hippo-toyslide` on the new `main`; the Netlify badge is accepted for test builds); and a fuller, corrected write-up of the ring-stacking tower in §10.5 A from the Games Ideas draft Erez asked to save.
+**Local edit (2026-12-02, not pushed):** §7.4 adds "Level redesign v4, round 3": Phase 1 = 7 levels (today's pop colour + pop shape, then twins, tracking, pattern, steering, and today's finale), Phase 2 held. Phase 1 **APPROVED-BY-EREZ** (t151u "ok"); Phase 2 still PROPOSED (Erez t145u, t147u, t149u, t150u, t151u). Production art for the new parts: `art/v1/games/monkey/v4/` (held locally).
 **Lives at:** `docs/SPEC.md` (branch `docs/spec`). Companion docs: `AGENTS.md` / `CLAUDE.md` (agent rules, on `docs/agent-guide`), `docs/art-requests.md` (new drawings), `art/v1/MANIFEST.md` (art inventory, on `art/v1`).
 
 **Contents:** [0 How to read](#0-how-to-read-this-doc) · [1 Vision](#1-vision-and-audience--approved) · [2 Stack & roles](#2-stack-and-roles) · [3 Process & QA](#3-process) · [4 Art](#4-art-system--approved-art-v1-2026-11-30-branch-artv1--5644b79) · [5 Animation](#5-animation-system-rive--approved-all-8-rigs-2026-11-30) · [6 App shell & hub](#6-app-shell) · [7 Games](#7-games) · [8 Rewards](#8-rewards-and-progress-across-the-zoo) · [9 Cues](#9-spoken-cues-and-text) · [10 Backlog & rejected](#10-idea-backlog-including-rejected-ideas) · [11 Open questions](#11-open-questions-for-erez) · [12 Roadmap](#12-roadmap--proposed-order-based-on-erezs-stated-priorities) · [Appendices](#appendix-a--rive-keyframe-tables-generated-from-artv1riveespecjson)
@@ -440,7 +441,7 @@ Grown-up gate = press-and-hold the sun ~3 s. Settings: sound volume, music volum
 
 ### 7.4 Monkey — Pop the balloons
 
-#### Status: **BUILT** — **v3 is on `main`.** In the finale the monkey lands about **34% down** the screen in portrait and about **41% down** in landscape. The finale **tree/branch art is done** but held locally until Erez OKs it (do not push or integrate before that). New functional twists: **awaiting Erez's pick** (§10.1). The 12-level twist redesign below ("Level redesign") is still **PROPOSED** — do not build it until he picks or adjusts it. **OPEN:** Erez reported the monkey play area looking smaller on a preview (less screen, top balloons lower); confirm against `main` and by opening the game from the home screen.
+#### Status: **BUILT** — **v3 is on `main`.** In the finale the monkey lands about **34% down** the screen in portrait and about **41% down** in landscape. The finale **tree/branch art is done** but held locally until Erez OKs it (do not push or integrate before that). New functional twists: **awaiting Erez's pick** (§10.1). The twist redesign is now **round 3 of "Level redesign v4"** (below): Phase 1 = 7 levels. Today's pop colour (v3 L1) and pop shape (v3 L4) open, then twins, tracking, pattern and steering, and today's finale. This follows Erez dropping round 2's L1–3 (t150u). Leftover ideas are held as Phase 2. Phase 1 is **APPROVED-BY-EREZ** (t151u "ok" on the design sheet and mockup in `games/monkey-balloons/redesign-v4/`), and Phase 2 is still **PROPOSED**. Build prompt: `games/monkey-balloons/redesign-v4/CLAUDE_PROMPT.md`. New-part art: `art/v1/games/monkey/v4/`. **OPEN:** Erez reported the monkey play area looking smaller on a preview (less screen, top balloons lower); confirm against `main` and by opening the game from the home screen.
 
 **Goal:** pop the balloons that match the one the monkey is holding, and fill the row.
 
@@ -486,7 +487,7 @@ Colours: red, blue, yellow, green, orange, purple, pink. Shapes: heart, star, mo
 **Animations (Rive, APPROVED rig):** `idle`, `tap`, `happy`, `greet`=wave, `holdBalloon` (hold_in/hold_balloon/hold_out). Mapping and the missing poses (giggle, dance, bonk, hmm; held-variants; finale hang/fly) → §5.4.
 
 **Known issues / in progress:**
-- **Update (draft 7):** v3 is on `main` (Rive monkey + layout work). Remaining opens: the §7.4 twist redesign (still PROPOSED), the play-area-size report (§11.2), and the held finale tree/branch (§11.8).
+- **Update (draft 7):** v3 is on `main` (Rive monkey + layout work). Remaining opens: the §7.4 twist redesign (round 3 Phase 1 approved t151u; Phase 2 still PROPOSED), the play-area-size report (§11.2), and the held finale tree/branch (§11.8).
 - Earlier layout notes (2026-11-30, sent to Claude Code and worked in the v3 round): looked **too zoomed in**; the **branch floated**; **balloons looked sideways**; **portrait and landscape looked different**. The intended fix was the same composition in both orientations, ground/branch grounded per §4.5, balloons upright. Re-check on `main` if any of this still shows.
 - Switch the monkey to **parts (Rive)** so poses stop swapping whole sprites (no ghosting) — landed with v3 on `main`.
 - Erez (2026-11-30, t84u): *"currently there are no twists (beside maybe the shapes instead of colors)"* → each level needs a **real functional twist** (§10.1). Don't invent one; wait for his pick.
@@ -496,7 +497,93 @@ Colours: red, blue, yellow, green, orange, purple, pink. Shapes: heart, star, mo
 **Edge cases (BUILT behaviour to keep):** a balloon tapped twice within 300 ms counts once (`recentTap`); replaying a finished level from the map keeps the best stars (`recordWin` keeps the max); a locked level can't be saved; the break card speaks the *next* level's cue. **Expected (verify in QA):** rotating mid-level keeps progress and lanes; the held balloon is never removed while a level is running.
 
 
-#### Level redesign: a functional twist in every level — **PROPOSED** (2026-12-01, not approved)
+#### Level redesign v4, round 3 — Phase 1 (7 levels: 2 pop from today + 4 new verbs + finale) + Phase 2 (held) — Phase 1 **APPROVED-BY-EREZ** (t151u, 2026-12-02); Phase 2 **PROPOSED**
+
+**Why round 3:** Erez (t150u): "Levels 1-3 I don't like. Drop them. We can still keep 2 levels with the current balloon popping (color, shape)."
+- Round 2's Tie & lift, Big or small? and Whoosh! are **removed**. They are not in Phase 2; see Rejected.
+- Today's v3 pop opens the game as two levels, as they are.
+- Round 2 is backed up in `previous-round2/` and round 1 in `previous-round1/`.
+
+**Rules:**
+- Pop appears only in L1–L2 (today's game, unchanged) and in the finale's catch.
+- L3–L6 each have a different **core verb**.
+- A new scenery per level.
+- No outlines except the L5 garland gap, which is the question itself. No basket, no birds.
+- The monkey shows each new verb once; there is no hand pointer.
+- No punishment; targets ≥ 44 pt.
+
+Files are in `games/monkey-balloons/redesign-v4/` (`DESIGN.md`, `design-sheet.png`/`.pdf`, `stills/L1–L7`, and `mockup/monkey-balloons-v4-phase1-390x844.mp4`, 99 s: pop levels 8 s each, the others 11–18 s).
+
+**Phase 1 (APPROVED-BY-EREZ, t151u)**
+| Lv | Scenery | Core verb | What the child does | Why fun / learns |
+| --- | --- | --- | --- | --- |
+| 1 | beach | tap to pop: colour = **today's v3 L1, unchanged** | tap the red balloons in today's lanes; 6 slots; wrong = wobble + 0.7 s pause, "Try the red ones!" | the familiar instant pop; a gentle start with one colour |
+| 2 | jungle (older painting) | tap to pop: shape = **today's v3 L4, unchanged** | all blue; tap the stars among hearts and moons; 8 slots; "Pop the stars!" / "Hmm, find this one!" | the same verb, a new feature: shape, not colour |
+| 3 | snow | match & connect (rope) | drag a rope from a balloon to its twin (colour + shape); the pair floats up; wrong = rope wiggles back | puts L1–L2's colour + shape together; still, self-paced; the first drag |
+| 4 | candy | watch & track | banana in a see-through balloon → all turn red and swap → tap the banana one (2, then 3); wrong = peeks empty | visual tracking (cup-and-ball) |
+| 5 | night | pattern (What comes next?) | garland red-blue-red-blue-gap; tap the right one of two **still** balloons | the most abstract rule, so it comes late |
+| 6 | rising sky (jungle → blue → sunset) | steer (Fly up!) | rises steadily; branches from left/right; drag anywhere and he follows sideways; bananas on the safe side; bump = boing + nudge; gaps narrow and speed up slowly; lands on a banana cloud | flying, anticipation, motor |
+| 7 | finale tree | catch to climb = **today's v3 L12** | tap red balloons = 8 equal steps up the trunk; today's pass-and-settle landing | a calm victory lap that brings back the pop |
+
+**Why this order:**
+- **L1 → L2:** the same familiar verb, changing one feature.
+- **L3 Twins (before tracking):** uses exactly L1–L2's colour + shape, but still and self-paced; the first drag.
+- **L4 Tracking:** needs attention held on motion, so it comes after the still matching.
+- **L5 Pattern:** the most abstract rule.
+- **L6 Steering:** the motor release before the finale.
+- **L7:** the finale.
+
+No 8th level: no remaining idea is clearly different and fun enough, and Copy the tune stays in Phase 2. Phase 1 is about 6 minutes.
+
+**Steering control (settled):** relative drag anywhere is the default. Hold-left/right-half is a settings fallback, and there is no tilt.
+
+**Finale:** unchanged v3 climb constants and the held finale tree (`art/v1/scenes/monkey-finale/layout.json`). The round-2 friends' cameo is removed. The mock shows prototype bananas at the top. **DECIDED (t151u):** the finale stays exactly as today; bananas at the top are an optional cosmetic nice-to-have, with no flag needed.
+
+**Relation to today (v3 on `main`):**
+- **Kept as they are:** v3 L1 → new L1, v3 L4 → new L2, v3 L12 → new L7. Same engine, cues, slots, scenes and art; no v3 behaviour changes.
+- **Retired from the list:** v3 L2–3, L5–11. The code stays in git. Their variants can come back as replay knobs on L1/L2 (Phase 2).
+- **No separate "Classic pop" mode,** because two pop levels remain.
+- **Saves:** a one-time migration from `unlocked` (1–12):
+
+  | v3 progress | New unlocked |
+  | --- | --- |
+  | finished L12 | all 7 open |
+  | reached L1–3 | L1 |
+  | reached L4–6 | up to L2 |
+  | reached L7–8 | up to L3 |
+  | reached L9 | up to L4 |
+  | reached L10 | up to L5 |
+  | reached L11 | up to L6 |
+  | reached L12 | up to L7 |
+
+  Stars stay 3.
+
+**Phase 2 — held for later (adds levels or knobs, never reworks Phase 1)**
+- **Copy the tune** (listen & repeat; after L5).
+- **Harder patterns** (shapes / ABB; after L5).
+- **Replay knobs:** today's v3 L2–3 / L5–6 variants on L1/L2, and the "Now blue!" swap on the finale.
+- **Shoo the birds** (held; only back with a clearer idea).
+
+**Rejected (not Phase 2):**
+- **Round 2 (t150u):** Tie & lift (incl. Rescue friends), Big or small? (hold to inflate), Whoosh! (swipe wind).
+- **Round 1 (t147u):** inflate by pressing a circle, build-the-bunch outlines, the counting basket, birds, repeated pop variants.
+
+**Build rule:** stable level ids (`pop-colour`, `pop-shape`, `twins`, `track`, `pattern`, `steer`, `climb`), progress keyed by id. One module per action: `pop`, `twins-rope`, `track-banana`, `pattern`, `steer`, `climb`. `pop-colour` and `pop-shape` both run the `pop` module with today's exact v3 L1 / L4 code and config, and `climb` wraps v3 L12.
+
+**Art (production, made after t151u; held locally in `art/v1/games/monkey/v4/`, see its README):**
+- L1, L2, L7: none (today's art). L3–L5 reuse today's `snow`, `candy` and `night` scenes (`src/assets/backgrounds/*.webp` + `-land`).
+- Steering sky: `steer-sky-bottom` + `steer-sky-tile` (vertically seamless, repeat) + `steer-sky-top` (sunset), `steer-canopy`, `cloud-puff-*`, and `banana-cloud` to land on. The stack is kept as separate images, never one bitmap > 4096 px.
+- Side branches: `branch-side-{left,right}-{long,short}` (recut from the finale branch; hit boxes are in `layout.json`).
+- Bananas: single, upright, bunch, peeled ×3 (munch). Rope: tile, caps, knot. See-through balloon: banana / empty, in today's silhouette.
+- Rive `rive/monkey-v4.riv` = v3 + `clap`, `munch` (triggers), and `leanLeft` / `leanRight` (bools while flying). It is pixel-identical to v3 for every v3 input.
+- The mock and stills still show the round-3 prototypes.
+
+**DECIDED (Erez t151u, recommended answers):**
+1. Pop levels: exactly v3 L1 / L4. Today's L2–3 / L5–6 variants become **replay options in Phase 2**.
+2. Finale: exactly as today. Bananas at the top are an optional cosmetic nice-to-have only (no flag).
+3. 7 levels. Copy the tune stays in Phase 2.
+
+#### Level redesign: a functional twist in every level — 12-level source plan — **superseded by "Level redesign v4" above** (kept for the per-level detail; 2026-12-01, not approved)
 
 **Why:** Erez, 2026-12-01: the current levels are **"very boring"**. Every level today is the same action (pop the matching balloon) with a cosmetic change (colour → shape → glow → swap). Erez wants **a twist in every level that changes what the child does** (t84u/t85u, §10.2). This redesign builds the 12 levels from the seven functional twists in §10.1. It leads with the three favourites: **#2 build the bunch → rise to a banana**, **#3 tap birds away**, **#4 steer through the jungle**.
 
@@ -558,7 +645,6 @@ Colours: red, blue, yellow, green, orange, purple, pink. Shapes: heart, star, mo
 **Stars:** still no strikes. **OPEN QUESTION:** keep 3 stars always, or base stars on something non-punishing (e.g. a bonus golden banana you can catch)?
 
 ---
-
 ### 7.5 Giraffe — Leaves small → big
 
 #### Status: **PROPOSED** (one-line idea "tap leaves smallest to biggest"; not designed)
@@ -726,7 +812,7 @@ Erez (t84u): *"How can we make the balloon game more interesting. We need a twis
 | 6 | **What comes next (pattern)** | A short string of balloons in a pattern (red-blue-red-blue-?) hangs from the monkey's hand; pop the balloon in the sky that completes it. | next best |
 | 7 | **Counting basket** | A basket under the monkey shows N empty spots (dots, not numbers). Tap balloons to drop them into the basket; at N it closes and **won't take more** (extra balloons bounce off) — so counting is real, not "pop until done". | ok |
 
-Bot's ranking: **2, 3, 4** first, then **1** and **6**. A level-by-level plan using all seven is in §7.4 "Level redesign" (PROPOSED). **OPEN QUESTION:** approve it for a design sheet?
+Bot's ranking: **2, 3, 4** first, then **1** and **6**. A level-by-level plan using all seven is in §7.4 "Level redesign" (PROPOSED). **Update 2026-12-02:** after a trim (t145u) and Erez's reviews (t147u, t149u, t150u), **round 3 Phase 1** opens with two of today's pop levels (colour, shape). It then uses #5 pairs (rope), track-the-banana, #6 pattern and #4 steering (vertical, branches from the sides); the finale stays the climb. #1 inflate (size = height), drag & tie and swipe wind are rejected (t150u). #3 birds, #7 basket and #2 outlines are dropped or held. Design sheet and mockup are in `games/monkey-balloons/redesign-v4/`. Phase 1 **APPROVED-BY-EREZ** (t151u); Phase 2 still PROPOSED.
 
 ### 10.2 First twist list — REJECTED or doubted by Erez (t85u), with his reasons
 The first list had nine ideas. Erez commented on items 3–9 (items 1–2 got no comment). Item names below are reconstructed from his comments — **Erez/Grok Bot to confirm the exact wording from the chat**:
@@ -795,7 +881,7 @@ From `docs/jungle-twist-options.md` after the leaf twist was rejected: (1) **Pat
 ---
 
 ## 11. Open questions for Erez
-1. **Balloon levels are "very boring" (Erez, 2026-12-01):** approve the proposed 12-level redesign in §7.4 (bunch, inflate, counting basket, birds, pattern, pairs, steering finale) as the basis for a design sheet + moving mockup? Change the order or drop any twist? Does steering replace the current 8-pop climb on level 12, or follow it? Is the small end-of-level rise to the banana on bunch levels OK given the "fly only in the finale" rule? Still **PROPOSED**, awaiting his pick.
+1. **Balloon levels are "very boring" (Erez, 2026-12-01):** approve the proposed 12-level redesign in §7.4 (bunch, inflate, counting basket, birds, pattern, pairs, steering finale) as the basis for a design sheet + moving mockup? Change the order or drop any twist? Does steering replace the current 8-pop climb on level 12, or follow it? Is the small end-of-level rise to the banana on bunch levels OK given the "fly only in the finale" rule? Still **PROPOSED**, awaiting his pick. **Superseded:** the round 3 7-level Phase 1 in §7.4 was approved (t151u), and its three questions are decided there.
 2. **Monkey play-area size:** Erez reported a preview where Monkey Balloons had less screen and the top balloons sat lower than on `main`. Confirm it is fixed on `main` / from the home screen, and whether any further framing change is wanted.
 3. **Hub art:** keep the current top-down pen map, or move to the art v1 side-view park meadow (needs pen stations)?
 4. **Turtle:** shape-to-area + pattern shells combined ("fix the turtle's shell"), or another mix? Does the star path stay as the finale? (Scene is dusk beach.)

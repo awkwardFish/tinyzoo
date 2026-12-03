@@ -53,10 +53,13 @@ test('shows idle, a miss, a pop, and Next', async ({ page }) => {
     )
   })
   await page.goto('/')
+  await page.locator('.title:not(.preparing)').waitFor()
   await page.getByRole('button', { name: 'Play' }).tap({ force: true })
+  await page.locator('.hub-screen:not(.preparing)').waitFor()
   await page.locator('[data-animal="monkey"]').tap({ force: true })
   // The monkey opens the level map; start the unlocked level.
   // v4: v3 L3 left the list; the first level (v3 L1) is the demo, then Next opens v3 L4 (map level 2).
+  await page.locator('.screen:not(.preparing) .level-node').first().waitFor()
   await page.locator('.level-node.current').click({ force: true })
   await expect(page.locator('.monkey-game')).toHaveAttribute('data-level', '1')
   await expect(page.locator('.hold')).toBeVisible()
@@ -108,6 +111,7 @@ test('shows idle, a miss, a pop, and Next', async ({ page }) => {
   const next = page.getByRole('button', { name: 'Next' })
   await next.tap({ force: true })
   await expect(page.locator('.level-map')).toBeVisible({ timeout: 5_000 })
+  await page.locator('.screen:not(.preparing) .level-node').first().waitFor()
   await page.locator('.level-node[data-v3="4"]').tap({ force: true })
   await expect(page.locator('.monkey-game')).toHaveAttribute('data-level', '4', { timeout: 5_000 })
   await expect(page.locator('.hold')).toBeVisible()

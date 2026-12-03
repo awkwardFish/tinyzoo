@@ -12,6 +12,7 @@ for (const size of SIZES) {
   test(`zoo hub at ${size.width}x${size.height}`, async ({ page }) => {
     await page.setViewportSize({ width: size.width, height: size.height })
     await page.goto('/')
+    await page.locator('.title:not(.preparing)').waitFor()
     const play = page.getByRole('button', { name: 'Play' })
     if (size.width < 900) await play.tap({ force: true })
     else await play.click({ force: true })

@@ -1,10 +1,11 @@
 import { SCENE_SRC } from '../assets/scenes.ts'
-import type { AppContext } from '../app.ts'
+import type { AppContext, Mounted } from '../app.ts'
 import { type AnimalId } from '../core/types.ts'
 import { GAMES } from '../games/registry.ts'
-import { createRig, fitRig, greetOnce, rigSeen, type Rig } from '../fx/rive.ts'
+import { createRig, fitRig, greetOnce, preloadRig, rigSeen, warmRuntime, type Rig } from '../fx/rive.ts'
 import { createSun } from '../ui/hold.ts'
 import { preloadScene } from '../ui/layeredScene.ts'
+import { atMost, decodeIn, pause as wait, warmImages } from '../ui/preload.ts'
 import { iconBook, iconStar } from '../ui/icons.ts'
 
 /** Small stills of each animal's rest pose (scripts/make-hub-stills.mjs), at 160, 320 and 480 px wide. */
@@ -15,7 +16,29 @@ function stillSet(id: AnimalId): string {
   return STILL_WIDTHS.map((w) => `${STILLS[`../assets/hub-stills/${id}-${w}.webp`]} ${w}w`).join(', ')
 }
 
-const pause = (ms: number) => new Promise<void>((resolve) => window.setTimeout(resolve, ms))
+const pause = wait
+
+/** Which still file the browser will pick for a pen drawn `css` px wide on this screen. */
+function stillFor(id: AnimalId, css: number): string {
+  const want = css * (window.devicePixelRatio || 1)
+  const w = STILL_WIDTHS.find((x) => x >= want) ?? STILL_WIDTHS[STILL_WIDTHS.length - 1]!
+  return STILLS[`../assets/hub-stills/${id}-${w}.webp`]!
+}
+
+/**
+ * Ahead of the zoo (from the title, while it is idle): its painting for this orientation and each pen's
+ * still at the size it will be drawn, decoded, so Play opens the zoo complete.
+ */
+export function warmHub(): Promise<void> {
+  const wide = window.innerWidth > window.innerHeight
+  const photo = wide ? SCENE_SRC.hubLand : SCENE_SRC.hub
+  const [nw, nh] = wide ? [1280, 720] : [720, 1280]
+  const scale = Math.max(window.innerWidth / nw, window.innerHeight / nh)
+  const dw = nw * scale
+  const dh = nh * scale
+  const stills = LAYOUT.filter((id) => !rigSeen(id)).map((id) => stillFor(id, wide ? WIDE[id].s * dw * 0.84 : Math.min(0.26 * dw * 0.84, (0.15 * dh * 0.9 * 876) / 985)))
+  return warmImages([photo, ...stills], 'high')
+}
 
 /** Reading order. A wide screen lays these in four columns, each on its own pen. */
 const LAYOUT: AnimalId[] = ['hippo', 'turtle', 'giraffe', 'panda', 'lion', 'monkey', 'elephant', 'penguin']
@@ -44,7 +67,7 @@ const WIDE: Record<AnimalId, { x: number; y: number; cx: number; cy: number; rx:
   penguin: { x: 0.819, y: 0.728, cx: 0.819, cy: 0.683, rx: 0.088, ry: 0.1, s: 0.12 },
 }
 
-export function mountHub(screen: HTMLElement, ctx: AppContext): () => void {
+export function mountHub(screen: HTMLElement, ctx: AppContext): Mounted {
   screen.classList.add('hub-screen')
   screen.dataset.screen = 'hub'
   // Only the painting for this orientation loads; the other loads if the phone turns.
@@ -244,11 +267,22 @@ export function mountHub(screen: HTMLElement, ctx: AppContext): () => void {
     const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection
     if (connection?.saveData) return
     await Promise.all([...stills.values()].map((still) => still.decode().catch(() => undefined)))
-    await pause(1200)
-    await new Promise<void>((resolve) => {
-      if ('requestIdleCallback' in window) window.requestIdleCallback(() => resolve(), { timeout: 2000 })
-      else resolve()
-    })
+    // First what a tap needs next: each playable game's scene, its animal file and its first level's
+    // art, starting as soon as the zoo is up (the engine itself loaded during the title).
+    warmRuntime()
+    const games = (['elephant', 'monkey', 'hippo'] as AnimalId[]).filter((id) => LAYOUT.includes(id))
+    for (const id of [...games, ...LAYOUT.filter((id) => !games.includes(id))]) {
+      const game = GAMES[id]
+      if (gone) return
+      if (!game.available || !game.create) continue
+      const controller = new AbortController()
+      background.set(id, controller)
+      await atMost(
+        Promise.all([game.scene ? preloadScene(game.scene) : null, preloadRig(id, controller.signal, game.rigFile), game.warm?.({ hippoTray: ctx.save.data.hippo })]),
+        20000,
+      )
+    }
+    if (!stills.size) return
     const order = [...LAYOUT].sort((a, b) => Number(Boolean(GAMES[b].create)) - Number(Boolean(GAMES[a].create)))
     for (const id of order) {
       if (gone) return
@@ -260,17 +294,31 @@ export function mountHub(screen: HTMLElement, ctx: AppContext): () => void {
       await Promise.race([rig.ready, pause(20000)])
     }
   }
-  if (stills.size) void wake()
+  void wake()
 
   const onReset = () => paintStars()
   window.addEventListener('tinyzoo-progress-reset', onReset)
   ctx.speak('hub')
 
-  return () => {
+  // Shown in one go: the painting and every pen's animal (a still, or a live one already loaded) drawn.
+  const photo = () => (screen.clientWidth > screen.clientHeight ? widePhoto : tallPhoto)
+  const loaded = (img: HTMLImageElement) =>
+    img.complete && img.naturalWidth > 0 ? Promise.resolve() : new Promise<void>((done) => img.addEventListener('load', () => done(), { once: true }))
+  const frame = () => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())))
+  const ready = Promise.all([
+    loaded(photo()).then(() => photo().decode().catch(() => undefined)),
+    decodeIn(pens),
+    ...[...rigs].filter(([id]) => !stills.has(id)).map(([, rig]) => atMost(rig.ready, 3000)),
+  ]).then(frame)
+
+  return {
+    cleanup: () => {
     gone = true
     for (const [id, controller] of background) if (id !== chosen) controller.abort()
     observer.disconnect()
     for (const rig of rigs.values()) rig.destroy()
     window.removeEventListener('tinyzoo-progress-reset', onReset)
+    },
+    ready,
   }
 }

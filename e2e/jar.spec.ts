@@ -22,13 +22,16 @@ async function boot(page: Page, level: number, width: number, height: number) {
     )
   }, level)
   await page.goto('/')
+  await page.locator('.title:not(.preparing)').waitFor()
   const play = page.getByRole('button', { name: 'Play' })
   if (width < 900) await play.tap({ force: true })
   else await play.click({ force: true })
   const monkey = page.locator('[data-animal="monkey"]')
+  await page.locator('.hub-screen:not(.preparing)').waitFor()
   if (width < 900) await monkey.tap({ force: true })
   else await monkey.click({ force: true })
   // The monkey opens the level map; start the unlocked level.
+  await page.locator('.screen:not(.preparing) .level-node').first().waitFor()
   await page.locator('.level-node.current').click({ force: true })
   await expect(page.locator('.hold')).toBeVisible()
 }

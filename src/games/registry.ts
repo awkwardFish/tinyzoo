@@ -1,6 +1,6 @@
 import type { AnimalId } from '../core/types.ts'
 import { createElephantGame } from './elephant/view.ts'
-import { createHippoGame } from './hippo/view.ts'
+import { createHippoGame, warmHippo } from './hippo/view.ts'
 import { createMonkeyGame } from './monkey/view.ts'
 import type { GameModule } from './types.ts'
 
@@ -46,6 +46,7 @@ export const GAMES: Record<AnimalId, GameModule> = {
     hint: 'hippoHint',
     win: 'hippoWin',
     scene: 'hippo',
+    warm: warmHippo,
     create: createHippoGame,
   },
   turtle: asleep('turtle'),

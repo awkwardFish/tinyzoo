@@ -101,3 +101,7 @@
 .mk4-banana { filter: drop-shadow(0 4px 3px rgba(80, 50, 0, 0.25)); }
 
 .monkey-game > .mk4-banana-fly { position: absolute; left: 0; top: 0; z-index: 8; pointer-events: none; transform-origin: 50% 50%; }
+
+/* Level switches: the level fades in over the clearing once its pictures are decoded (view.ts openLevel). */
+.monkey-game.mk-enter { animation: screen-in 0.22s ease-out both; }
+.reduce-motion .monkey-game.mk-enter { animation: none; }

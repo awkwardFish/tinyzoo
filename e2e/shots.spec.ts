@@ -24,6 +24,7 @@ async function openZoo(page: Page, width: number, height: number) {
     )
   })
   await page.goto('/')
+  await page.locator('.title:not(.preparing)').waitFor()
   const play = page.getByRole('button', { name: 'Play' })
   if (width < 900) await play.tap({ force: true })
   else await play.click({ force: true })
@@ -39,6 +40,7 @@ test('capture elephant, play, map, and hub', async ({ page }) => {
   test.setTimeout(180_000)
   for (const size of SIZES) {
     await openZoo(page, size.width, size.height)
+    await page.locator('.hub-screen:not(.preparing)').waitFor()
     await tap(page, '[data-animal="elephant"]', size.width)
     await expect(page.locator('.card.up').first()).toBeVisible({ timeout: 8_000 })
     const pawsOnArt = await page.evaluate(() => {
@@ -55,9 +57,12 @@ test('capture elephant, play, map, and hub', async ({ page }) => {
     await page.screenshot({ path: `${ARTIFACTS}/elephant-${size.name}.png`, animations: 'disabled' })
 
     await page.goto('/')
+    await page.locator('.title:not(.preparing)').waitFor()
     await tap(page, 'button[aria-label="Play"]', size.width)
+    await page.locator('.hub-screen:not(.preparing)').waitFor()
     await tap(page, '[data-animal="monkey"]', size.width)
     // The monkey opens the level map; start the unlocked level.
+    await page.locator('.screen:not(.preparing) .level-node').first().waitFor()
     await page.locator('.level-node.current').click({ force: true })
     await expect(page.locator('.hold')).toBeVisible()
     await page.waitForTimeout(500)
@@ -91,6 +96,7 @@ test('capture elephant, play, map, and hub', async ({ page }) => {
         { level: 12, name: 'jungle' },
       ]
       for (const scene of scenes) {
+        await page.locator('.screen:not(.preparing) .level-node').first().waitFor()
         await tap(page, `.level-node[data-v3="${scene.level}"]`, size.width)
         await expect(page.locator('.monkey-game')).toHaveAttribute('data-scene', scene.name)
         await expect(page.locator('.hold')).toBeVisible()
@@ -100,6 +106,7 @@ test('capture elephant, play, map, and hub', async ({ page }) => {
       }
       if (size.name === '390') {
         await tap(page, 'button[aria-label="Levels"]', size.width)
+        await page.locator('.screen:not(.preparing) .level-node').first().waitFor()
         await tap(page, '.level-node[data-level="1"]', size.width)
         await expect(page.locator('.hold')).toBeVisible()
         for (let filled = 1; filled <= 4; filled++) {
@@ -128,6 +135,7 @@ test('capture elephant, play, map, and hub', async ({ page }) => {
     }
 
     await page.goto('/')
+    await page.locator('.title:not(.preparing)').waitFor()
     await tap(page, 'button[aria-label="Play"]', size.width)
     await expect(page.locator('.hub-screen')).toBeVisible()
     await page.screenshot({ path: `${ARTIFACTS}/hub-${size.name}.png`, animations: 'disabled' })
@@ -152,7 +160,9 @@ test('capture elephant, play, map, and hub', async ({ page }) => {
   ]) {
     await page.setViewportSize({ width: size.width, height: size.height })
     await page.goto('/')
+    await page.locator('.title:not(.preparing)').waitFor()
     await tap(page, 'button[aria-label="Play"]', size.width)
+    await page.locator('.hub-screen:not(.preparing)').waitFor()
     await tap(page, '[data-animal="monkey"]', size.width)
     await expect(page.locator('.level-node.locked')).toHaveCount(6)
     await page.screenshot({ path: `${ARTIFACTS}/map-fresh-${size.name}.png`, animations: 'disabled' })
@@ -177,7 +187,9 @@ test('capture elephant, play, map, and hub', async ({ page }) => {
   ]) {
     await page.setViewportSize({ width: size.width, height: size.height })
     await page.goto('/')
+    await page.locator('.title:not(.preparing)').waitFor()
     await tap(page, 'button[aria-label="Play"]', size.width)
+    await page.locator('.hub-screen:not(.preparing)').waitFor()
     await tap(page, '[data-animal="monkey"]', size.width)
     // v3 save: reached L6 -> v4 levels 1-2 open; v3 L1's stars carry to level 1.
     await expect(page.locator('.level-node.done')).toHaveCount(1)

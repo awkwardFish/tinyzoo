@@ -70,5 +70,7 @@ export interface GameModule {
   scene?: LayeredSceneId
   /** The animal's Rive file this game uses, when it is not the app-wide one (preloaded with the scene). */
   rigFile?: RigFile
+  /** Load ahead (from the zoo, while it is idle) the art the game's first screen shows besides its scene and animal. */
+  warm?: (progress: { hippoTray: number }) => Promise<void>
   create?: (api: GameApi) => RunningGame
 }

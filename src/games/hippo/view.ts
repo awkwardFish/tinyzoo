@@ -8,6 +8,7 @@
 import { createRig, type Rig } from '../../fx/rive.ts'
 import { iconHand } from '../../ui/icons.ts'
 import { mountLayeredScene, type LayeredScene } from '../../ui/layeredScene.ts'
+import { warmImages } from '../../ui/preload.ts'
 import type { GameApi, RunningGame } from '../types.ts'
 import { HIPPO_ART, TRAY_ART, layoutFor, type Insets, type Layout } from './layout.ts'
 import {
@@ -44,6 +45,17 @@ function art(rel: string): string {
 const toyArt = (colour: string, shape: string) => art(`toys/toy_${COLOUR_NAME[colour as 'R']}_${shape}.webp`)
 const trayArt = (level: Level) => art(`tray/bank/assembled_${level.w}x${level.h}.webp`)
 const doorArt = (d: Level['doors'][number]) => art(`doors/door_${COLOUR_NAME[d.colour]}_${d.length}_${d.side.toLowerCase()}.webp`)
+
+/**
+ * Ahead of the game (from the zoo, while it is idle): the art the first tray shows (tray, toys, doors,
+ * rocks) and Hippo's water overlay, decoded, so the game opens complete.
+ */
+export function warmHippo(progress: { hippoTray: number }): Promise<void> {
+  const level = LEVELS[Math.min(TRAY_COUNT, Math.max(1, progress.hippoTray)) - 1]!
+  const srcs = [trayArt(level), ...level.toys.map((t) => toyArt(t.colour, t.shape)), ...level.doors.map(doorArt), art('fx/waterline.webp'), art('fx/ripples.webp')]
+  if (level.rocks.length) srcs.push(art('rock.webp'))
+  return warmImages(srcs)
+}
 
 /** Door sprites (doors/doors.json v4): overhang on the rim each side, pride past the outer edge. */
 const DOOR = { overhang: 56, pride: 44 } as const

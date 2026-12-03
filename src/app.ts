@@ -13,6 +13,20 @@ import { openSettings } from './ui/settings.ts'
 
 export type Route = { name: 'title' } | { name: 'hub' } | { name: 'play'; animal: AnimalId }
 
+/**
+ * A mounted screen. `ready` resolves when everything it shows first is decoded and drawn; until then it
+ * stays hidden and the previous screen stays up, so a screen never appears half-drawn.
+ */
+export interface Mounted {
+  cleanup: () => void
+  ready?: Promise<unknown>
+}
+/** The soft fade between screens (ms), and how long a switch may take before the loader shows. */
+const FADE_MS = 220
+const LOADER_AFTER_MS = 1000
+/** Never wait longer than this for a screen: a very slow network still gets it, with the loader meanwhile. */
+const READY_CAP_MS = 60000
+
 export interface AppContext {
   audio: AudioEngine
   save: SaveStore
@@ -43,7 +57,24 @@ export function boot(root: HTMLElement) {
     document.documentElement.classList.toggle('reduce-motion', value)
   })
 
-  let cleanup = () => {}
+  /** Screens mounted but not shown yet (dropped if the child moves on first). */
+  const pending: Array<() => void> = []
+  /** The screen on show and how to stop it. A screen's cleanup runs when it leaves the page. */
+  let current: { el: HTMLElement; cleanup: () => void } | null = null
+  let switchId = 0
+  let loader: HTMLElement | null = null
+  const showLoader = (on: boolean) => {
+    if (on && !loader) {
+      loader = document.createElement('div')
+      loader.className = 'soft-loader'
+      loader.setAttribute('aria-hidden', 'true')
+      loader.innerHTML = '<i></i><i></i><i></i>'
+      root.insertBefore(loader, particles.canvas)
+    } else if (!on && loader) {
+      loader.remove()
+      loader = null
+    }
+  }
   const ctx: AppContext = {
     audio,
     save,
@@ -56,18 +87,46 @@ export function boot(root: HTMLElement) {
       openSettings(audio, save)
     },
     go: (route) => {
-      cleanup()
+      const id = ++switchId
       hand.hide()
       particles.clear()
       audio.cancelSpeech()
       document.querySelector('.settings-scrim')?.remove()
-      root.querySelector('.screen')?.remove()
+      // The screen on show stays up (inert, still drawn) until the next one is ready. A screen that was
+      // still preparing when the child moved on is dropped at once.
+      const old = current
+      for (const el of Array.from(root.querySelectorAll<HTMLElement>('.screen'))) if (el !== old?.el) el.remove()
+      for (const stop of pending.splice(0)) stop()
+      old?.el.classList.add('leaving')
       const screen = document.createElement('div')
-      screen.className = 'screen'
+      screen.className = 'screen preparing'
       root.insertBefore(screen, particles.canvas)
-      if (route.name === 'title') cleanup = mountTitle(screen, ctx)
-      else if (route.name === 'hub') cleanup = mountHub(screen, ctx)
-      else cleanup = mountPlay(screen, ctx, route.animal)
+      const mounted: Mounted =
+        route.name === 'title' ? mountTitle(screen, ctx) : route.name === 'hub' ? mountHub(screen, ctx) : mountPlay(screen, ctx, route.animal)
+      pending.push(mounted.cleanup)
+      const slow = window.setTimeout(() => {
+        if (id === switchId) showLoader(true)
+      }, LOADER_AFTER_MS)
+      const reveal = () => {
+        window.clearTimeout(slow)
+        if (id !== switchId) return
+        showLoader(false)
+        pending.splice(pending.indexOf(mounted.cleanup), 1)
+        current = { el: screen, cleanup: mounted.cleanup }
+        screen.classList.remove('preparing')
+        screen.classList.add('entering')
+        const done = () => {
+          screen.classList.remove('entering')
+          if (old) {
+            old.el.remove()
+            old.cleanup()
+          }
+        }
+        if (reduced) done()
+        else window.setTimeout(done, FADE_MS + 30)
+      }
+      if (mounted.ready) void Promise.race([mounted.ready.catch(() => undefined), new Promise((done) => window.setTimeout(done, READY_CAP_MS))]).then(reveal)
+      else reveal()
     },
   }
 
@@ -76,7 +135,8 @@ export function boot(root: HTMLElement) {
   ctx.go({ name: 'title' })
 
   return () => {
-    cleanup()
+    current?.cleanup()
+    for (const stop of pending.splice(0)) stop()
     stopWatch()
   }
 }

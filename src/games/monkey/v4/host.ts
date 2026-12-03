@@ -53,6 +53,16 @@ const SEAT = {
 
 export const isLand = (w: number, h: number) => w >= h
 
+/**
+ * The pictures a level shows on its first frame (for this orientation), so the game can decode them
+ * before it switches to the level: the painting, or the start of the rising sky.
+ */
+export function levelArt(scene: string, w: number, h: number): string[] {
+  if (scene === 'snow' || scene === 'candy' || scene === 'night') return [PAINTING[scene][isLand(w, h) ? 'land' : 'portrait']]
+  if (scene === 'sky') return ['steer-sky-bottom', 'steer-canopy', 'branch-side-left-short', 'branch-side-right-short', 'banana-single', 'cloud-puff-1', 'cloud-puff-2'].map(v4Art)
+  return []
+}
+
 export function mountPainting(host: HTMLElement, scene: Painting): HTMLElement {
   const el = document.createElement('div')
   el.className = 'mk4-painting'

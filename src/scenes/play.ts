@@ -1,19 +1,20 @@
 import { createRig, preloadRig, type Rig } from '../fx/rive.ts'
 import { mountLayeredScene, preloadScene, type LayeredScene } from '../ui/layeredScene.ts'
-import type { AppContext } from '../app.ts'
+import type { AppContext, Mounted } from '../app.ts'
 import type { AnimalId } from '../core/types.ts'
 import { GAMES } from '../games/registry.ts'
 import type { GameApi, RunningGame, WinDetail } from '../games/types.ts'
 import { idleWatch } from '../ui/hand.ts'
+import { decodeIn } from '../ui/preload.ts'
 import { iconBack, iconHome, iconNext, iconReplay, iconStar } from '../ui/icons.ts'
 
 const pause = (ms: number) => new Promise<void>((resolve) => window.setTimeout(resolve, ms))
 
-export function mountPlay(screen: HTMLElement, ctx: AppContext, animal: AnimalId): () => void {
+export function mountPlay(screen: HTMLElement, ctx: AppContext, animal: AnimalId): Mounted {
   const game = GAMES[animal]
   if (!game.available || !game.create) {
-    ctx.go({ name: 'hub' })
-    return () => {}
+    window.setTimeout(() => ctx.go({ name: 'hub' }))
+    return { cleanup: () => {} }
   }
 
   screen.classList.add('play-screen', `play-${animal}`)
@@ -160,20 +161,18 @@ export function mountPlay(screen: HTMLElement, ctx: AppContext, animal: AnimalId
           () => ctx.speak(game.hint),
         )
 
-  // Scene and animal first: keep the screen empty (back button aside) until the scene's layers are
-  // decoded and the animal's Rive file is loaded, then start the game so they fade in together. A very slow network still gets the game after
-  // a while, rather than an empty screen forever.
+  // Scene and animal together: the screen stays hidden (app.ts keeps the zoo up meanwhile) until the
+  // scene's layers are decoded, the animal's Rive file is loaded and the game's first screen has drawn.
+  // The zoo usually loaded all of this ahead, so this is quick; a slow network shows the soft loader.
   const enter = async () => {
     if (game.scene) {
-      screen.classList.add('scene-wait')
-      const loader = document.createElement('div')
-      loader.className = 'scene-loader'
-      loader.setAttribute('aria-hidden', 'true')
-      screen.append(loader)
-      await Promise.race([Promise.all([preloadScene(game.scene), preloadRig(animal, undefined, game.rigFile)]), pause(15000)])
+      await Promise.race([
+        Promise.all([preloadScene(game.scene), preloadRig(animal, undefined, game.rigFile), game.warm?.({ hippoTray: ctx.save.data.hippo })]),
+        // A slow network keeps the soft loader up rather than showing the game without its animal.
+        pause(60000),
+      ])
       if (stopped) return
       start()
-      // The files are in memory now; give the mounted scene and animal a moment to draw before showing them.
       const layers = Array.from(screen.querySelectorAll<HTMLImageElement>('.layered-scene img')).filter((img) => !img.hidden && img.getAttribute('src'))
       const animalDrawn = async () => {
         for (let t = 0; t < 1500; t += 50) {
@@ -182,21 +181,19 @@ export function mountPlay(screen: HTMLElement, ctx: AppContext, animal: AnimalId
           await pause(50)
         }
       }
-      await Promise.race([Promise.all([...layers.map((img) => img.decode().catch(() => undefined)), animalDrawn()]), pause(1500)])
-      if (stopped) return
-      loader.remove()
-      screen.classList.add('scene-in')
-      screen.classList.remove('scene-wait')
-      window.setTimeout(() => screen.classList.remove('scene-in'), 400)
+      await Promise.race([Promise.all([...layers.map((img) => img.decode().catch(() => undefined)), decodeIn(stage), animalDrawn()]), pause(1500)])
     } else start()
   }
-  void enter()
+  const ready = enter()
 
-  return () => {
-    stopped = true
-    stopIdle()
-    session?.unmount()
-    celeRig?.destroy()
-    backdrop?.destroy()
+  return {
+    cleanup: () => {
+      stopped = true
+      stopIdle()
+      session?.unmount()
+      celeRig?.destroy()
+      backdrop?.destroy()
+    },
+    ready,
   }
 }

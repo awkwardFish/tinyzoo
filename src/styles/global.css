@@ -43,8 +43,47 @@ button:focus-visible, .sun:focus-visible {
   position: absolute;
   inset: 0;
   overflow: hidden;
-  animation: scene-in 0.35s ease;
 }
+/* Screen switches (app.ts go): the next screen waits hidden until everything it shows is decoded and
+   drawn, then fades in over the one on show, which leaves after the fade. */
+.screen.preparing { opacity: 0; pointer-events: none; }
+/* main's zoo measures its pens on a screen scaled to 0.985 (its old zoom-in entry), so they are drawn
+   1.5% smaller than the painting's spots. Measuring at the same scale keeps the zoo exactly as on main. */
+.hub-screen.preparing { transform: scale(0.985); }
+.screen.leaving { pointer-events: none; }
+.screen.entering { animation: screen-in 0.22s ease-out both; }
+@keyframes screen-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.reduce-motion .screen.entering { animation: none; }
+/* Only when a switch takes over a second (a slow network): three soft balloons bob, nothing spins. */
+.soft-loader {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 60;
+  display: flex;
+  gap: 10px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  animation: screen-in 0.3s ease-out both;
+}
+.soft-loader i {
+  width: 18px;
+  height: 22px;
+  border-radius: 50% 50% 48% 48%;
+  background: #ff6b7d;
+  box-shadow: inset -3px -4px 0 rgba(0, 0, 0, 0.12), 0 4px 8px rgba(80, 40, 20, 0.18);
+  animation: soft-bob 1.2s ease-in-out infinite;
+}
+.soft-loader i:nth-child(2) { background: #ffd23a; animation-delay: 0.15s; }
+.soft-loader i:nth-child(3) { background: #3aa0ff; animation-delay: 0.3s; }
+@keyframes soft-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+.reduce-motion .soft-loader i { animation: none; }
 
 .fx, .hand {
   position: fixed;

@@ -25,9 +25,12 @@ test('balloons keep coming, a few at a time', async ({ page }) => {
     )
   })
   await page.goto('/')
+  await page.locator('.title:not(.preparing)').waitFor()
   await page.getByRole('button', { name: 'Play' }).click({ force: true })
+  await page.locator('.hub-screen:not(.preparing)').waitFor()
   await page.locator('[data-animal="monkey"]').click({ force: true })
   // The monkey opens the level map; start the unlocked level.
+  await page.locator('.screen:not(.preparing) .level-node').first().waitFor()
   await page.locator('.level-node.current').click({ force: true })
   await expect(page.locator('.hold')).toBeVisible()
   await expect(page.locator('.monkey-game')).toHaveAttribute('data-ready', 'yes', { timeout: 15_000 })

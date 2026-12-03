@@ -15,7 +15,9 @@ test('landscape wrong tap, then a match', async ({ page }) => {
     localStorage.setItem('tinyzoo.save.v2', JSON.stringify(save))
   }, v4Save())
   await page.goto('/')
+  await page.locator('.title:not(.preparing)').waitFor()
   await page.getByRole('button', { name: 'Play' }).click({ force: true })
+  await page.locator('.hub-screen:not(.preparing)').waitFor()
   await page.locator('[data-animal="monkey"]').click({ force: true })
   // The monkey opens the level map; start the unlocked level.
   // v4: v3 L9 left the list; v3 L4 (map level 2) has the same wrong-tap-then-match flow.

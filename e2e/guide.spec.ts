@@ -80,9 +80,12 @@ test('level 1 into the level 2 picture', async ({ page }) => {
     )
   })
   await page.goto('/')
+  await page.locator('.title:not(.preparing)').waitFor()
   await page.getByRole('button', { name: 'Play' }).tap({ force: true })
+  await page.locator('.hub-screen:not(.preparing)').waitFor()
   await page.locator('[data-animal="monkey"]').tap({ force: true })
   // The monkey opens the level map; start the unlocked level.
+  await page.locator('.screen:not(.preparing) .level-node').first().waitFor()
   await page.locator('.level-node.current').click({ force: true })
   await expect(page.locator('.hold')).toBeVisible()
   await page.waitForTimeout(800)
@@ -92,6 +95,7 @@ test('level 1 into the level 2 picture', async ({ page }) => {
   await page.getByRole('button', { name: 'Next' }).click({ force: true })
   await expect(page.locator('.level-map')).toBeVisible({ timeout: 5_000 })
   // v4: map level 2 runs v3 L4 (Pop the shape) unchanged.
+  await page.locator('.screen:not(.preparing) .level-node').first().waitFor()
   await page.locator('.level-node[data-v3="4"]').click({ force: true })
   await expect(page.locator('.monkey-game')).toHaveAttribute('data-level', '4', { timeout: 5_000 })
   await expect(page.locator('.hold')).toHaveAttribute('data-rule', 'shape')

@@ -1,11 +1,14 @@
 import { CHARACTER_SRC } from '../assets/characters.ts'
 import { SCENE_SRC } from '../assets/scenes.ts'
-import type { AppContext } from '../app.ts'
+import type { AppContext, Mounted } from '../app.ts'
+import { warmRuntime } from '../fx/rive.ts'
+import { atMost, decodeIn, saveData, warmImage, whenIdle } from '../ui/preload.ts'
+import { warmHub } from './hub.ts'
 import { iconPlay } from '../ui/icons.ts'
 import { createSun } from '../ui/hold.ts'
 import { idleWatch } from '../ui/hand.ts'
 
-export function mountTitle(screen: HTMLElement, ctx: AppContext): () => void {
+export function mountTitle(screen: HTMLElement, ctx: AppContext): Mounted {
   screen.classList.add('title')
   screen.dataset.screen = 'title'
   screen.style.setProperty('--scene', `url("${SCENE_SRC.elephant}")`)
@@ -53,5 +56,23 @@ export function mountTitle(screen: HTMLElement, ctx: AppContext): () => void {
     () => ctx.speak('welcome'),
     5000,
   )
-  return () => stopIdle()
+  // Shown in one go: the painting and the three animals decoded first.
+  const ready = Promise.all([decodeIn(screen), warmImage(SCENE_SRC.elephant, 'high')])
+  // While the child looks at the title: the animation engine (loaded once, early) and the zoo's
+  // painting and animal stills, so Play opens a complete zoo.
+  let gone = false
+  void ready.then(() =>
+    whenIdle(() => {
+      if (gone) return
+      warmRuntime()
+      if (!saveData()) void atMost(warmHub(), 20000)
+    }),
+  )
+  return {
+    cleanup: () => {
+      gone = true
+      stopIdle()
+    },
+    ready,
+  }
 }

@@ -31,7 +31,9 @@ import {
 } from './logic.ts'
 import type { MonkeyLevels } from './progress.ts'
 import { LEVEL_LIST, levelDef, nextLevel, type LevelDef, type LevelId } from './levels.ts'
-import type { V4Context, V4Level } from './v4/host.ts'
+import { levelArt, type V4Context, type V4Level } from './v4/host.ts'
+import { atMost, saveData, warmImages, whenIdle } from '../../ui/preload.ts'
+import { preloadScene } from '../../ui/layeredScene.ts'
 import { createTwins } from './v4/twins.ts'
 import { createTrack } from './v4/track.ts'
 import { createPattern } from './v4/pattern.ts'
@@ -475,6 +477,12 @@ export function createMonkeyGame(api: GameApi): RunningGame {
           if (i % 2 === 1) tile.style.transform = 'scaleY(-1)'
           trunk.append(tile)
         }
+        // The pictures are decoded already (decodeTree); new tiles still need a frame, so the tree waits for them.
+        const shownTree = tree
+        shownTree.style.visibility = 'hidden'
+        void Promise.all(Array.from(trunk.querySelectorAll('img'), (img) => img.decode().catch(() => undefined))).then(() => {
+          shownTree.style.visibility = ''
+        })
       }
       if (branch) {
         branch.style.left = `${g.branch.left}px`
@@ -798,8 +806,10 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     meter = null
     badge = null
     tree = null
-    scene?.destroy()
-    scene = null
+    // The clearing stays mounted underneath (the level's own painting or sky covers it).
+    scene?.el.querySelectorAll('.finale-tree').forEach((node) => node.remove())
+    root.closest<HTMLElement>('.play-screen')?.querySelectorAll('.finale-tree').forEach((node) => node.remove())
+    scene?.scroll(0)
     root.className = 'monkey-game'
     root.style.removeProperty('--rig-w')
     delete root.dataset.rigW
@@ -838,15 +848,69 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     mod = make(ctx)
   }
 
-  /** Open a level from the map (or Next / replay) by its id. */
+  /** Decode what a level shows first (its scene, the finale tree, the monkey), before switching to it. */
+  const prepareLevel = (def: LevelDef): Promise<unknown> => {
+    const w = root?.clientWidth || window.innerWidth
+    const h = root?.clientHeight || window.innerHeight
+    const parts: Array<Promise<unknown>> = [warmImages(levelArt(def.scene, w, h), 'high')]
+    if (def.scene === 'clearing') parts.push(preloadScene('monkey'))
+    if (def.module === 'climb') parts.push(treeReady)
+    if (rig) parts.push(atMost(rig.ready, 2500))
+    return Promise.all(parts)
+  }
+
+  /** While a level plays (or the map shows), load the next levels' pictures in the background. */
+  const warmAhead = (ids: LevelId[]) => {
+    if (saveData()) return
+    whenIdle(() => {
+      if (dead || !root) return
+      const w = root.clientWidth || window.innerWidth
+      const h = root.clientHeight || window.innerHeight
+      for (const id of ids) void warmImages(levelArt(levelDef(id).scene, w, h), 'low')
+    })
+  }
+
+  let opening = 0
+  /**
+   * Open a level from the map (or Next / replay) by its id. The screen on show stays up until the
+   * level's pictures are decoded, then the level fades in complete (a soft loader only after 1 s).
+   */
   const openLevel = (id: LevelId) => {
-    currentId = id
+    const token = ++opening
     const def = levelDef(id)
-    if (def.v3) {
-      stopModule()
-      startLevel(def.v3)
-      if (root) root.dataset.levelId = def.id
-    } else startModule(def)
+    let loader: HTMLElement | null = null
+    const slow = window.setTimeout(() => {
+      if (token !== opening || !root) return
+      loader = document.createElement('div')
+      loader.className = 'soft-loader'
+      loader.setAttribute('aria-hidden', 'true')
+      loader.innerHTML = '<i></i><i></i><i></i>'
+      root.append(loader)
+    }, 1000)
+    void atMost(prepareLevel(def), 15000).then(() => {
+      window.clearTimeout(slow)
+      loader?.remove()
+      if (dead || token !== opening || !root) return
+      currentId = id
+      if (def.v3) {
+        stopModule()
+        startLevel(def.v3)
+        root.dataset.levelId = def.id
+      } else startModule(def)
+      fadeIn()
+      const next = nextLevel(id)
+      if (next) warmAhead([next])
+    })
+  }
+
+  /** A short soft fade over the switch (the scene underneath stays put). */
+  const fadeIn = () => {
+    if (!root || api.reducedMotion()) return
+    root.classList.remove('mk-enter')
+    void root.offsetWidth
+    root.classList.add('mk-enter')
+    const el = root
+    window.setTimeout(() => el.classList.remove('mk-enter'), 260)
   }
 
   const sparkle = (combo: number, x: number, y: number) => {
@@ -971,11 +1035,22 @@ export function createMonkeyGame(api: GameApi): RunningGame {
     screen.classList.add('layered')
   }
 
+  /**
+   * The clearing, mounted once and kept for the map and every level (a new level never redraws it from
+   * scratch, so it never flashes empty). On the play screen, behind the stage, so it stays up under the
+   * celebration too. The finale's tree and camera are reset when another screen uses it.
+   */
   const mountScene = () => {
     if (!root) return
+    const host = root.closest<HTMLElement>('.play-screen') ?? root
+    if (scene && scene.el.isConnected) {
+      host.querySelectorAll('.finale-tree').forEach((node) => node.remove())
+      scene.scroll(0)
+      scene.layout()
+      return
+    }
     scene?.destroy()
-    // On the play screen, behind the stage, so it stays up under the celebration too.
-    scene = mountLayeredScene(root.closest<HTMLElement>('.play-screen') ?? root, 'monkey')
+    scene = mountLayeredScene(host, 'monkey')
   }
 
   const renderMap = () => {
@@ -1035,6 +1110,8 @@ export function createMonkeyGame(api: GameApi): RunningGame {
       map.append(button)
     })
     root.append(map)
+    warmAhead(levels.open)
+    fadeIn()
   }
 
   const renderPlay = () => {

@@ -67,9 +67,12 @@ test('clear jungle, beach, night, snow, and the finale', async ({ page }) => {
     )
   })
   await page.goto('/')
+  await page.locator('.title:not(.preparing)').waitFor()
   await page.getByRole('button', { name: 'Play' }).click({ force: true })
+  await page.locator('.hub-screen:not(.preparing)').waitFor()
   await page.locator('[data-animal="monkey"]').click({ force: true })
   // The monkey opens the level map; start the unlocked level.
+  await page.locator('.screen:not(.preparing) .level-node').first().waitFor()
   await page.locator('.level-node.current').click({ force: true })
   await expect(page.locator('.hold')).toBeVisible()
 
@@ -84,6 +87,7 @@ test('clear jungle, beach, night, snow, and the finale', async ({ page }) => {
       await page.locator('button[aria-label="Levels"]').click({ force: true })
       await expect(page.locator('.level-map')).toBeVisible()
     }
+    await page.locator('.screen:not(.preparing) .level-node').first().waitFor()
     await page.locator(`.level-node[data-v3="${stop.level}"]`).click({ force: true })
     await expect(page.locator('.monkey-game')).toHaveAttribute('data-level', String(stop.level))
     await page.waitForTimeout(400)

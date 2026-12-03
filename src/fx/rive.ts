@@ -11,6 +11,14 @@ let runtime: Promise<Runtime> | null = null
  * The Rive runtime (about 720 KB of script, plus its 2.3 MB wasm) loads the first time an animal
  * animates, not with the app, so the title and hub open without it.
  */
+/** Start loading the animation engine now (once per session; the title calls it while it is idle). */
+export function warmRuntime(): void {
+  // The script, then its wasm core (about 2.3 MB), which is what a Rive file needs to decode.
+  void loadRuntime()
+    .then((rt) => rt.RuntimeLoader.awaitInstance())
+    .catch(() => undefined)
+}
+
 function loadRuntime(): Promise<Runtime> {
   if (!runtime) {
     runtime = import('@rive-app/canvas').then((rt) => {

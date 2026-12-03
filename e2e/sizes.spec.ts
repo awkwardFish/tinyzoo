@@ -24,17 +24,22 @@ async function enter(page: Page, width: number, height: number) {
     )
   })
   await page.goto('/')
+  await page.locator('.title:not(.preparing)').waitFor()
   const play = page.getByRole('button', { name: 'Play' })
   const monkey = page.locator('[data-animal="monkey"]')
   if (width < 900) {
     await play.tap({ force: true })
+    await page.locator('.hub-screen:not(.preparing)').waitFor()
     await monkey.tap({ force: true })
     // The monkey opens the level map; start the unlocked level.
+    await page.locator('.screen:not(.preparing) .level-node').first().waitFor()
     await page.locator('.level-node.current').click({ force: true })
   } else {
     await play.click({ force: true })
+    await page.locator('.hub-screen:not(.preparing)').waitFor()
     await monkey.click({ force: true })
     // The monkey opens the level map; start the unlocked level.
+    await page.locator('.screen:not(.preparing) .level-node').first().waitFor()
     await page.locator('.level-node.current').click({ force: true })
   }
   await expect(page.locator('.hold')).toBeVisible()

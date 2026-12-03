@@ -8,6 +8,8 @@
  * The art is drawn at @3x, so one art px is 1/3 CSS px at scale 1.
  */
 
+import { warmImage } from './preload.ts'
+
 type LayerName = 'sky-portrait' | 'sky-landscape' | 'far' | 'mid' | 'fg-left' | 'fg-right'
 
 interface SceneLayout {
@@ -32,21 +34,8 @@ function file(scene: LayeredSceneId, name: string): string {
   return FILES[key]!
 }
 
-const warmed = new Map<string, Promise<void>>()
-
-/** Fetch and decode one layer once per session. A broken layer never holds a game back. */
-function warm(src: string): Promise<void> {
-  let done = warmed.get(src)
-  if (!done) {
-    const img = new Image()
-    img.decoding = 'async'
-    img.fetchPriority = 'high'
-    img.src = src
-    done = img.decode().catch(() => undefined)
-    warmed.set(src, done)
-  }
-  return done
-}
+/** Fetch and decode one layer once per session, kept decoded (ui/preload.ts). A broken layer never holds a game back. */
+const warm = (src: string) => warmImage(src, 'high')
 
 /**
  * Download and decode the layers a scene shows in this orientation, so the play screen can wait for

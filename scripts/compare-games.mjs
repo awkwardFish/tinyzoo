@@ -222,6 +222,13 @@ async function capture(browser, url, [width, height], game, level) {
     await until(page, sceneLoaded, 'the scene images')
     await until(page, () => [...document.querySelectorAll('.play-screen canvas')].every((c) => c.width > 0), 'the animal')
   }
+  // Screen switches (app.ts) and monkey level fades finish first: the old screen leaves only after the
+  // next one has faded in, so step the clock until no switch is in progress (main has none: no-op).
+  for (let t = 0; t < 3000; t += 16) {
+    if (!(await page.evaluate(() => !!document.querySelector('.screen.preparing, .screen.leaving, .screen.entering')))) break
+    await quiet()
+    await page.clock.runFor(16)
+  }
   // Line both sides up on the game's own start (the monkey marks a level ready once it begins),
   // stepping one frame at a time, so frame-by-frame effects match.
   if (game === 'monkey' && level) {

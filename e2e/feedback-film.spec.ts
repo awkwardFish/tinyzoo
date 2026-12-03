@@ -22,15 +22,19 @@ async function play(page: Page, width: number, height: number) {
     )
   })
   await page.goto('/')
+  await page.locator('.title:not(.preparing)').waitFor()
   const start = page.getByRole('button', { name: 'Play' })
   if (width < 900) {
     await start.tap({ force: true })
+    await page.locator('.hub-screen:not(.preparing)').waitFor()
     await page.locator('[data-animal="monkey"]').tap({ force: true })
   } else {
     await start.click({ force: true })
+    await page.locator('.hub-screen:not(.preparing)').waitFor()
     await page.locator('[data-animal="monkey"]').click({ force: true })
   }
   // The monkey opens the level map; start the unlocked level.
+  await page.locator('.screen:not(.preparing) .level-node').first().waitFor()
   await page.locator('.level-node.current').click({ force: true })
   await expect(page.locator('.hold')).toBeVisible()
   await page.waitForTimeout(600)
@@ -56,6 +60,7 @@ test('portrait hub idle', async ({ page }) => {
   test.setTimeout(30_000)
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/')
+  await page.locator('.title:not(.preparing)').waitFor()
   await page.getByRole('button', { name: 'Play' }).click({ force: true })
   await expect(page.locator('.hub-screen')).toBeVisible()
   await page.waitForTimeout(4000)

@@ -905,12 +905,13 @@ export function createMonkeyGame(api: GameApi): RunningGame {
 
   /** A short soft fade over the switch (the scene underneath stays put). */
   const fadeIn = () => {
-    if (!root || api.reducedMotion()) return
+    // The game's first screen (inside a screen still preparing) needs none: the screen switch fades it.
+    if (!root || api.reducedMotion() || root.closest('.screen.preparing')) return
     root.classList.remove('mk-enter')
     void root.offsetWidth
     root.classList.add('mk-enter')
     const el = root
-    window.setTimeout(() => el.classList.remove('mk-enter'), 260)
+    window.setTimeout(() => el.classList.remove('mk-enter'), 140)
   }
 
   const sparkle = (combo: number, x: number, y: number) => {

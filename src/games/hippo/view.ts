@@ -655,6 +655,12 @@ export function createHippoGame(api: GameApi): RunningGame {
       armIdle()
       preload(LEVELS[level.level])
     }
+    // The first tray of a visit is simply there when the screen appears (it shows complete, with no
+    // motion after it appears); later trays slide in from the right as part of the game.
+    if (!old) {
+      done()
+      return
+    }
     if (reduced()) {
       view.el.style.opacity = '0'
       frames(

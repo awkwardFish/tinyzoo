@@ -39,6 +39,7 @@ async function boot(page: Page, level: number, width = 390, height = 844, open =
   if (width < 900) await monkey.tap({ force: true })
   else await monkey.click({ force: true })
   // The monkey opens the level map; start the level that runs v3 level `level`.
+  await page.locator('.screen:not(.preparing) .level-node').first().waitFor()
   await page.locator(v3Node(level)).click({ force: true })
   await expect(page.locator('.monkey-game')).toHaveAttribute('data-level', String(level))
   await expect(page.locator('.hold')).toBeVisible()

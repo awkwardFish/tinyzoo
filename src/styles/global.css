@@ -43,6 +43,8 @@ button:focus-visible, .sun:focus-visible {
   position: absolute;
   inset: 0;
   overflow: hidden;
+  /* Each screen is its own stacking layer: nothing inside one can draw over the next. */
+  isolation: isolate;
 }
 /* Screen switches (app.ts go): the next screen waits hidden until everything it shows is decoded and
    drawn, then fades in over the one on show, which leaves after the fade. */
@@ -51,7 +53,7 @@ button:focus-visible, .sun:focus-visible {
    1.5% smaller than the painting's spots. Measuring at the same scale keeps the zoo exactly as on main. */
 .hub-screen.preparing { transform: scale(0.985); }
 .screen.leaving { pointer-events: none; }
-.screen.entering { animation: screen-in 0.22s ease-out both; }
+.screen.entering { animation: screen-in 0.1s ease-out both; }
 @keyframes screen-in {
   from { opacity: 0; }
   to { opacity: 1; }

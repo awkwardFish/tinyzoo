@@ -34,6 +34,10 @@ async function boot(page: Page, tray: number, width: number, height: number, iph
   await page.locator('[data-animal="hippo"]').click({ force: true })
   await expect(page.locator('.hippo-game')).toHaveAttribute('data-state', 'play', { timeout: 30_000 })
   await expect(page.locator('.hippo-game')).toHaveAttribute('data-tray', String(tray))
+  // The first tray is in place while the screen prepares; play starts once the screen is shown.
+  await page.locator('.screen:not(.preparing) .hippo-game').waitFor()
+  // Tray in -> greet (Rive mapping); a bonk after it is not overwritten by the greeting.
+  await expect(page.locator('.hp-rig')).toHaveAttribute('data-last', 'greet', { timeout: 10_000 })
 }
 
 const cellOf = (page: Page) => page.locator('.hippo-game').evaluate((el) => parseFloat(getComputedStyle(el).getPropertyValue('--hp-cell')))

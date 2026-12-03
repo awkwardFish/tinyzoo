@@ -185,8 +185,8 @@ export function mountHub(screen: HTMLElement, ctx: AppContext): Mounted {
     ctx.audio.play('tap')
     const rect = button.getBoundingClientRect()
     ctx.particles.burst(rect.left + rect.width / 2, rect.top + rect.height * 0.45, '#fff6c8', 14)
-    // Long enough to see the tap reaction before the game opens.
-    window.setTimeout(() => ctx.go({ name: 'play', animal: id }), 420)
+    // The animal's tap reaction plays while the game prepares (at least 150 ms, so it is seen).
+    ctx.go({ name: 'play', animal: id }, { hold: 150 })
   }
 
   const place = () => {

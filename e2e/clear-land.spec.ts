@@ -21,6 +21,7 @@ test('landscape wrong tap, then a match', async ({ page }) => {
   await page.locator('[data-animal="monkey"]').click({ force: true })
   // The monkey opens the level map; start the unlocked level.
   // v4: v3 L9 left the list; v3 L4 (map level 2) has the same wrong-tap-then-match flow.
+  await page.locator('.screen:not(.preparing) .level-node').first().waitFor()
   await page.locator(v3Node(4)).click({ force: true })
   await expect(page.locator('.sky-cloud')).toHaveCount(0)
   await expect(page.locator('.monkey-game')).toHaveAttribute('data-level', '4')

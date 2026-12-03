@@ -24,6 +24,7 @@ async function boot(page: Page, level: number, width: number, height: number) {
   if (width < 900) await monkey.tap({ force: true })
   else await monkey.click({ force: true })
   // The monkey opens the level map; start the node that runs v3 level `level` (v4 map).
+  await page.locator('.screen:not(.preparing) .level-node').first().waitFor()
   await page.locator(v3Node(level)).click({ force: true })
   await expect(page.locator('.monkey-game')).toHaveAttribute('data-level', String(level))
   // The first level of a visit opens with the monkey's hello wave before the balloons rise.

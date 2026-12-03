@@ -176,6 +176,7 @@ test('every balloon lane is on screen and clear of the held balloon on the pop l
       await page.locator('.hub-screen:not(.preparing)').waitFor()
       await page.locator('[data-animal="monkey"]').tap({ force: true })
       // The monkey opens the level map; start the node that runs v3 level `level`.
+      await page.locator('.screen:not(.preparing) .level-node').first().waitFor()
       await page.locator(v3Node(level)).click({ force: true })
       await expect(page.locator('.monkey-game')).toHaveAttribute('data-level', String(level))
       await expect(page.locator('.monkey-game')).toHaveAttribute('data-ready', 'yes', { timeout: 15_000 })

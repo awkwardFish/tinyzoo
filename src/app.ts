@@ -22,7 +22,7 @@ export interface Mounted {
   ready?: Promise<unknown>
 }
 /** The soft fade between screens (ms), and how long a switch may take before the loader shows. */
-const FADE_MS = 220
+const FADE_MS = 100
 const LOADER_AFTER_MS = 1000
 /** Never wait longer than this for a screen: a very slow network still gets it, with the loader meanwhile. */
 const READY_CAP_MS = 60000
@@ -33,7 +33,8 @@ export interface AppContext {
   particles: Particles
   hand: Hand
   reducedMotion: () => boolean
-  go: (route: Route) => void
+  /** Switch screens. `hold`: the screen on show stays at least this long (ms), e.g. for a tap reaction. */
+  go: (route: Route, options?: { hold?: number }) => void
   openSettings: () => void
   speak: (line: LineId) => void
 }
@@ -86,10 +87,9 @@ export function boot(root: HTMLElement) {
       audio.unlock()
       openSettings(audio, save)
     },
-    go: (route) => {
+    go: (route, options) => {
       const id = ++switchId
-      hand.hide()
-      particles.clear()
+      const since = performance.now()
       audio.cancelSpeech()
       document.querySelector('.settings-scrim')?.remove()
       // The screen on show stays up (inert, still drawn) until the next one is ready. A screen that was
@@ -113,20 +113,24 @@ export function boot(root: HTMLElement) {
         showLoader(false)
         pending.splice(pending.indexOf(mounted.cleanup), 1)
         current = { el: screen, cleanup: mounted.cleanup }
-        screen.classList.remove('preparing')
-        screen.classList.add('entering')
-        const done = () => {
-          screen.classList.remove('entering')
-          if (old) {
-            old.el.remove()
-            old.cleanup()
-          }
+        // The old screen goes before the fade starts: nothing of it (animals, path, layers) is ever drawn
+        // with the next one. The hint hand and the tap's sparkles go with it.
+        hand.hide()
+        particles.clear()
+        if (old) {
+          old.el.remove()
+          old.cleanup()
         }
-        if (reduced) done()
-        else window.setTimeout(done, FADE_MS + 30)
+        screen.classList.remove('preparing')
+        if (!reduced) {
+          screen.classList.add('entering')
+          window.setTimeout(() => screen.classList.remove('entering'), FADE_MS + 30)
+        }
       }
-      if (mounted.ready) void Promise.race([mounted.ready.catch(() => undefined), new Promise((done) => window.setTimeout(done, READY_CAP_MS))]).then(reveal)
-      else reveal()
+      // The tap reaction (options.hold) runs on the old screen while the next one prepares, not before it.
+      const held = new Promise((done) => window.setTimeout(done, Math.max(0, (options?.hold ?? 0) - (performance.now() - since))))
+      const ready = mounted.ready ? Promise.race([mounted.ready.catch(() => undefined), new Promise((done) => window.setTimeout(done, READY_CAP_MS))]) : Promise.resolve()
+      void Promise.all([ready, held]).then(reveal)
     },
   }
 

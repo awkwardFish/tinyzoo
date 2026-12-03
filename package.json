@@ -24,6 +24,6 @@
   },
   "dependencies": {
     "@fontsource/fredoka": "^5.3.0",
-    "@rive-app/canvas": "2.55.1"
+    "@rive-app/canvas-lite": "2.55.1"
   }
 }

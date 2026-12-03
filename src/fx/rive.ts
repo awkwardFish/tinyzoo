@@ -1,10 +1,10 @@
-import type { FileAsset, Rive, RiveFile, StateMachineInput } from '@rive-app/canvas'
-import riveWasm from '@rive-app/canvas/rive.wasm?url'
-import riveFallbackWasm from '@rive-app/canvas/rive_fallback.wasm?url'
+import type { FileAsset, Rive, RiveFile, StateMachineInput } from '@rive-app/canvas-lite'
+import riveWasm from '@rive-app/canvas-lite/rive.wasm?url'
+import riveFallbackWasm from '@rive-app/canvas-lite/rive_fallback.wasm?url'
 import type { AnimalId } from '../core/types.ts'
 import { HOLD_FIST } from './monkeyRig.ts'
 
-type Runtime = typeof import('@rive-app/canvas')
+type Runtime = typeof import('@rive-app/canvas-lite')
 let runtime: Promise<Runtime> | null = null
 
 /**
@@ -21,7 +21,7 @@ export function warmRuntime(): void {
 
 function loadRuntime(): Promise<Runtime> {
   if (!runtime) {
-    runtime = import('@rive-app/canvas').then((rt) => {
+    runtime = import('@rive-app/canvas-lite').then((rt) => {
       // The runtime would otherwise fetch its wasm from a CDN. Bundle it so the PWA works offline.
       rt.RuntimeLoader.setWasmUrl(riveWasm)
       rt.RuntimeLoader.setWasmFallbackUrl(riveFallbackWasm)

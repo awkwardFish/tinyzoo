@@ -26,7 +26,8 @@
  * Needs Chrome: CHROME_PATH, or the macOS app, or Playwright's own Chromium.
  */
 import { execFileSync, spawn } from 'node:child_process'
-import { existsSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -83,7 +84,21 @@ function build() {
     rmSync(baseTree, { recursive: true, force: true })
   }
   sh('git', ['worktree', 'add', '--detach', '--force', '--quiet', baseTree, BASE_REF], REPO)
-  symlinkSync(path.join(REPO, 'node_modules'), path.join(baseTree, 'node_modules'))
+  // The base shares this tree's packages unless its lock file differs (then it installs its own, once,
+  // cached by the lock file's content in the work folder).
+  const lock = (dir) => (existsSync(path.join(dir, 'package-lock.json')) ? readFileSync(path.join(dir, 'package-lock.json'), 'utf8') : '')
+  if (lock(baseTree) === lock(REPO)) symlinkSync(path.join(REPO, 'node_modules'), path.join(baseTree, 'node_modules'))
+  else {
+    const key = createHash('sha1').update(lock(baseTree)).digest('hex').slice(0, 12)
+    const cached = path.join(work, `base-modules-${key}`)
+    if (!existsSync(path.join(cached, 'node_modules'))) {
+      console.log(`base ${BASE_REF} has other packages: installing them once (${key})`)
+      mkdirSync(cached, { recursive: true })
+      for (const f of ['package.json', 'package-lock.json']) writeFileSync(path.join(cached, f), readFileSync(path.join(baseTree, f)))
+      sh('npm', ['ci', '--no-audit', '--no-fund', '--ignore-scripts'], cached)
+    }
+    symlinkSync(path.join(cached, 'node_modules'), path.join(baseTree, 'node_modules'))
+  }
   const baseRev = execFileSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: baseTree }).toString().trim()
   const headRev = execFileSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: REPO }).toString().trim()
   const dirty = execFileSync('git', ['status', '--porcelain', '--untracked-files=no'], { cwd: REPO }).toString().trim() ? '+changes' : ''

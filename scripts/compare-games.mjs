@@ -155,7 +155,10 @@ async function until(page, fn, label, ms = 30000) {
   const end = Date.now() + ms
   while (Date.now() < end) {
     if (await page.evaluate(fn).catch(() => false)) return
-    await sleep(100)
+    // The clock is paused, so timers and image decoding do not run on their own. One frame lets them
+    // finish; the wait itself stays on the wall clock, and a screenshot never moves the page clock.
+    await page.clock.runFor(16)
+    await sleep(50)
   }
   throw new Error(`timed out waiting for ${label}`)
 }
@@ -202,7 +205,12 @@ async function capture(browser, url, [width, height], game, level) {
       await page.clock.runFor(100)
     }
   }
-  await page.clock.install({ time: new Date('2026-06-01T10:00:00Z') })
+  // install() alone leaves the page clock running in real time, so the time spent waiting on files and
+  // taking screenshots would count as game time (more on a slower machine, and different on each side).
+  // Paused, it moves only with runFor.
+  const start = new Date('2026-06-01T10:00:00Z')
+  await page.clock.install({ time: start })
+  await page.clock.pauseAt(start)
   await page.goto(url + '/')
   await run(800)
   await page.getByRole('button', { name: 'Play' }).click({ force: true })

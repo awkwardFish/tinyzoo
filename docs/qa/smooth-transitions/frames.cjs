@@ -1,10 +1,11 @@
 // Time-to-complete-frame for each screen, on Chrome's Slow 4G preset (or FAST=1: a 4G phone).
 // usage: node frames.cjs <url> <label>   prints one JSON line per step.
-const { chromium } = require('/Users/erezfishhimer/github.com/tinyzoo/node_modules/@playwright/test')
+const path = require('path')
+const { chromium } = require(path.join(__dirname, '../../../node_modules/@playwright/test'))
 const DWELL = Number(process.env.DWELL ?? 3000)
 ;(async () => {
   const [url, label] = process.argv.slice(2)
-  const browser = await chromium.launch({ executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' })
+  const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' })
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, serviceWorkers: 'block' })
   await ctx.addInitScript(() => {
     localStorage.setItem('tinyzoo.save.v2', JSON.stringify({ v: 2, stickers: {}, sfx: 0, music: 0, voice: false, monkey: { unlocked: 1, stars: [] }, monkeyLevels: { open: ['pop-colour', 'pop-shape', 'twins', 'track', 'pattern', 'steer', 'climb'], stars: {} }, hippo: 1 }))

@@ -107,7 +107,7 @@ Each card on the overview has a small side-view **concept diagram** of that leve
 
 | Level | Diagram | The one new idea (locked order, spec §10–11) |
 | --- | --- | --- |
-| **L1** Two bumps and a short gap | `levels/L1.png` | Gentle start, fairly slow: hop a snow bump. Steeper slope, faster: hop a second snow bump. Ramp over a **short** gap he almost always clears. Exactly two bumps; longer slope pieces of the same kinds stretch it toward about a minute. |
+| **L1** Six bumps and a short gap | `levels/L1.png` (shows the older two-bump idea) | Changed after Erez's playtest 1 (2026-12-04). Gentle `S1`, fairly slow: hop `O1`, `O2`, `O3`. Steeper `S2`, clearly faster (about 2.5x): hop `O4`, `O5`, `O6`. Then `R1` and a **short** `G1` he almost always clears. Six ordinary snow bumps, one about every 1.5–2.5 s, with no long empty stretches. The run is short; it no longer aims at a minute. |
 | **L2** The snowman | `levels/L2.png` | A snowman among the bumps. It is about his height, so it needs a real jump, and hitting it costs more speed. The gap stays short. |
 | **L3** Wind on the path | `levels/L3.png` | A wind swirl he crosses gives a boost at that moment. Teal crossed the wind; navy skipped it and **still clears**. |
 | **L4** Shelf over an obstacle | `levels/L4.png` | A shelf above a snowman. Hopping up skips it and keeps his speed. Staying low costs nothing by itself; only hitting the snowman does. |

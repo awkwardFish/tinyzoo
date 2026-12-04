@@ -20,12 +20,12 @@ export interface SlopePiece {
   length: number
 }
 
-/** Where a placed object sits: a fraction (0–1) along one slope piece. */
+/** Where a placed object sits: on one slope piece, `at` pt from that piece's start (or at its end). */
 interface Placed {
   /** Stable id: O1, R1, G1, … Never renumbered. */
   id: string
   on: string
-  at: number
+  at: number | 'end'
 }
 
 export type CourseObject =
@@ -45,7 +45,10 @@ export interface LevelDef {
   objects: CourseObject[]
 }
 
-/** Level 1 (locked shape, spec §10): S1 gentle → O1 bump → S2 steeper → O2 bump → R1 → G1 short. */
+/**
+ * Level 1 (playtest 1 shape, Erez 2026-12-04): S1 gentle → O1 O2 O3 bumps → S2 steeper → O4 O5 O6 bumps
+ * → R1 → G1 short → far ice. Six ordinary snow bumps, about one every 1.5–2.5 s, no long empty stretch.
+ */
 export function level1(k: Knobs = KNOBS): LevelDef {
   return {
     level: 1,
@@ -55,9 +58,13 @@ export function level1(k: Knobs = KNOBS): LevelDef {
     ],
     objects: [
       { id: 'O1', type: 'obstacle', kind: 'bump', on: 'S1', at: k.o1At },
-      { id: 'O2', type: 'obstacle', kind: 'bump', on: 'S2', at: k.o2At },
-      { id: 'R1', type: 'ramp', on: 'S2', at: 1 },
-      { id: 'G1', type: 'gap', on: 'S2', at: 1, length: k.gapLength },
+      { id: 'O2', type: 'obstacle', kind: 'bump', on: 'S1', at: k.o2At },
+      { id: 'O3', type: 'obstacle', kind: 'bump', on: 'S1', at: k.o3At },
+      { id: 'O4', type: 'obstacle', kind: 'bump', on: 'S2', at: k.o4At },
+      { id: 'O5', type: 'obstacle', kind: 'bump', on: 'S2', at: k.o5At },
+      { id: 'O6', type: 'obstacle', kind: 'bump', on: 'S2', at: k.o6At },
+      { id: 'R1', type: 'ramp', on: 'S2', at: 'end' },
+      { id: 'G1', type: 'gap', on: 'S2', at: 'end', length: k.gapLength },
     ],
   }
 }
@@ -137,7 +144,7 @@ export function buildCourse(def: LevelDef, k: Knobs = KNOBS): Course {
   const xOf = (o: CourseObject) => {
     const s = slopes.find((p) => p.id === o.on)
     if (!s) throw new Error(`L${def.level} ${o.id}: no slope piece ${o.on}`)
-    return s.start + (s.end - s.start) * Math.min(1, Math.max(0, o.at))
+    return o.at === 'end' ? s.end : Math.min(s.end, s.start + Math.max(0, o.at))
   }
 
   const bumps: Bump[] = []

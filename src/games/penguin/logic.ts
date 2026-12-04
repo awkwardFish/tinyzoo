@@ -53,6 +53,8 @@ export interface SkiState {
   tricks: number
   /** Seconds of wobble left after a bump hit. */
   wobble: number
+  /** Seconds he still holds the lower speed after a bump hit. */
+  slow: number
   /** Seconds into the splash. */
   splashT: number
   /** Seconds since stopping on the far ice. */
@@ -92,6 +94,7 @@ export function startState(course: Course, k: Knobs = KNOBS, from?: { x: number;
     trick: -1,
     tricks: 0,
     wobble: 0,
+    slow: 0,
     splashT: 0,
     wonT: 0,
     passed: [],
@@ -99,6 +102,12 @@ export function startState(course: Course, k: Knobs = KNOBS, from?: { x: number;
     tries: 0,
     origin: from,
   }
+}
+
+/** Downhill pull against ice drag, on his forward speed. */
+function slope(s: SkiState, c: Course, dt: number, k: Knobs): void {
+  const pull = k.slopePull * c.grade(s.x) - k.iceDrag * s.speed * s.speed
+  s.speed = Math.max(k.minSpeed, s.speed + pull * dt)
 }
 
 const onRamp = (s: SkiState, c: Course) => s.mode === 'ski' && s.x >= c.ramp.start && s.x < c.ramp.lip
@@ -156,6 +165,7 @@ function checkBumps(s: SkiState, c: Course, k: Knobs, out: SkiEvent[]): void {
     s.lastHit = b.id
     s.speed = Math.max(k.minSpeed, s.speed * k.bumpSpeedKeep)
     s.wobble = k.wobbleTime
+    s.slow = k.bumpSlowTime
     out.push({ type: 'bump', id: b.id })
     if (s.mode === 'ski') {
       // Skis over it with a little pop.
@@ -179,6 +189,7 @@ export function step(s: SkiState, c: Course, dt: number, k: Knobs = KNOBS): SkiE
     if (s.trick >= k.trickTime) s.trick = -1
   }
 
+  s.slow = Math.max(0, s.slow - dt)
   if (s.mode === 'won') {
     s.wonT += dt
     return out
@@ -197,10 +208,10 @@ export function step(s: SkiState, c: Course, dt: number, k: Knobs = KNOBS): SkiE
   if (s.mode === 'ski' || s.mode === 'finish') {
     if (s.mode === 'finish') {
       s.speed = Math.max(0, s.speed - k.finishBrake * dt)
-    } else if (!onRamp(s, c)) {
+    } else if (s.slow <= 0 && !onRamp(s, c)) {
       // On the ramp his speed holds: a slow approach still reaches the lip and launches forward.
-      const pull = k.slopePull * c.grade(s.x) - k.iceDrag * s.speed * s.speed
-      s.speed = Math.max(k.minSpeed, s.speed + pull * dt)
+      // Just after a bump hit (s.slow) he holds the lower speed for a moment, so the hit is felt.
+      slope(s, c, dt, k)
     }
     s.x = Math.min(c.end, s.x + s.speed * dt)
     if (s.mode === 'ski' && oldX < c.ramp.lip && s.x >= c.ramp.lip) {
@@ -233,8 +244,15 @@ export function step(s: SkiState, c: Course, dt: number, k: Knobs = KNOBS): SkiE
     return out
   }
 
-  // In the air.
+  // In the air. Over the slope the hill still brings his forward speed back up after a hit (so a child
+  // who hops all the time recovers too); it never slows him, and the hop's height never depends on it. Off the ramp
+  // (over the gap and the far ice) his forward speed is fixed.
   s.airTime += dt
+  if (!s.fromRamp && s.slow <= 0) {
+    const before = s.speed
+    slope(s, c, dt, k)
+    s.speed = Math.max(before, s.speed) // only ever helps him recover; never slows him in the air
+  }
   s.x += s.speed * dt
   s.y += s.vy * dt - 0.5 * k.gravity * dt * dt
   s.vy -= k.gravity * dt

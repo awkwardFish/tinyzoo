@@ -28,7 +28,8 @@ export const GAMES: Record<AnimalId, GameModule> = {
     id: 'penguin',
     available: true,
     intro: 'penguinIntro',
-    // Required by the module shape, never spoken: this game has no guiding help (play.ts skips its idle hint).
+    // Required by the module shape, never spoken: penguin ski has no voice (play.ts skips its intro, win
+    // line and idle hint, and holds the music while it is open).
     hint: 'penguinHint',
     win: 'penguinWin',
     // No layered `scene`: the ski game draws its own slope and loads its own art (warmed from the zoo).

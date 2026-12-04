@@ -107,6 +107,7 @@ export function createPenguinGame(api: GameApi): RunningGame {
   let squash = 0
   let stretch = 0
   let tilt = 0
+  let lean = 0
   let flash = 0
   let clock = 0
   let stripText = ''
@@ -144,7 +145,8 @@ export function createPenguinGame(api: GameApi): RunningGame {
     if (s.mode !== 'ski' && s.mode !== 'finish') return
     if (s.speed < 20) return
     // More and bigger spray when he is faster; it is just snow, never a "fast enough" sign.
-    const rate = s.speed * (reduced() ? 0.05 : 0.12)
+    const fast = s.speed / 150
+    const rate = s.speed * (reduced() ? K.sprayRate * 0.4 : K.sprayRate) * fast
     let n = rate * dt
     const tail = s.x - K.penguinHeight * PENGUIN.aspect * 0.32
     while (n > 0) {
@@ -153,11 +155,11 @@ export function createPenguinGame(api: GameApi): RunningGame {
       bits.push({
         x: tail + Math.random() * 6,
         y: groundOr(tail) + 1,
-        vx: -s.speed * (0.05 + Math.random() * 0.25),
-        vy: 30 + Math.random() * (40 + s.speed * 0.25),
+        vx: -s.speed * (0.05 + Math.random() * 0.3),
+        vy: 30 + Math.random() * (30 + s.speed * 0.35),
         life: 0,
-        max: 0.3 + Math.random() * 0.35,
-        size: 1.4 + s.speed / 140 + Math.random() * 1.5,
+        max: 0.25 + Math.random() * 0.25 * fast,
+        size: 1 + 1.4 * fast + Math.random() * 1.5 * fast,
         color: '#ffffff',
         star: false,
       })
@@ -261,12 +263,13 @@ export function createPenguinGame(api: GameApi): RunningGame {
 
   function placeBackdrop() {
     if (!far) return
-    // The far hills sit behind the slope, slightly hazed, and pan once across their width over the
-    // whole run (no repeat, so no seam). Temporary backdrop.
-    const fs = Math.max(1, (W * 1.3) / (FAR.w * FAR.px))
+    // The far hills fill the screen from a little above the run down to the bottom, behind the shallow
+    // ice slab, slightly hazed, and pan once across their width over the whole run (no repeat, so no
+    // seam). Temporary backdrop.
+    const fs = Math.max(1, (W * 1.3) / (FAR.w * FAR.px), (H - anchorY() + 90 * scale) / (FAR.h * FAR.px))
     const fw = FAR.w * FAR.px * fs
     const fh = FAR.h * FAR.px * fs
-    const top = anchorY() + 60 * scale - fh
+    const top = H - fh
     const pan = (fw - W) * Math.min(1, Math.max(0, s.x / course.end))
     far.style.top = `${Math.round(top)}px`
     far.style.height = `${Math.round(fh)}px`
@@ -291,31 +294,35 @@ export function createPenguinGame(api: GameApi): RunningGame {
     const parts: Array<[number, number]> = []
     if (left < gap.start) parts.push([left, Math.min(right, gap.start)])
     if (right > gap.end) parts.push([Math.max(left, gap.end), right])
-    const body = ctx.createLinearGradient(0, 0, 0, H)
-    body.addColorStop(0, '#e8f4fc')
-    body.addColorStop(0.5, '#c9e1f3')
-    body.addColorStop(1, '#93bbdd')
+    const depth = K.iceSlabDepth * scale
     for (const [a, b] of parts) {
       const pts = surfacePath(a, b)
       if (pts.length < 2) continue
-      // Ice body.
+      // A shallow ice slab under the run (not a mountain down to the screen bottom).
+      const ys = pts.map(([, y]) => y)
+      const body = ctx.createLinearGradient(0, Math.min(...ys), 0, Math.max(...ys) + depth)
+      body.addColorStop(0, '#eaf5fd')
+      body.addColorStop(1, '#b4d3ec')
       ctx.beginPath()
-      ctx.moveTo(pts[0]![0], H + 20)
-      for (const [x, y] of pts) ctx.lineTo(x, y)
-      ctx.lineTo(pts[pts.length - 1]![0], H + 20)
+      pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)))
+      for (let i = pts.length - 1; i >= 0; i--) ctx.lineTo(pts[i]![0], pts[i]![1] + depth)
       ctx.closePath()
       ctx.fillStyle = body
       ctx.fill()
+      // Its soft underside.
+      ctx.beginPath()
+      pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y + depth) : ctx.moveTo(x, y + depth)))
+      ctx.strokeStyle = 'rgba(120,165,210,0.7)'
+      ctx.lineWidth = 3 * scale
+      ctx.stroke()
       // Soft strata in the cut-away ice.
       ctx.lineWidth = 2
-      for (const [depth, alpha] of [
-        [40, 0.5],
-        [110, 0.35],
-        [210, 0.28],
-        [340, 0.22],
+      for (const [d, alpha] of [
+        [0.36, 0.5],
+        [0.7, 0.32],
       ] as const) {
         ctx.beginPath()
-        pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y + depth * scale) : ctx.moveTo(x, y + depth * scale)))
+        pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y + d * depth) : ctx.moveTo(x, y + d * depth)))
         ctx.strokeStyle = `rgba(255,255,255,${alpha})`
         ctx.stroke()
       }
@@ -325,13 +332,13 @@ export function createPenguinGame(api: GameApi): RunningGame {
       if (b === gap.start) {
         ctx.beginPath()
         ctx.moveTo(sx(gap.start), sy(course.iceTop))
-        ctx.lineTo(sx(gap.start), H + 20)
+        ctx.lineTo(sx(gap.start), sy(course.iceTop) + depth)
         ctx.stroke()
       }
       if (a === gap.end) {
         ctx.beginPath()
         ctx.moveTo(sx(gap.end), sy(course.iceTop))
-        ctx.lineTo(sx(gap.end), H + 20)
+        ctx.lineTo(sx(gap.end), sy(course.iceTop) + depth)
         ctx.stroke()
       }
       // Snow cap (not over the ramp, which has its own packed-ice top).
@@ -407,13 +414,15 @@ export function createPenguinGame(api: GameApi): RunningGame {
     const x1 = sx(gap.end)
     if (x1 < 0 || x0 > W) return
     const top = sy(course.waterY)
-    const fill = ctx.createLinearGradient(0, top, 0, H)
+    // The water fills the gap down to the slab's underside.
+    const bottom = sy(course.iceTop) + K.iceSlabDepth * scale
+    const fill = ctx.createLinearGradient(0, top, 0, bottom)
     fill.addColorStop(0, '#7ccbef')
-    fill.addColorStop(1, '#2f8fd0')
+    fill.addColorStop(1, '#3d97d4')
     ctx.beginPath()
-    ctx.moveTo(x0, H + 20)
+    ctx.moveTo(x0, bottom)
     for (let x = x0; x <= x1; x += 3) ctx.lineTo(x, top + Math.sin(x * 0.08 + clock * 3) * 2.5 * scale)
-    ctx.lineTo(x1, H + 20)
+    ctx.lineTo(x1, bottom)
     ctx.closePath()
     ctx.fillStyle = fill
     ctx.fill()
@@ -431,8 +440,8 @@ export function createPenguinGame(api: GameApi): RunningGame {
     for (const f of [0.25, 0.65]) {
       const gx = x0 + (x1 - x0) * f
       ctx.beginPath()
-      ctx.moveTo(gx - 14 * scale, top + 40 * scale)
-      ctx.lineTo(gx + 14 * scale, top + 22 * scale)
+      ctx.moveTo(gx - 12 * scale, top + 34 * scale)
+      ctx.lineTo(gx + 12 * scale, top + 18 * scale)
       ctx.stroke()
     }
   }
@@ -467,7 +476,10 @@ export function createPenguinGame(api: GameApi): RunningGame {
     const want = s.mode === 'air' ? Math.atan2(s.vy, Math.max(60, s.speed)) * 0.35 : course.angle(s.x)
     tilt += (want - tilt) * 0.25
     let rot = -tilt
-    if (s.wobble > 0) rot += Math.sin(clock * 34) * 0.14 * (s.wobble / K.wobbleTime)
+    // A natural tuck forward when he is going fast (skiing, not a meter).
+    if (s.mode === 'ski') lean += (K.speedLean * Math.min(1, Math.max(0, (s.speed - 150) / 225)) - lean) * 0.1
+    rot += lean
+    if (s.wobble > 0) rot += Math.sin(clock * 26) * K.wobbleAngle * (s.wobble / K.wobbleTime)
     const sqY = 1 - squash + stretch
     const sqX = 1 + squash * 0.6 - stretch * 0.4
     ctx.save()

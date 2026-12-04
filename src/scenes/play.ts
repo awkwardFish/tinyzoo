@@ -17,6 +17,13 @@ export function mountPlay(screen: HTMLElement, ctx: AppContext, animal: AnimalId
     return { cleanup: () => {} }
   }
 
+  // Penguin ski: no voice and no music while it is open (music comes later). Restored on cleanup.
+  const quiet = animal === 'penguin'
+  if (quiet) {
+    ctx.audio.hush()
+    ctx.audio.holdMusic(true)
+  }
+
   screen.classList.add('play-screen', `play-${animal}`)
   screen.dataset.screen = 'play'
   screen.dataset.game = animal
@@ -65,14 +72,14 @@ export function mountPlay(screen: HTMLElement, ctx: AppContext, animal: AnimalId
     if (!create) return
     session = create(api)
     session.mount(stage)
-    if (animal !== 'monkey') ctx.speak(game.intro)
+    if (animal !== 'monkey' && animal !== 'penguin') ctx.speak(game.intro)
   }
 
   const celebrate = (detail?: WinDetail) => {
     if (stopped || screen.querySelector('.celebrate')) return
     if (detail?.sticker !== false) ctx.save.award(animal)
     ctx.audio.play('win')
-    ctx.speak(game.win)
+    if (animal !== 'penguin') ctx.speak(game.win)
     ctx.particles.confetti(ctx.reducedMotion(), true)
     stage.style.visibility = 'hidden'
     live.textContent = ''
@@ -153,7 +160,7 @@ export function mountPlay(screen: HTMLElement, ctx: AppContext, animal: AnimalId
   })
 
   const stopIdle =
-    animal === 'monkey' || animal === 'hippo'
+    animal === 'monkey' || animal === 'hippo' || animal === 'penguin'
       ? () => {}
       : idleWatch(
           ctx.hand,
@@ -189,6 +196,7 @@ export function mountPlay(screen: HTMLElement, ctx: AppContext, animal: AnimalId
   return {
     cleanup: () => {
       stopped = true
+      if (quiet) ctx.audio.holdMusic(false)
       stopIdle()
       session?.unmount()
       celeRig?.destroy()

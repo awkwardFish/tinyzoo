@@ -8,9 +8,9 @@ describe('game registry', () => {
     expect(Object.keys(GAMES).sort()).toEqual([...ANIMALS].sort())
   })
 
-  it('opens elephant, monkey and hippo and leaves the rest asleep', () => {
+  it('opens elephant, penguin, monkey and hippo and leaves the rest asleep', () => {
     const awake = ANIMALS.filter((id) => GAMES[id].available)
-    expect(awake).toEqual(['elephant', 'monkey', 'hippo'])
+    expect(awake).toEqual(['elephant', 'penguin', 'monkey', 'hippo'])
     for (const id of awake) {
       expect(typeof GAMES[id].create).toBe('function')
       expect(LINES[GAMES[id].intro].length).toBeGreaterThan(0)

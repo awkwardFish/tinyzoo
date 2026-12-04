@@ -18,6 +18,11 @@ export const LINES = {
   hippoHint: 'Each toy to its door!',
   hippoClear: 'All out! The tray is empty!',
   hippoWin: 'Hooray! Hippo has all her toys. Here is a rubber duck!',
+  // Penguin ski has no voice at all (Erez, playtest 1): these three exist only because every game
+  // module names its lines. play.ts never speaks them for penguin.
+  penguinIntro: "Whee! Let's go skiing!",
+  penguinHint: 'Whee!',
+  penguinWin: 'Hooray! The penguin made it across. Here is a sticker.',
 } as const
 
 export type LineId = keyof typeof LINES

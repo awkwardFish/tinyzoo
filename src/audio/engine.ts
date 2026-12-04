@@ -1,6 +1,6 @@
 import { LINES, type LineId } from './lines.ts'
 
-export type SfxName = 'tap' | 'match' | 'miss' | 'pop' | 'special' | 'cheer' | 'snore' | 'win' | 'ui' | 'boing' | 'chime' | 'gold' | 'uhuh' | 'happy' | 'boop'
+export type SfxName = 'tap' | 'match' | 'miss' | 'pop' | 'special' | 'cheer' | 'snore' | 'win' | 'ui' | 'boing' | 'chime' | 'gold' | 'uhuh' | 'happy' | 'boop' | 'whoosh' | 'crunch' | 'splash'
 
 const MELODY: Array<[number, number]> = [
   [523.25, 1],
@@ -35,6 +35,8 @@ export class AudioEngine {
   private queued: string | null = null
   private step = 0
   private voice: SpeechSynthesisVoice | null = null
+  /** The background melody is held silent (one game has no music yet); musicVolume is untouched. */
+  private musicHeld = false
 
   constructor() {
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) return
@@ -72,7 +74,19 @@ export class AudioEngine {
 
   setMusicVolume(value: number) {
     this.musicVolume = value
-    if (this.music) this.music.gain.value = value
+    if (this.music) this.music.gain.value = this.musicHeld ? 0 : value
+  }
+
+  /** Hold the background melody silent (true) or let it play again at the saved volume (false). */
+  holdMusic(held: boolean) {
+    this.musicHeld = held
+    if (this.music) this.music.gain.value = held ? 0 : this.musicVolume
+  }
+
+  /** Stop any line being spoken and drop one waiting to be spoken. */
+  hush() {
+    this.queued = null
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) window.speechSynthesis.cancel()
   }
 
   play(name: SfxName, pitch = 1) {
@@ -126,6 +140,14 @@ export class AudioEngine {
       this.blip(now + 0.18, 196, 0.2, 0.2, 'sine')
     }
     if (name === 'boop') this.blip(now, 392, 0.09, 0.12, 'sine')
+    // Penguin ski: a soft hop whoosh, a snow crunch and a comic splash (temporary, not designed yet).
+    if (name === 'whoosh') this.burst(now, 0.16 / pitch, 600 * pitch, 1700 * pitch, 0.22)
+    if (name === 'crunch') this.burst(now, 0.08, 2400 * pitch, 900 * pitch, 0.16)
+    if (name === 'splash') {
+      this.burst(now, 0.5, 1300, 260, 0.5)
+      this.burst(now + 0.06, 0.32, 3200, 1200, 0.2)
+      this.blip(now + 0.02, 220, 0.12, 0.12, 'sine')
+    }
     if (name === 'gold') {
       ;[659, 880, 1175, 1568].forEach((freq, index) => this.blip(now + index * 0.07, freq, 0.16, 0.16))
     }
@@ -173,7 +195,7 @@ export class AudioEngine {
       const sfx = ctx.createGain()
       const music = ctx.createGain()
       sfx.gain.value = this.sfxVolume
-      music.gain.value = this.musicVolume
+      music.gain.value = this.musicHeld ? 0 : this.musicVolume
       sfx.connect(ctx.destination)
       music.connect(ctx.destination)
       const length = Math.floor(ctx.sampleRate * 0.4)
@@ -252,7 +274,7 @@ export class AudioEngine {
     if (!ctx || !this.music || !this.started) return
     const [freq, beats] = MELODY[this.step % MELODY.length] ?? [0, 1]
     const beat = 0.42
-    if (freq > 0 && this.musicVolume > 0.001) {
+    if (freq > 0 && this.musicVolume > 0.001 && !this.musicHeld) {
       const osc = ctx.createOscillator()
       const amp = ctx.createGain()
       osc.type = 'triangle'

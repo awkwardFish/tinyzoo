@@ -1,7 +1,7 @@
 /**
  * Penguin ski course model (GENERATOR_SPEC.md §12.2, locked):
  *   - `S` slope pieces are the chained ground (a kind and a length);
- *   - `O` obstacles, `R` the ramp and `G` the water gap are separate placed objects, each with a stable
+ *   - `O` obstacles, `C` walls, `R` the ramp and `G` the water gap are separate placed objects, each with a stable
  *     id and a position along the course. They are not painted into a slope piece. Moving or changing one
  *     object never rewrites the slope or the other objects, and ids never renumber.
  *   - `H` shelves and `W` winds exist in the model for later levels; level 1 places none.
@@ -30,6 +30,8 @@ interface Placed {
 
 export type CourseObject =
   | (Placed & { type: 'obstacle'; kind: 'bump' | 'snowman' | 'slush' })
+  /** A wall (small ice cliff) across the path: hop it, or stop against it until the next hop. `at` is its front face. */
+  | (Placed & { type: 'wall' })
   /** The ramp. `at` is where its lip is. */
   | (Placed & { type: 'ramp' })
   /** The water gap. `at` is where its near edge is. */
@@ -46,8 +48,9 @@ export interface LevelDef {
 }
 
 /**
- * Level 1 (playtest 1 shape, Erez 2026-12-04): S1 gentle → O1 O2 O3 bumps → S2 steeper → O4 O5 O6 bumps
- * → R1 → G1 short → far ice. Six ordinary snow bumps, about one every 1.5–2.5 s, no long empty stretch.
+ * Level 1 (playtest 2 shape, Erez 2026-12-04): S1 gentle → O1 O2 O3 bumps → S2 steeper (longer) →
+ * O4 O5 O6 bumps → S3 uphill → S4 downhill → C1 wall → rest of S4 → R1 → G1 short → far ice.
+ * Six ordinary snow bumps, about one every 1.5–2.5 s. Every length and position is a knob.
  */
 export function level1(k: Knobs = KNOBS): LevelDef {
   return {
@@ -55,6 +58,8 @@ export function level1(k: Knobs = KNOBS): LevelDef {
     slopes: [
       { id: 'S1', kind: 'gentle', length: k.s1Length },
       { id: 'S2', kind: 'steeper', length: k.s2Length },
+      { id: 'S3', kind: 'uphill', length: k.s3Length },
+      { id: 'S4', kind: 'steeper', length: k.s4Length },
     ],
     objects: [
       { id: 'O1', type: 'obstacle', kind: 'bump', on: 'S1', at: k.o1At },
@@ -63,8 +68,9 @@ export function level1(k: Knobs = KNOBS): LevelDef {
       { id: 'O4', type: 'obstacle', kind: 'bump', on: 'S2', at: k.o4At },
       { id: 'O5', type: 'obstacle', kind: 'bump', on: 'S2', at: k.o5At },
       { id: 'O6', type: 'obstacle', kind: 'bump', on: 'S2', at: k.o6At },
-      { id: 'R1', type: 'ramp', on: 'S2', at: 'end' },
-      { id: 'G1', type: 'gap', on: 'S2', at: 'end', length: k.gapLength },
+      { id: 'C1', type: 'wall', on: 'S4', at: k.c1At },
+      { id: 'R1', type: 'ramp', on: 'S4', at: 'end' },
+      { id: 'G1', type: 'gap', on: 'S4', at: 'end', length: k.gapLength },
     ],
   }
 }
@@ -80,6 +86,14 @@ export interface Bump {
   x: number
   width: number
   height: number
+}
+export interface Wall {
+  id: string
+  /** Front face (the side he runs into) and back face. */
+  x: number
+  back: number
+  /** Height of its flat top (absolute, like ground heights). */
+  top: number
 }
 export interface Ramp {
   id: string
@@ -103,6 +117,7 @@ export interface Course {
   level: number
   slopes: BuiltSlope[]
   bumps: Bump[]
+  walls: Wall[]
   ramp: Ramp
   gap: Gap
   /** Height of the far ice (the cliff tops on both sides of the gap). */
@@ -114,7 +129,7 @@ export interface Course {
   labels: LabelItem[]
   /** The slope surface without the ramp (the base the objects sit on). */
   base(x: number): number
-  /** The surface he skis on, including the ramp. Null over the water. */
+  /** The surface he skis on, including the ramp and wall tops. Null over the water. */
   ground(x: number): number | null
   /** How steep the slope is here: height lost per pt (positive = downhill). The ramp counts as level. */
   grade(x: number): number
@@ -128,6 +143,7 @@ const BEHIND = 2400
 
 function label(o: CourseObject): string {
   if (o.type === 'obstacle') return `${o.id} ${o.kind}`
+  if (o.type === 'wall') return `${o.id} wall`
   return o.id
 }
 
@@ -148,12 +164,15 @@ export function buildCourse(def: LevelDef, k: Knobs = KNOBS): Course {
   }
 
   const bumps: Bump[] = []
+  const wallAt: Array<{ id: string; x: number }> = []
   let ramp: Ramp | null = null
   let gap: Gap | null = null
   for (const o of def.objects) {
     if (o.type === 'obstacle') {
       if (o.kind !== 'bump') throw new Error(`L${def.level} ${o.id}: ${o.kind} is not built yet`)
       bumps.push({ id: o.id, x: xOf(o), width: k.bumpWidth, height: k.bumpHeight })
+    } else if (o.type === 'wall') {
+      wallAt.push({ id: o.id, x: xOf(o) })
     } else if (o.type === 'ramp') {
       const lip = xOf(o)
       ramp = { id: o.id, start: lip - k.rampLength, lip, height: k.rampHeight }
@@ -206,7 +225,14 @@ export function buildCourse(def: LevelDef, k: Knobs = KNOBS): Course {
     const t = (x - r.start) / (r.lip - r.start)
     return r.height * t * t
   }
-  const ground = (x: number) => (x > g.start && x < g.end ? null : base(x) + rampLift(x))
+  const walls: Wall[] = wallAt
+    .map((w) => ({ id: w.id, x: w.x, back: w.x + k.wallWidth, top: base(w.x) + k.wallHeight }))
+    .sort((a, b) => a.x - b.x)
+  const wallTop = (x: number) => {
+    for (const w of walls) if (x >= w.x && x <= w.back) return w.top
+    return -Infinity
+  }
+  const ground = (x: number) => (x > g.start && x < g.end ? null : Math.max(base(x) + rampLift(x), wallTop(x)))
   const grade = (x: number) => (x > r.start && x <= r.lip ? 0 : rawGrade(x))
   const angle = (x: number) => {
     const a = ground(x - 1)
@@ -225,6 +251,7 @@ export function buildCourse(def: LevelDef, k: Knobs = KNOBS): Course {
     level: def.level,
     slopes,
     bumps,
+    walls,
     ramp: r,
     gap: g,
     iceTop,

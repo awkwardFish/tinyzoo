@@ -8,7 +8,7 @@
  *   - the penguin is the design-sheet still `games/penguin-ski/sheet/penguin-ski-side.png` (WebP copy in
  *     art/v1/games/penguin/ski-side.webp), squashed and rotated in code; there is no Rive ski rig yet;
  *   - the bump and the splash are the sheet cutouts `sheet/parts/bump.png` and `sheet/parts/splash.png`;
- *   - the slope, ice body, ramp, cliffs and water are drawn in code in the sheet's white-cap, pale-blue
+ *   - the slope, ice body, ramp, wall, cliffs and water are drawn in code in the sheet's white-cap, pale-blue
  *     ice language until a slope kit exists;
  *   - the sky and far hills are the existing penguin scene layers (art/v1/scenes/penguin), hazed.
  * The finish / celebration art is NOT designed: after the far ice the play shell's usual celebration runs
@@ -99,6 +99,10 @@ export function createPenguinGame(api: GameApi): RunningGame {
   const s: SkiState = startState(course, K, from)
   const sprites = { penguin: image(penguinSrc), bump: image(bumpSrc), splash: image(splashSrc) }
   let bits: Bit[] = []
+  /** Ski trail points (world), newest last; each remembers how fast he was going when it was laid. */
+  let trail: Array<{ x: number; y: number; t: number; v: number }> = []
+  /** Wind wisps behind him (world), only when he is going fast. */
+  let wisps: Array<{ x: number; y: number; life: number; max: number; len: number }> = []
   let W = 0
   let H = 0
   let dpr = 1
@@ -126,7 +130,7 @@ export function createPenguinGame(api: GameApi): RunningGame {
     const ahead = course.base(Math.min(course.end, s.x + K.lookAhead))
     let target = (here + ahead) / 2
     // Keep him on screen at the top of a big jump.
-    const room = (anchorY() - K.penguinHeight * scale * 1.6) / scale
+    const room = (anchorY() - K.penguinHeight * scale * 2.1) / scale
     target = Math.max(target, s.y - room)
     return target
   }
@@ -194,6 +198,89 @@ export function createPenguinGame(api: GameApi): RunningGame {
     bits = bits.filter((b) => b.life < b.max)
   }
 
+  /**
+   * The speed read, natural skiing only (never a meter, a number or a "fast enough" cue): a ski trail
+   * laid behind him on the snow for trailTime seconds, so it is longer when he is faster, and thicker
+   * too; and soft wind wisps streaming off him only above wispFrom, more and longer the faster he goes.
+   */
+  function trails(dt: number) {
+    const skiing = (s.mode === 'ski' || s.mode === 'finish') && s.speed > 1
+    if (skiing) {
+      const tail = s.x - K.penguinHeight * PENGUIN.aspect * 0.3
+      trail.push({ x: tail, y: groundOr(tail), t: clock, v: s.speed })
+    }
+    trail = trail.filter((p) => clock - p.t < K.trailTime)
+    for (const w of wisps) {
+      w.life += dt
+      w.x += s.speed * 0.35 * dt
+    }
+    wisps = wisps.filter((w) => w.life < w.max)
+    const over = s.mode === 'ski' || s.mode === 'air' || s.mode === 'finish' ? s.speed - K.wispFrom : 0
+    if (over > 0 && !reduced()) {
+      let n = over * 0.05 * dt
+      while (n > 0) {
+        if (n < 1 && Math.random() > n) break
+        n -= 1
+        wisps.push({
+          x: s.x - 12 - Math.random() * 30,
+          y: s.y + 8 + Math.random() * K.penguinHeight * 0.9,
+          life: 0,
+          max: 0.28 + Math.random() * 0.2,
+          len: 14 + over * (0.18 + Math.random() * 0.12),
+        })
+      }
+    }
+  }
+
+  function drawTrail(ctx: CanvasRenderingContext2D) {
+    if (trail.length < 2) return
+    ctx.lineCap = 'round'
+    for (let i = 1; i < trail.length; i++) {
+      const a = trail[i - 1]!
+      const b = trail[i]!
+      if (b.x - a.x > 40) continue
+      const fade = 1 - (clock - b.t) / K.trailTime
+      const fast = Math.min(1.2, b.v / 375)
+      // A groove pressed into the snow cap.
+      ctx.strokeStyle = `rgba(100,150,205,${0.7 * fade})`
+      ctx.lineWidth = Math.max(1.5, K.trailWidth * fast * fade) * scale
+      ctx.beginPath()
+      ctx.moveTo(sx(a.x), sy(a.y) - 1)
+      ctx.lineTo(sx(b.x), sy(b.y) - 1)
+      ctx.stroke()
+      // Kicked-up snow just above it, lifting a little more the faster he went.
+      const lift = (clock - b.t) * 30 * fast * scale
+      ctx.strokeStyle = `rgba(255,255,255,${0.9 * fade})`
+      ctx.lineWidth = Math.max(1, K.trailWidth * 1.3 * fast * fade) * scale
+      ctx.beginPath()
+      ctx.moveTo(sx(a.x), sy(a.y) - 3 * scale - lift)
+      ctx.lineTo(sx(b.x), sy(b.y) - 3 * scale - lift)
+      ctx.stroke()
+    }
+  }
+
+  function drawWisps(ctx: CanvasRenderingContext2D) {
+    ctx.lineCap = 'round'
+    for (const w of wisps) {
+      const p = w.life / w.max
+      const x = sx(w.x)
+      const y = sy(w.y)
+      const len = w.len * scale * (0.6 + 0.4 * Math.sin(p * Math.PI))
+      const a = Math.sin(p * Math.PI)
+      for (const [color, width, dy] of [
+        [`rgba(120,170,215,${0.35 * a})`, 3, 1.5],
+        [`rgba(255,255,255,${0.9 * a})`, 2, 0],
+      ] as const) {
+        ctx.strokeStyle = color
+        ctx.lineWidth = width * scale
+        ctx.beginPath()
+        ctx.moveTo(x, y + dy * scale)
+        ctx.quadraticCurveTo(x - len * 0.5, y - 3 * scale + dy * scale, x - len, y + (1 + dy) * scale)
+        ctx.stroke()
+      }
+    }
+  }
+
   // ── Events → feel and sound ─────────────────────────────────────────────────────────────────────────
   function react(events: SkiEvent[]) {
     for (const e of events) {
@@ -208,6 +295,12 @@ export function createPenguinGame(api: GameApi): RunningGame {
       } else if (e.type === 'bump') {
         api.play('crunch', 0.7)
         puff(s.x + 10, s.y + 6, 10, 90)
+      } else if (e.type === 'wall') {
+        // Bonk into the wall: a soft thud and a snow puff. Never a fail; he waits for the next hop.
+        squash = 0.22
+        api.play('crunch', 0.55)
+        api.play('boop', 0.8)
+        puff(s.x + K.wallStandOff, s.y + 20, 12, 90)
       } else if (e.type === 'launch') {
         stretch = 0.18
         api.play('whoosh', 0.8)
@@ -224,6 +317,8 @@ export function createPenguinGame(api: GameApi): RunningGame {
       } else if (e.type === 'restart') {
         // Instant restart: the camera jumps back with him; a soft flash hides the cut.
         bits = []
+        trail = []
+        wisps = []
         camH = cameraTarget()
         flash = reduced() ? 0 : 0.2
       } else if (e.type === 'won') {
@@ -281,12 +376,61 @@ export function createPenguinGame(api: GameApi): RunningGame {
     const pts: Array<[number, number]> = []
     const dx = stepPx / scale
     for (let x = from; x < to; x += dx) {
-      const y = course.ground(x)
+      const y = floor(x)
       if (y !== null) pts.push([sx(x), sy(y)])
     }
-    const y = course.ground(to)
+    const y = floor(to)
     if (y !== null) pts.push([sx(to), sy(y)])
     return pts
+  }
+
+  /** The snow surface without the walls (they are drawn as their own blocks). */
+  function floor(x: number): number | null {
+    for (const w of course.walls) if (x >= w.x && x <= w.back) return course.base(x)
+    return course.ground(x)
+  }
+
+  function drawWalls(ctx: CanvasRenderingContext2D) {
+    for (const w of course.walls) {
+      const x0 = sx(w.x)
+      const x1 = sx(w.back)
+      if (x1 < -20 || x0 > W + 20) continue
+      const top = sy(w.top)
+      const r = 7 * scale
+      // A block of packed ice standing on the slope (temporary art, same ice language as the slab).
+      const fill = ctx.createLinearGradient(x0, top, x1, sy(course.base(w.back)))
+      fill.addColorStop(0, '#d9eefb')
+      fill.addColorStop(1, '#9fcbe9')
+      ctx.beginPath()
+      ctx.moveTo(x0, sy(course.base(w.x)) + 4 * scale)
+      ctx.lineTo(x0, top + r)
+      ctx.quadraticCurveTo(x0, top, x0 + r, top)
+      ctx.lineTo(x1 - r, top)
+      ctx.quadraticCurveTo(x1, top, x1, top + r)
+      ctx.lineTo(x1, sy(course.base(w.back)) + 4 * scale)
+      ctx.closePath()
+      ctx.fillStyle = fill
+      ctx.fill()
+      ctx.strokeStyle = 'rgba(110,160,210,0.75)'
+      ctx.lineWidth = 2 * scale
+      ctx.stroke()
+      // Ice lines on the face and a snow cap on top.
+      ctx.strokeStyle = 'rgba(255,255,255,0.7)'
+      ctx.lineWidth = 1.5 * scale
+      ctx.beginPath()
+      ctx.moveTo(x0 + 6 * scale, top + 12 * scale)
+      ctx.lineTo(x0 + 6 * scale, sy(course.base(w.x)) - 6 * scale)
+      ctx.moveTo(x0 + 14 * scale, top + 20 * scale)
+      ctx.lineTo(x0 + 14 * scale, sy(course.base(w.x)) - 10 * scale)
+      ctx.stroke()
+      ctx.strokeStyle = '#fbfdff'
+      ctx.lineWidth = 7 * scale
+      ctx.lineCap = 'round'
+      ctx.beginPath()
+      ctx.moveTo(x0 + 2 * scale, top + 1 * scale)
+      ctx.lineTo(x1 - 2 * scale, top + 1 * scale)
+      ctx.stroke()
+    }
   }
 
   function drawSlope(ctx: CanvasRenderingContext2D, left: number, right: number) {
@@ -604,6 +748,10 @@ export function createPenguinGame(api: GameApi): RunningGame {
     }
     const r = course.ramp
     if (r.lip > left - 60 && r.start < right + 60) pill(ctx, r.id, sx((r.start + r.lip) / 2), sy(course.ground(r.lip)! + 80) - lift, false)
+    for (const w of course.walls) {
+      if (w.back < left - 60 || w.x > right + 60) continue
+      pill(ctx, `${w.id} wall`, sx((w.x + w.back) / 2), sy(w.top + 70) - lift, s.lastHit === w.id)
+    }
     const gp = course.gap
     if (gp.end > left - 60 && gp.start < right + 60) pill(ctx, gp.id, sx((gp.start + gp.end) / 2), sy(course.iceTop + 80) - lift, s.lastHit === gp.id)
   }
@@ -635,7 +783,10 @@ export function createPenguinGame(api: GameApi): RunningGame {
     drawSlope(ctx, left, right)
     drawRamp(ctx)
     drawBumps(ctx)
+    drawWalls(ctx)
+    drawTrail(ctx)
     drawBits(ctx)
+    drawWisps(ctx)
     drawPenguin(ctx)
     if (labels.on) drawLabels(ctx, left, right)
     if (flash > 0) {
@@ -663,6 +814,7 @@ export function createPenguinGame(api: GameApi): RunningGame {
     flash = Math.max(0, flash - dt)
     spray(dt)
     moveBits(dt)
+    trails(dt)
     if (s.mode !== 'splash') {
       const target = cameraTarget()
       camH = Number.isNaN(camH) ? target : camH + (target - camH) * (1 - Math.exp(-K.cameraEase * dt))

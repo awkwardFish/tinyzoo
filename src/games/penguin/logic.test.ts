@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { buildCourse, level1, orderStrip, type LevelDef } from './course.ts'
 import { KNOBS } from './knobs.ts'
 import { devStart, labelsChoice } from './dev.ts'
-import { cleanLine, hopSpeed, simulate, startState, step, tap, type SkiState } from './logic.ts'
+import { cleanLine, hopSpeed, onlyAtWalls, simulate, startState, step, tap, type SkiState } from './logic.ts'
 
 const course = buildCourse(level1())
 const never = () => false
@@ -46,29 +46,57 @@ function flight(s: SkiState, c = course) {
 
 const flat = buildCourse({ level: 0, slopes: [{ id: 'S1', kind: 'flat', length: 4000 }], objects: [{ id: 'R1', type: 'ramp', on: 'S1', at: 'end' }, { id: 'G1', type: 'gap', on: 'S1', at: 'end', length: 100 }] })
 
+const ORDER = 'S1 O1 O2 O3 S2 O4 O5 O6 S3 S4 C1 R1 G1'
+const allIds = () => [...course.bumps.map((b) => b.id), ...course.walls.map((w) => w.id)]
+const slopeById = (id: string) => course.slopes.find((p) => p.id === id)!
+
+/** Ride from x at speed with nothing in the way until he passes `to`; returns the speed there. */
+function coast(x: number, speed: number, to: number) {
+  const s = startState(course, KNOBS, { x, speed })
+  s.passed = allIds()
+  let min = speed
+  while (s.x < to) {
+    const before = s.x
+    step(s, course, 1 / 120)
+    expect(s.x).toBeGreaterThanOrEqual(before)
+    min = Math.min(min, s.speed)
+  }
+  return { speed: s.speed, min, time: s.time }
+}
+
 describe('level 1 shape', () => {
-  it('has the ten labelled pieces in order: S1 O1 O2 O3 S2 O4 O5 O6 R1 G1', () => {
-    expect(orderStrip(course)).toBe('S1 O1 O2 O3 S2 O4 O5 O6 R1 G1')
-    expect(course.labels.map((l) => l.text)).toEqual(['S1', 'O1 bump', 'O2 bump', 'O3 bump', 'S2', 'O4 bump', 'O5 bump', 'O6 bump', 'R1', 'G1'])
+  it(`has its labelled pieces in order: ${ORDER}`, () => {
+    expect(orderStrip(course)).toBe(ORDER)
+    expect(course.labels.map((l) => l.text)).toEqual(['S1', 'O1 bump', 'O2 bump', 'O3 bump', 'S2', 'O4 bump', 'O5 bump', 'O6 bump', 'S3', 'S4', 'C1 wall', 'R1', 'G1'])
   })
 
-  it('has six ordinary snow bumps, three on gentle S1 and three on steeper S2, and nothing else', () => {
+  it('S1 gentle, S2 steeper, S3 uphill right after S2, S4 downhill; six ordinary bumps; one wall; nothing else', () => {
     const def = level1()
-    expect(def.slopes.map((s) => [s.id, s.kind])).toEqual([
+    expect(def.slopes.map((p) => [p.id, p.kind])).toEqual([
       ['S1', 'gentle'],
       ['S2', 'steeper'],
+      ['S3', 'uphill'],
+      ['S4', 'steeper'],
     ])
     const obstacles = def.objects.filter((o) => o.type === 'obstacle')
     expect(obstacles).toHaveLength(6)
     expect(obstacles.every((o) => o.type === 'obstacle' && o.kind === 'bump')).toBe(true)
     expect(def.objects.every((o) => o.type !== 'shelf' && o.type !== 'wind')).toBe(true)
-    const [s1, s2] = course.slopes
-    expect(course.bumps.filter((b) => b.x < s1!.end).map((b) => b.id)).toEqual(['O1', 'O2', 'O3'])
-    expect(course.bumps.filter((b) => b.x > s2!.start).map((b) => b.id)).toEqual(['O4', 'O5', 'O6'])
+    expect(course.bumps.filter((b) => b.x < slopeById('S1').end).map((b) => b.id)).toEqual(['O1', 'O2', 'O3'])
+    expect(course.bumps.filter((b) => b.x > slopeById('S2').start && b.x < slopeById('S2').end).map((b) => b.id)).toEqual(['O4', 'O5', 'O6'])
+    expect(course.walls.map((w) => w.id)).toEqual(['C1'])
+    const s4 = slopeById('S4')
+    expect(course.walls[0]!.x).toBeGreaterThan(s4.start)
+    expect(course.walls[0]!.x).toBeLessThan(course.ramp.start)
   })
 
-  it('keeps the ramp and gap as separate objects at the end of S2, with far ice after', () => {
-    expect(course.ramp.lip).toBe(course.slopes[1]!.end)
+  it('the wall is taller than a bump and lower than a hop', () => {
+    expect(KNOBS.wallHeight).toBeGreaterThan(KNOBS.bumpHeight * 1.5)
+    expect(KNOBS.wallHeight).toBeLessThan(KNOBS.hopHeight * 0.7)
+  })
+
+  it('keeps the ramp and gap as separate objects at the end of S4, with far ice after', () => {
+    expect(course.ramp.lip).toBe(slopeById('S4').end)
     expect(course.gap.start).toBe(course.ramp.lip)
     expect(course.gap.end - course.gap.start).toBe(KNOBS.gapLength)
     expect(course.ground((course.gap.start + course.gap.end) / 2)).toBeNull()
@@ -78,67 +106,140 @@ describe('level 1 shape', () => {
 
   it('moving one object never moves the others or the slope (stable ids)', () => {
     const moved: LevelDef = level1()
-    moved.objects = moved.objects.map((o) => (o.id === 'O2' ? { ...o, at: 400 } : o))
+    moved.objects = moved.objects.map((o) => (o.id === 'O2' ? { ...o, at: 400 } : o.id === 'C1' ? { ...o, at: 300 } : o))
     const other = buildCourse(moved)
     expect(other.bumps.find((b) => b.id === 'O2')!.x).not.toBe(course.bumps[1]!.x)
+    expect(other.walls[0]!.x).not.toBe(course.walls[0]!.x)
     for (const id of ['O1', 'O3', 'O4', 'O5', 'O6']) expect(other.bumps.find((b) => b.id === id)).toEqual(course.bumps.find((b) => b.id === id))
     expect(other.ramp).toEqual(course.ramp)
     expect(other.gap).toEqual(course.gap)
     expect(other.slopes).toEqual(course.slopes)
-    expect(orderStrip(other)).toBe('S1 O1 O2 O3 S2 O4 O5 O6 R1 G1')
+    expect(orderStrip(other)).toBe(ORDER)
   })
 
-  it('a bump comes about every 1.5–2.5 s at that slope speed, with no long empty stretch', () => {
-    // Ride the course without bumps in the way and note when he reaches each bump and the ramp.
+  it('something comes about every 1.5–2.5 s on a clean ride, with no long empty stretch', () => {
     const s = startState(course)
-    s.passed = course.bumps.map((b) => b.id)
-    const marks = [...course.bumps.map((b) => b.x), course.ramp.start]
+    s.passed = allIds()
+    const marks = [...course.bumps.map((b) => b.x), course.walls[0]!.x, course.ramp.start].sort((a, b) => a - b)
     const times: number[] = []
     while (times.length < marks.length) {
       step(s, course, 1 / 120)
       while (times.length < marks.length && s.x >= marks[times.length]!) times.push(s.time)
     }
+    expect(times[0]).toBeLessThan(2.5) // start to O1
     const between = times.slice(1).map((t, i) => t - times[i]!)
+    // O1→O2 … O5→O6 are bumps 1.5–2.5 s apart; O6→C1 crosses the uphill (S3), C1→R1 is the run-in.
     for (const d of between.slice(0, 5)) {
       expect(d).toBeGreaterThan(1.5)
       expect(d).toBeLessThan(2.5)
     }
-    expect(times[0]).toBeLessThan(2.5) // start to O1
-    expect(between[5]).toBeLessThan(2.5) // O6 to the ramp: a short downhill run-in to recover
+    expect(between[5]).toBeLessThan(7)
+    expect(between[6]).toBeLessThan(2.6)
   })
 
-  it('goes downhill all the way to the ramp, steeper on S2', () => {
-    const s1 = course.slopes[0]!
-    const s2 = course.slopes[1]!
-    const drop1 = (course.base(s1.start + 100) - course.base(s1.end - 100)) / (s1.end - s1.start - 200)
-    const drop2 = (course.base(s2.start + 100) - course.base(s2.end - 200)) / (s2.end - s2.start - 300)
-    expect(drop1).toBeGreaterThan(0)
-    expect(drop2).toBeGreaterThan(drop1 * 4)
+  it('goes down S1, steeper down S2, up S3, down S4', () => {
+    const drop = (id: string) => {
+      const p = slopeById(id)
+      return (course.base(p.start + 100) - course.base(p.end - 100)) / (p.end - p.start - 200)
+    }
+    expect(drop('S1')).toBeGreaterThan(0)
+    expect(drop('S2')).toBeGreaterThan(drop('S1') * 4)
+    expect(drop('S3')).toBeLessThan(0)
+    expect(drop('S4')).toBeGreaterThan(0)
   })
 })
 
 describe('the ride', () => {
   it('the steeper slope cruises about 2.5x faster than the gentle one', () => {
-    expect(cruise('steeper') / cruise('gentle')).toBeGreaterThan(2.3)
-    expect(cruise('steeper') / cruise('gentle')).toBeLessThan(2.7)
+    expect(cruise('gentle')).toBeCloseTo(150, 0)
+    expect(cruise('steeper')).toBeCloseTo(375, 0)
   })
 
-  it('reaches most of the steeper speed within about a second of the hill steepening', () => {
-    const s = startState(course, KNOBS, { x: course.slopes[1]!.start - 30, speed: cruise('gentle') })
-    s.passed = course.bumps.map((b) => b.id)
-    for (let t = 0; t < 1.1; t += 1 / 120) step(s, course, 1 / 120)
-    expect(s.speed).toBeGreaterThan(cruise('steeper') * 0.75)
+  it('reaching the steeper cruise takes several seconds (about 3–4 s from the gentle cruise)', () => {
+    const s = startState(course, KNOBS, { x: slopeById('S2').start, speed: cruise('gentle') })
+    s.passed = allIds()
+    for (let t = 0; t < 1; t += 1 / 120) step(s, course, 1 / 120)
+    expect(s.speed).toBeLessThan(300) // not most of the way after one second
+    while (s.speed < 0.9 * 375) step(s, course, 1 / 120)
+    expect(s.time).toBeGreaterThan(3)
+    expect(s.time).toBeLessThan(4.2)
   })
 
-  it('a clean line (hop every bump, no lip tap) clears', () => {
+  it('on a clean line he reaches the steeper cruise before the uphill', () => {
+    const s = startState(course)
+    while (s.x < slopeById('S3').start) {
+      if (cleanLine()(s, course)) tap(s, course)
+      step(s, course, 1 / 120)
+    }
+    expect(s.speed).toBeGreaterThan(0.95 * 375)
+  })
+
+  it('the uphill slows him gradually but never stops him and never sends him back', () => {
+    const s3 = slopeById('S3')
+    const from = s3.start + KNOBS.slopeBlend // past the ease from S2 into S3
+    for (const v of [375, 300, 200, 130, KNOBS.minSpeed]) {
+      const up = coast(from, v, s3.end - KNOBS.slopeBlend)
+      expect(up.min).toBeGreaterThanOrEqual(KNOBS.minSpeed)
+      expect(up.speed).toBeLessThanOrEqual(v)
+    }
+    const fast = coast(s3.start, 375, s3.end)
+    expect(fast.time).toBeGreaterThan(2) // gradual, not a wall
+  })
+
+  it('a fast entry to the uphill is still clearly faster at the top than a slow entry', () => {
+    const s3 = slopeById('S3')
+    const fast = coast(s3.start, 375, s3.end).speed
+    const slow = coast(s3.start, 200, s3.end).speed
+    expect(fast).toBeGreaterThan(160)
+    expect(slow).toBeLessThan(KNOBS.minSpeed * 1.4)
+    expect(fast).toBeGreaterThan(slow * 2)
+  })
+
+  it('hopping up the uphill does not keep downhill speed: the air loses speed there too', () => {
+    const s3 = slopeById('S3')
+    const skiing = startState(course, KNOBS, { x: s3.start + 100, speed: 340 })
+    const hopping = startState(course, KNOBS, { x: s3.start + 100, speed: 340 })
+    skiing.passed = allIds()
+    hopping.passed = allIds()
+    for (let t = 0; t < 1.5; t += 1 / 120) {
+      if (hopping.mode === 'ski') tap(hopping, course)
+      step(skiing, course, 1 / 120)
+      step(hopping, course, 1 / 120)
+    }
+    expect(hopping.speed).toBeLessThan(300)
+    expect(Math.abs(hopping.speed - skiing.speed)).toBeLessThan(25)
+  })
+
+  it('in the air over a downhill the hill only ever helps him recover, never slows him', () => {
+    const s = startState(course, KNOBS, { x: slopeById('S2').start + 200, speed: 200 })
+    s.passed = allIds()
+    tap(s, course)
+    let last = s.speed
+    while (s.mode === 'air') {
+      step(s, course, 1 / 120)
+      expect(s.speed).toBeGreaterThanOrEqual(last)
+      last = s.speed
+    }
+    expect(last).toBeGreaterThan(200)
+  })
+
+  it('a clean line (hop every bump and the wall, no lip tap) clears', () => {
     const run = simulate(course, cleanLine())
     expect(run.outcome).toBe('won')
     expect(run.hits).toEqual([])
   })
 
-  it('still clears when he never taps (all six bumps hit)', () => {
-    const run = simulate(course, never)
-    expect(run.hits).toEqual(['O1', 'O2', 'O3', 'O4', 'O5', 'O6'])
+  it('still clears when he hits every bump and the wall (tapping only to get over the wall)', () => {
+    const run = simulate(course, onlyAtWalls())
+    expect(run.hits).toEqual(['O1', 'O2', 'O3', 'O4', 'O5', 'O6', 'C1'])
+    expect(run.outcome).toBe('won')
+  })
+
+  it('a wall hit, then the slow restart, still reaches the ramp fast enough to clear', () => {
+    const s = startState(course, KNOBS, { x: course.walls[0]!.x - 200, speed: 300 })
+    s.passed = course.bumps.map((b) => b.id)
+    const run = simulate(course, onlyAtWalls(), KNOBS, { x: course.walls[0]!.x - 200, speed: 300 })
+    expect(run.hits).toContain('C1')
     expect(run.outcome).toBe('won')
   })
 
@@ -154,8 +255,8 @@ describe('the ride', () => {
     expect(wins / runs).toBeGreaterThanOrEqual(0.97)
   })
 
-  it('never slides backwards and never stops on the course', () => {
-    for (const policy of [never, cleanLine()]) {
+  it('never slides backwards and never stops on the course (except waiting at a wall)', () => {
+    for (const policy of [onlyAtWalls(), cleanLine()]) {
       const run = simulate(course, policy)
       expect(run.maxBackStep).toBeLessThanOrEqual(0)
       expect(run.minSpeed).toBeGreaterThanOrEqual(KNOBS.minSpeed)
@@ -169,9 +270,66 @@ describe('the ride', () => {
   })
 
   it('the speed he has at the ramp on a normal run clears with room to spare', () => {
-    const run = simulate(course, never)
+    const run = simulate(course, cleanLine())
     const slow = simulate(course, never, KNOBS, { x: course.ramp.start - 5, speed: run.lipSpeed * 0.7 })
     expect(slow.outcome).toBe('won')
+  })
+})
+
+describe('the wall', () => {
+  const wall = () => course.walls[0]!
+  const before = () => {
+    const s = startState(course, KNOBS, { x: wall().x - 150, speed: 300 })
+    s.passed = course.bumps.map((b) => b.id)
+    return s
+  }
+
+  it('running into it stops him against it, and he waits there (no bounce, no splash, no going back)', () => {
+    const s = before()
+    const events: string[] = []
+    while (s.mode !== 'stuck') for (const e of step(s, course, 1 / 120)) events.push(e.type)
+    expect(events).toContain('wall')
+    expect(s.speed).toBe(0)
+    expect(s.x).toBeLessThan(wall().x)
+    expect(s.lastHit).toBe('C1')
+    const x = s.x
+    for (let t = 0; t < 5; t += 1 / 120) expect(step(s, course, 1 / 120)).toEqual([])
+    expect(s.mode).toBe('stuck')
+    expect(s.x).toBe(x)
+  })
+
+  it('a tap is the ordinary hop: he rises over it and continues slowly', () => {
+    const s = before()
+    while (s.mode !== 'stuck') step(s, course, 1 / 120)
+    const y0 = s.y
+    expect(tap(s, course)).toEqual([{ type: 'hop' }])
+    expect(s.vy).toBeCloseTo(hopSpeed(), 5)
+    expect(tap(s, course)).toEqual([]) // a double tap is still one jump
+    expect(s.mode as string).toBe('air')
+    let top = y0
+    const airborne = () => (s.mode as string) === 'air'
+    while (airborne()) {
+      step(s, course, 1 / 120)
+      top = Math.max(top, s.y)
+    }
+    expect(top - y0).toBeCloseTo(KNOBS.hopHeight, 0)
+    expect(s.x).toBeGreaterThan(wall().back)
+    expect(s.mode).toBe('ski')
+    expect(s.speed).toBeLessThan(KNOBS.wallRestartSpeed * 1.3)
+  })
+
+  it('hopping it in time keeps his speed', () => {
+    const s = before()
+    const v = s.speed
+    while (s.x < wall().x - v * (hopSpeed() / KNOBS.gravity)) step(s, course, 1 / 120)
+    const speed = s.speed
+    tap(s, course)
+    const events: string[] = []
+    while (s.mode === 'air') for (const e of step(s, course, 1 / 120)) events.push(e.type)
+    expect(events).not.toContain('wall')
+    expect(s.passed).toContain('C1')
+    expect(s.lastHit).toBeNull()
+    expect(s.speed).toBeGreaterThanOrEqual(speed - 1)
   })
 })
 
@@ -200,10 +358,10 @@ describe('taps', () => {
   })
 
   it('the ramp jump hangs longer and goes higher than a hop', () => {
-    const run = simulate(course, never)
+    const run = simulate(course, cleanLine())
     const hopper = startState(flat, KNOBS, { x: 200, speed: run.lipSpeed })
     tap(hopper, flat)
-    const hop = flight(hopper)
+    const hop = flight(hopper, flat)
     const s = startState(course, KNOBS, { x: course.ramp.lip - 2, speed: run.lipSpeed })
     while (!s.fromRamp) step(s, course, 1 / 240)
     const ramp = flight(s)
@@ -280,8 +438,9 @@ describe('bumps and the gap', () => {
     for (const b of [course.bumps[1]!, course.bumps[4]!]) {
       const onSteep = b.x > course.slopes[1]!.start
       const before = cruise(onSteep ? 'steeper' : 'gentle')
+      // (positioned with every other obstacle out of the way)
       const s = startState(course, KNOBS, { x: b.x - 120, speed: before })
-      s.passed = course.bumps.filter((o) => o.id !== b.id).map((o) => o.id)
+      s.passed = allIds().filter((id) => id !== b.id)
       const events: string[] = []
       let popped = 0
       while (s.x < b.x) for (const e of step(s, course, 1 / 120)) events.push(e.type)
@@ -304,7 +463,7 @@ describe('bumps and the gap', () => {
     const b = course.bumps[4]!
     const v = cruise('steeper')
     const s = startState(course, KNOBS, { x: b.x - 300, speed: v })
-    s.passed = course.bumps.filter((o) => o.id !== b.id).map((o) => o.id)
+    s.passed = allIds().filter((id) => id !== b.id)
     while (s.x < b.x - v * 0.5) step(s, course, 1 / 120)
     tap(s, course)
     const speed = s.speed
@@ -376,5 +535,6 @@ describe('dev labels switch', () => {
     expect(devStart('?skiFrom=S2', course)).toEqual({ x: course.slopes[1]!.start, speed: 160 })
     expect(devStart('?skiFrom=R1&skiSpeed=120', course)).toEqual({ x: course.ramp.start - 30, speed: 120 })
     expect(devStart('?skiFrom=o5', course)!.x).toBe(course.bumps[4]!.x - 400)
+    expect(devStart('?skiFrom=C1', course)!.x).toBe(course.walls[0]!.x - 400)
   })
 })

@@ -4,7 +4,8 @@
  * None of these values are decided (games/penguin-ski/GENERATOR_SPEC.md §15). They are temporary
  * starting values picked so that, on level 1, a clean line clears, a messy line that hits several bumps
  * still clears, and a deliberately slow ramp approach splashes. Erez changes them after he skis.
- * (Playtest 1 retune, 2026-12-04: faster steep slope, felt bump hits, floatier hops, busier L1.)
+ * (Playtest 1 retune, 2026-12-04: faster steep slope, felt bump hits, floatier hops, busier L1.
+ *  Playtest 2: gradual acceleration, S3 uphill, S4 downhill with the C1 wall, speed trails and wisps.)
  *
  * Units: distances in pt (CSS px at the base phone scale), times in seconds, speeds in pt/s, heights
  * measured up. The logic tests (logic.test.ts) run the real course with these values, so a change that
@@ -15,13 +16,18 @@ export const KNOBS = Object.freeze({
   // ── Course: level 1 slope pieces (the chained ground) ────────────────────────────────────────────
   /** S1 (gentle) length. Sized so its three bumps come about every 2 s, with no long empty stretch. */
   s1Length: 1010,
-  /** S2 (steeper) length. Its three bumps, then a downhill run-in to the ramp (a hit can recover). */
-  s2Length: 2720,
+  /** S2 (steeper) length. Long enough that, on a clean line, he reaches the steeper cruise before S3. */
+  s2Length: 2300,
+  /** S3 (uphill) length, right after S2. He loses speed slowly on it but never stops. */
+  s3Length: 650,
+  /** S4 (downhill, steeper) length: C1 wall on it, then a long enough run that even a slow restart after
+   * the wall reaches the ramp fast enough to clear G1. R1 and G1 sit at its end. */
+  s4Length: 1300,
   /** How steep each slope kind is: height lost per pt travelled (0.1 ≈ 6°). Uphill is negative.
    * Steeper / gentle = 6.25, so the steeper cruise speed is 2.5x the gentle one (cruise ∝ √grade). */
-  grade: { gentle: 0.04, steeper: 0.25, flat: 0, uphill: -0.08 },
-  /** Distance over which the steepness eases from one slope piece into the next (short: the change is felt). */
-  slopeBlend: 60,
+  grade: { gentle: 0.04, steeper: 0.25, flat: 0, uphill: -0.06 },
+  /** Distance over which the steepness eases from one slope piece into the next. */
+  slopeBlend: 160,
   /** Far ice after the gap (the finish run-out). */
   farIceLength: 1400,
 
@@ -30,11 +36,21 @@ export const KNOBS = Object.freeze({
   o1At: 260,
   o2At: 560,
   o3At: 860,
-  /** O4–O6 bumps on S2 (steeper, ≈375 pt/s once up to speed: 700 pt ≈ 1.9 s apart). O4 comes while he
-   * is still speeding up. */
-  o4At: 420,
-  o5At: 1120,
-  o6At: 1820,
+  /** O4–O6 bumps on S2, while he speeds up toward the steeper cruise (about 2 s apart). */
+  o4At: 250,
+  o5At: 850,
+  o6At: 1550,
+  /** C1 wall: where on S4 (its front face, pt from the start of S4), how tall and how thick. Taller than a
+   * bump and lower than a hop, so the ordinary hop is how you get past it. */
+  c1At: 480,
+  wallHeight: 46,
+  wallWidth: 34,
+  /** After stopping against a wall, the hop that gets him over it continues at this (slow) speed, held
+   * this long (from the tap) before the downhill speeds him up again, gradually. */
+  wallRestartSpeed: 130,
+  wallSlowTime: 1.3,
+  /** Where he stops in front of a wall (feet this far before its face, so his ski tips touch it). */
+  wallStandOff: 22,
   /** Snow bump size. */
   bumpWidth: 64,
   bumpHeight: 22,
@@ -50,20 +66,20 @@ export const KNOBS = Object.freeze({
 
   // ── Speed ────────────────────────────────────────────────────────────────────────────────────────
   /** He is already sliding at this speed when the level starts ("fairly slow"). */
-  startSpeed: 110,
-  /** How hard a downhill pulls him (speed gained per second per unit of grade). High, so he reaches most
-   * of the steeper slope's speed within about a second of it steepening. */
-  slopePull: 2200,
-  /** Ice drag (∝ speed²). Cruise speed on a slope = √(slopePull × grade / iceDrag):
-   * gentle = 150 pt/s, steeper = 375 pt/s with the values above. */
-  iceDrag: 0.0039111,
+  startSpeed: 130,
+  /** How hard a downhill pulls him (speed gained per second per unit of grade). Low, so speeding up is
+   * gradual: about 3.5 s from the gentle cruise to near the steeper cruise. */
+  slopePull: 450,
+  /** Ice drag (∝ speed²), scaled with slopePull so the cruises stay put. Cruise on a slope =
+   * √(slopePull × grade / iceDrag): gentle = 150 pt/s, steeper = 375 pt/s. */
+  iceDrag: 0.0008,
   /** Never slower than this while skiing on the course: he never slides back and never gets stuck. */
   minSpeed: 60,
   /** Speed kept after hitting a bump (0.55 = loses 45 %). A hit is a wobble, never a fail. */
   bumpSpeedKeep: 0.55,
   /** After a bump hit he stays at that lower speed this long (from the hit, pop included) before the hill
-   * speeds him up again. */
-  bumpSlowTime: 1.4,
+   * speeds him up again (and that, with the gradual pull, takes a few seconds more). */
+  bumpSlowTime: 1.0,
   /** The pop when he skis into a bump (height). */
   bumpPopHeight: 30,
   /** How long the wobble after a bump hit lasts, and how far he rocks (radians). */
@@ -103,6 +119,12 @@ export const KNOBS = Object.freeze({
   iceSlabDepth: 110,
   /** Snow spray: how much and how big it gets with speed (natural spray only, never a speed meter). */
   sprayRate: 0.16,
+  /** Ski trail behind him on the snow: how long it lasts (so its length grows with speed) and its
+   * thickness at the steeper cruise. */
+  trailTime: 0.4,
+  trailWidth: 7,
+  /** Wind wisps behind him: none below this speed, more and longer above it. */
+  wispFrom: 230,
   /** Lean into the run when fast (radians at the steeper cruise speed). */
   speedLean: 0.12,
   /** Penguin height on screen at the base scale (skis to the top of his head). Small, Fun Run style. */

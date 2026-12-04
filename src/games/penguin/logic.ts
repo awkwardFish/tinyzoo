@@ -7,19 +7,24 @@
  *     that never changes the landing;
  *   - only the ramp turns speed into a big jump; a slow approach still launches forward, comes up short
  *     and splashes; a tap right at the lip adds extra air (level 1 never needs it);
- *   - a bump hit is a wobble and a small speed loss; the water gap is the only fail: a comic splash,
- *     then level 1 restarts at once.
+ *   - a bump hit is a pop, a wobble and a speed loss; a wall hit stops him against it until the next tap,
+ *     which is the ordinary hop, and he goes on slowly; the water gap is the only fail: a comic splash,
+ *     then level 1 restarts at once;
+ *   - an uphill slows him gradually (in the air too) but never stops him and never sends him back;
+ *     in the air over a downhill the hill can only help him recover speed, never slow him.
  * No guiding help of any kind lives here or in the view.
  */
 import type { Course } from './course.ts'
 import { KNOBS, type Knobs } from './knobs.ts'
 
-export type Mode = 'ski' | 'air' | 'splash' | 'finish' | 'won'
+/** `stuck`: stopped against a wall, waiting for a tap. */
+export type Mode = 'ski' | 'air' | 'stuck' | 'splash' | 'finish' | 'won'
 
 export type SkiEvent =
   | { type: 'hop' }
   | { type: 'land'; hard: boolean }
   | { type: 'bump'; id: string }
+  | { type: 'wall'; id: string }
   | { type: 'launch'; lip: boolean }
   | { type: 'lip' }
   | { type: 'trick' }
@@ -59,8 +64,10 @@ export interface SkiState {
   splashT: number
   /** Seconds since stopping on the far ice. */
   wonT: number
-  /** Bumps already behind him (hit or cleared). */
+  /** Bumps and walls already behind him (hit or cleared). */
   passed: string[]
+  /** The wall he is stopped against, or climbing out over (rising straight up until he clears its top). */
+  wall: string | null
   /** Dev labels: the last thing he hit or splashed from (kept across restarts). */
   lastHit: string | null
   /** Restarts so far (splashes). */
@@ -98,6 +105,7 @@ export function startState(course: Course, k: Knobs = KNOBS, from?: { x: number;
     splashT: 0,
     wonT: 0,
     passed: [],
+    wall: null,
     lastHit: null,
     tries: 0,
     origin: from,
@@ -114,6 +122,17 @@ const onRamp = (s: SkiState, c: Course) => s.mode === 'ski' && s.x >= c.ramp.sta
 
 /** One tap anywhere on the playfield. */
 export function tap(s: SkiState, c: Course, k: Knobs = KNOBS): SkiEvent[] {
+  if (s.mode === 'stuck') {
+    // Against a wall: the tap is the ordinary hop. He rises until he clears the top, then goes on slowly.
+    s.mode = 'air'
+    s.vy = hopSpeed(k)
+    s.speed = k.wallRestartSpeed
+    s.slow = k.wallSlowTime
+    s.airTime = 0
+    s.fromRamp = false
+    s.lipGiven = true
+    return [{ type: 'hop' }]
+  }
   if (s.mode === 'ski') {
     // On the ramp a tap never lifts him off early: he keeps the ordinary launch, and a tap close to
     // the lip adds extra air there.
@@ -179,6 +198,31 @@ function checkBumps(s: SkiState, c: Course, k: Knobs, out: SkiEvent[]): void {
   }
 }
 
+/** A wall across the path: crossing its front face below the top stops him there (never a fail). */
+/** Returns true when he has just stopped against a wall. */
+function checkWalls(s: SkiState, c: Course, oldX: number, out: SkiEvent[], k: Knobs): boolean {
+  for (const w of c.walls) {
+    // His ski tips reach the face when his feet are wallStandOff before it.
+    const face = w.x - k.wallStandOff
+    if (s.passed.includes(w.id) || oldX >= face || s.x < face) continue
+    s.passed.push(w.id)
+    if (s.y >= w.top) continue // hopped it: he keeps his speed
+    s.x = face
+    s.y = c.ground(s.x) ?? s.y
+    s.vy = 0
+    s.speed = 0
+    s.mode = 'stuck'
+    s.wall = w.id
+    s.trick = -1
+    s.slow = 0
+    s.wobble = 0.25
+    s.lastHit = w.id
+    out.push({ type: 'wall', id: w.id })
+    return true
+  }
+  return false
+}
+
 /** Advance the ride by dt seconds (keep dt small; the view steps at 120 Hz). */
 export function step(s: SkiState, c: Course, dt: number, k: Knobs = KNOBS): SkiEvent[] {
   const out: SkiEvent[] = []
@@ -194,6 +238,7 @@ export function step(s: SkiState, c: Course, dt: number, k: Knobs = KNOBS): SkiE
     s.wonT += dt
     return out
   }
+  if (s.mode === 'stuck') return out // waits against the wall for a tap
   if (s.mode === 'splash') {
     s.splashT += dt
     if (s.splashT >= k.splashTime) {
@@ -214,6 +259,7 @@ export function step(s: SkiState, c: Course, dt: number, k: Knobs = KNOBS): SkiE
       slope(s, c, dt, k)
     }
     s.x = Math.min(c.end, s.x + s.speed * dt)
+    if (s.mode === 'ski' && checkWalls(s, c, oldX, out, k)) return out
     if (s.mode === 'ski' && oldX < c.ramp.lip && s.x >= c.ramp.lip) {
       // Off the lip: the ramp always launches him forward, big or small by his speed.
       const lip = s.rampTapAt >= 0 && s.time - s.rampTapAt <= k.lipWindow
@@ -234,6 +280,12 @@ export function step(s: SkiState, c: Course, dt: number, k: Knobs = KNOBS): SkiE
       s.mode = 'air'
       s.vy = 0
       s.airTime = k.trickDelay
+    } else if (g < s.y - 3) {
+      // Skied off a ledge (the back of a wall): he drops down to the slope.
+      s.mode = 'air'
+      s.vy = 0
+      s.airTime = 0
+      s.lipGiven = true
     } else s.y = g
     if (s.mode === 'finish' && s.speed <= 0) {
       s.mode = 'won'
@@ -244,16 +296,20 @@ export function step(s: SkiState, c: Course, dt: number, k: Knobs = KNOBS): SkiE
     return out
   }
 
-  // In the air. Over the slope the hill still brings his forward speed back up after a hit (so a child
-  // who hops all the time recovers too); it never slows him, and the hop's height never depends on it. Off the ramp
-  // (over the gap and the far ice) his forward speed is fixed.
+  // In the air. Over a downhill the hill can still bring his forward speed back up after a hit (so a
+  // child who hops all the time recovers too) and never slows him; over an uphill he loses speed in the
+  // air just as on the snow (hopping up a hill never keeps downhill speed). Hop height never depends on
+  // it. Off the ramp (over the gap and the far ice) his forward speed is fixed.
   s.airTime += dt
-  if (!s.fromRamp && s.slow <= 0) {
+  const climbing = s.wall !== null && s.y < (c.walls.find((w) => w.id === s.wall)?.top ?? -Infinity) + 1
+  if (s.wall !== null && !climbing) s.wall = null
+  if (!s.fromRamp && s.slow <= 0 && !climbing) {
     const before = s.speed
     slope(s, c, dt, k)
-    s.speed = Math.max(before, s.speed) // only ever helps him recover; never slows him in the air
+    if (c.grade(s.x) >= 0) s.speed = Math.max(before, s.speed)
   }
-  s.x += s.speed * dt
+  // Climbing out over a wall: straight up until he clears its top, then on.
+  if (!climbing) s.x += s.speed * dt
   s.y += s.vy * dt - 0.5 * k.gravity * dt * dt
   s.vy -= k.gravity * dt
 
@@ -278,6 +334,7 @@ export function step(s: SkiState, c: Course, dt: number, k: Knobs = KNOBS): SkiE
   }
 
   checkBumps(s, c, k, out)
+  if (!climbing && checkWalls(s, c, oldX, out, k)) return out
 
   const g = c.ground(s.x)
   if (g !== null && s.y <= g && s.vy <= 0) {
@@ -348,7 +405,7 @@ export function simulate(
     maxBackStep = Math.max(maxBackStep, x - s.x)
     if (s.mode === 'ski') minSpeed = Math.min(minSpeed, s.speed)
     for (const e of events) {
-      if (e.type === 'bump') hits.push(e.id)
+      if (e.type === 'bump' || e.type === 'wall') hits.push(e.id)
       if (e.type === 'launch') lipSpeed = s.speed
       if (e.type === 'land' && e.hard) landX = s.x
       if (e.type === 'cleared') cleared = s.time
@@ -359,14 +416,21 @@ export function simulate(
   return { outcome: 'timeout', time: s.time, hits, lipSpeed, landX, maxBackStep, minSpeed }
 }
 
-/** Tap policy: hop each bump cleanly (a tap so he is near the top of the hop over it). Never a lip tap. */
+/** Tap policy: hop each bump and wall cleanly (near the top of the hop over it). Never a lip tap. */
 export function cleanLine(k: Knobs = KNOBS): (s: SkiState, c: Course) => boolean {
   const apex = hopSpeed(k) / k.gravity
   return (s, c) => {
+    if (s.mode === 'stuck') return true
     if (s.mode !== 'ski') return false
-    const next = c.bumps.find((b) => !s.passed.includes(b.id))
-    if (!next) return false
-    const ahead = next.x - s.x
+    const ahead = Math.min(
+      ...c.bumps.filter((b) => !s.passed.includes(b.id)).map((b) => b.x - s.x),
+      ...c.walls.filter((w) => !s.passed.includes(w.id)).map((w) => w.x - s.x),
+    )
     return ahead > 0 && ahead <= s.speed * apex
   }
+}
+
+/** Tap policy: never hop anything, but tap (once) when stopped against a wall, so the run goes on. */
+export function onlyAtWalls(): (s: SkiState) => boolean {
+  return (s) => s.mode === 'stuck'
 }

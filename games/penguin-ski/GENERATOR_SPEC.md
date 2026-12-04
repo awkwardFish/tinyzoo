@@ -12,7 +12,7 @@
 
 tinyZoo is a 2D kids' zoo game for phones, in portrait and landscape, in English, with no reading required and big tap targets.
 
-Penguin ski is aimed at ages 4–8. It has one real fail (the water gap) and a little more to think about than the other animal games (speed, shelves, path choice). A younger child who only taps to jump still has fun and still clears Level 1.
+Penguin ski is aimed at ages 4–8. It has one real fail (the water gap) and a little more to think about than the other animal games (speed, shelves, path choice). A younger child who only taps to jump still has fun: a splash restarts at once, and on Level 1 a run that gets over the wall without hitting it clears the sea.
 
 Penguin ski has **no guiding help** (§3.4). The other tinyZoo games keep their own hint rules.
 
@@ -31,10 +31,11 @@ Penguin ski has **no guiding help** (§3.4). The other tinyZoo games keep their 
 
 - **Penguin:** the design-sheet ski still (`games/penguin-ski/sheet/penguin-ski-side.png`, used in game as `art/v1/games/penguin/ski-side.webp`): navy body, cream belly and face, orange beak, pink cheek, coral-red goggles with a sky-blue lens over his eyes, coral ski boots, teal skis with curled tips. Code squashes, stretches, tilts and rotates it. There is no Rive ski rig. `art/v1/rive/penguin/penguin.riv` is not used for skiing.
 - **Bump** and **splash pose:** the sheet cutouts (`art/v1/games/penguin/bump.webp`, `splash.webp`).
-- **Slope, ice slab, ramp, wall, cliffs and water:** drawn in code in the white-cap, pale-blue ice language of the penguin scene.
+- **Slope, ice slab, ramp, wall, cliffs, water and finish gate:** drawn in code in the white-cap, pale-blue ice language of the penguin scene. A long bump is the bump cutout stretched to its length. A burst bump is drawn as a low, broken mound with lumps of snow around it.
 - **Backdrop:** the existing penguin scene sky (`sky-portrait` / `sky-landscape`) and far hills (`far`), with a light white haze over them. The far hills are bottom-anchored and scaled to fill from a little above the run down to the bottom of the screen. They pan once across their width over the whole run, with no repeat. The penguin scene's flat pond (`mid`) and foreground rocks are not used.
 - **Ice slab:** under the snow surface the ice is a slab 110 pt deep with a soft darker underside line and two faint strata lines. Below the slab the far hills show. The slope surface also continues 2400 pt behind the start; the screen left of him is never empty.
-- **Water:** in the gap the water surface sits 60 pt below the cliff tops, with a gentle moving wave line, and fills down to the slab's underside.
+- **Water:** the sea fills the gap between the two cliffs only. Its surface sits 60 pt below the cliff tops, with a gentle moving wave line, and it is drawn down to 170 pt below the cliff tops, a little deeper than the slab's underside, so it reads as sea.
+- **Finish gate:** two short ice posts (one a little behind the other) with snow caps, a coral rope between their tops and a small coral flag on the front post. He passes between them.
 
 ### 2.3 Camera
 
@@ -45,7 +46,7 @@ Penguin ski has **no guiding help** (§3.4). The other tinyZoo games keep their 
 ### 2.4 Sound and voice
 
 - **No voice and no music** in penguin ski, from opening to closing, including the celebration. No intro line, no win line, no spoken hint. Any line still being spoken when the game opens is stopped. Background music is held silent while the game is open and plays again at the saved volume when it closes. The player's music and voice settings are not changed. Every other tinyZoo game keeps its voice and music.
-- Sound effects: hop = whoosh; landing = crunch (lower for the ramp landing); bump hit = soft low crunch; wall hit = soft crunch plus a boop; ramp launch = whoosh; lip tap = higher whoosh; trick = chime; splash = splash, then a short happy blip 0.38 s later. The celebration's own win sound plays.
+- Sound effects: hop = whoosh; landing = crunch (lower for the ramp landing); bump hit = soft low crunch; wall hit = soft crunch plus a boop; ramp launch = whoosh, plus a higher whoosh when the lip tap counts; trick = chime; splash = splash, then a short happy blip 0.38 s later. The celebration's own win sound plays.
 
 ---
 
@@ -54,7 +55,7 @@ Penguin ski has **no guiding help** (§3.4). The other tinyZoo games keep their 
 ### 3.1 Always sliding
 
 - The level starts with him already sliding at **130 pt/s**. There is no start button and no accelerate button.
-- He is always moving forward while skiing. The one mid-course stop is a **wall hit** (§6.2): he waits against the wall until the next tap. He also stops in the splash (§5) and at the finish.
+- He is always moving forward while skiing. The one mid-course stop is a **wall hit** (§6.2): he waits against the wall until the next tap. He also stops in the splash (§5). He keeps moving through the finish gate.
 - He **never moves backwards**. There is **no brake**.
 - While skiing on the course his speed never drops below **60 pt/s**.
 
@@ -90,8 +91,8 @@ Natural physical juice is allowed. It is never a meter, a number, a "fast enough
 - **Snow spray** behind the skis: more particles and bigger ones the faster he goes (spray rate 0.16).
 - **Wind wisps:** soft white curved streaks streaming off him only above **230 pt/s**. Above that, more of them and longer the faster he goes. None at or below 230.
 - **Speed lean:** on the snow he leans into the run, from none at 150 pt/s up to 0.12 rad at 375 pt/s. He also tilts with the slope on the snow, and in the air eases toward his flight line.
-- Hop stretch, landing squash and snow puff (§4), bump wobble (§6.1), wall bonk (§6.2), trick sparkles (§4.3), splash (§5), and the sounds in §2.4.
-- With reduced motion: about half the puffs and sparkles, spray at 40 %, no wind wisps, no splash shake and no restart flash.
+- Hop stretch, landing squash and snow puff (§4), bump burst and wobble (§6.1), wall bonk (§6.2), trick sparkles (§4.3), splash (§5), and the sounds in §2.4.
+- With reduced motion: about half the puffs and sparkles, a smaller bump burst (the wobble stays), spray at 40 %, no wind wisps, no splash shake and no restart flash.
 
 ---
 
@@ -101,7 +102,7 @@ Natural physical juice is allowed. It is never a meter, a number, a "fast enough
 
 - **A tap on the snow** is a hop of the **same height every time: 90 pt**, with gravity 720 pt/s². A hop on level ground stays in the air about **1.0 s**.
 - **Speed changes how far he travels in the air, not how high he goes.**
-- The hop clears a bump. The wall (46 pt) is lower than the hop, so the hop is how he gets past it.
+- The hop clears a bump. A long bump is cleared only by a hop fast enough to stay above it for its whole length (§6.1). The wall (46 pt) is lower than the hop, so the hop is how he gets past it.
 - **A double tap on the ground is one jump**: a tap within the first 0.22 s of a jump does nothing.
 - **In the air over a downhill**, the hill may raise his forward speed (the same pull as on the snow) and never lowers it.
 - **In the air over an uphill**, his forward speed changes exactly as on the snow: he loses speed.
@@ -113,9 +114,12 @@ Natural physical juice is allowed. It is never a meter, a number, a "fast enough
 - **Only the ramp** turns speed into a big jump.
 - The ramp `R1` is a packed-ice kicker 110 pt long that rises 34 pt to its lip, at the near edge of the water gap. The ramp counts as level ground: his speed **holds** on it, so even a slow approach reaches the lip.
 - At the lip he always launches **forward**: upward speed = 1.3 × his speed at the lip; forward speed = his speed at the lip. Fast = farther and higher. Slow = a short jump that comes up short and splashes. He never stops on the ramp and never slides back.
-- A tap on the ramp does not lift him off early.
-- **Lip tap:** a tap within 0.16 s before the lip, or within 0.16 s after leaving it, adds 150 pt/s of extra upward speed. A child who taps whenever still gets the ordinary ramp launch. Level 1 never needs the lip tap.
-- If he hops just before the ramp and passes the lip in the air, he still gets the ordinary ramp launch.
+- A tap on the ramp never lifts him off early.
+- **Lip tap:** extra air only when both are true: this jump is the ramp launch (his feet leaving the lip), and the tap comes at the **takeoff**: the last **16 pt** of the ramp, up to the instant he leaves the lip. Extra upward speed = **0.35 × his speed at the lip** (about 123 pt/s at 352 pt/s, about 42 pt/s at 120 pt/s), so it is noticeable when he is fast and small when he is slow.
+  - A tap earlier on the ramp does nothing to the jump and is not remembered.
+  - A tap after he has left the lip is not a lip tap. A later tap in the air is the trick (§4.3).
+  - A child who taps whenever still gets the ordinary ramp launch. Level 1 never needs the lip tap.
+- If he hops just before the ramp and passes the lip in the air, he gets the ordinary ramp launch only, with no lip bonus.
 - Off the ramp (over the gap and the far ice) his forward speed is fixed.
 - The ramp jump hangs longer and goes higher than a hop.
 
@@ -129,11 +133,11 @@ Natural physical juice is allowed. It is never a meter, a number, a "fast enough
 
 ## 5. The only fail: the water gap
 
-- A **water gap** is a gap of sea in the ice seen from the side, with ice cliffs on both sides. "Short" means easy to clear. "Longer" means it needs more speed.
+- A **water gap** is a stretch of sea in the ice seen from the side, with ice cliffs on both sides. "Short" means easy to clear; "longer" or "wide" means it needs more speed. The Level 1 sea `G1` is wide (380 pt): a clean line clears it; a line that is not fast enough at the lip splashes.
 - **The water gap is the only way to fail.** Hitting a bump, hitting the wall, hitting a snowman, missing a shelf or falling off a shelf is never a fail.
 - **Landing:** if his feet reach the far cliff no more than 12 pt below its top, he lands on the far ice. Lower than that, he meets the cliff face, drops into the water and splashes.
 - **Splash:** a comic splash with a crown of droplets. He pops up laughing from the water with his goggles knocked crooked and shakes off. The splash lasts 1.25 s, then the level restarts at once from the start at 130 pt/s, with a soft flash over the cut. No fail screen, no sad face, no "you lost", no message to read.
-- **Finish:** after landing on the far ice he glides to a stop (braking 320 pt/s²). 0.35 s later the shell's standard tinyZoo celebration runs (`api.onWin()`), unchanged. The far ice is plain flat ice 1400 pt long. No finish scene is designed; there is no igloo.
+- **Finish:** the finish is the **gate** `F1` on the far ice (§6.3). Landing on the far ice is not the finish by itself. After a clearing landing he keeps skiing (no braking) until he passes the gate; flying through the gate in the air also counts. 0.35 s after he passes it, the shell's standard tinyZoo celebration runs (`api.onWin()`), unchanged. A splash never reaches the gate. The far ice is plain flat ice 1400 pt long; there is no igloo.
 - Taps during the splash or after the finish do nothing.
 
 ---
@@ -146,11 +150,12 @@ Obstacles cost speed. They do not end the run.
 
 | Kind | What it is | Clearing it | Hitting it |
 | --- | --- | --- | --- |
-| **Snow bump** | Low and round: 64 pt wide, 22 pt high, a soft rounded profile. | A hop clears it. A hop costs no speed. | Only the middle counts as a hit (14 pt at each side never does). He pops up 30 pt, wobbles (0.3 rad, fading over 0.7 s), a soft crunch and a snow puff. He keeps 55 % of his speed (never below 60) and holds that lower speed for 1.0 s, on the snow and in the air, before the hill speeds him up again gradually. Skiing into a bump without hopping is a hit: he skis over it with the pop. A hop that is too low over the bump also counts as a hit. |
+| **Snow bump** | Low and round: 64 pt wide, 22 pt high, a soft rounded profile. | A hop clears it. A hop that clears it does not burst it and costs no speed. | Only the middle counts as a hit (14 pt at each end never does). He **plows through it**: he does not pop up, he stays on the snow and keeps moving forward. The mound **bursts** in white snow chunks and fine spray thrown up and forward, and stays a low, broken mound. He **wobbles**: a small rock of the body (0.35 rad, 2.5 rocks per second, easing out over 0.8 s), not a spin. A soft low crunch. He keeps 55 % of his speed (never below 60) and holds that lower speed for 1.0 s, on the snow and in the air, before the hill speeds him up again gradually. A hop that is too low over the bump also counts as a hit. |
+| **Long bump** | A bump 220 pt long: the same 22 pt height, flat on top, with the same rounded ends. | A hop clears it only if he stays above it for its whole length (past the 14 pt at each end). A hop at 375 pt/s does; a hop at 150 pt/s does not. | The same as a bump: plow through, burst, wobble, 55 % of his speed held for 1.0 s. |
 | **Snowman** (from level 2) | About the penguin's own height. | A hop at a fair speed clears it. | A bigger giggle-bounce and a larger loss of speed than a bump. |
 | **Slush** (from level 8) | A low, wide, grey-lilac mushy strip. Cannot be jumped. | A shelf is the way around it. | Skiing through it drags him for as long as he is in it; the spray goes grey and mushy. |
 
-A bump and a snowman differ only in height and in how much speed a hit costs. Snowman and slush values are in §15.
+A bump and a snowman differ only in height and in how much speed a hit costs. A wall hit is not a snow burst (§6.2). Snowman and slush values are in §15.
 
 ### 6.2 Wall (C)
 
@@ -163,6 +168,13 @@ The wall is a small ice cliff across the path. It is not an obstacle that costs 
 - **Restart:** the next tap is the **ordinary hop** (same height). While climbing he rises **straight up** and does not move forward until his feet clear the top. Then he continues at **130 pt/s**, held for **1.3 s** counted from the tap, and then the downhill speeds him up again gradually.
 - No jump cue, no glow, no hand.
 - In dev labels the wall is `C1 wall`, and a wall hit is remembered as the last thing hit.
+
+### 6.3 Finish gate (F)
+
+- An ice gate with a flag on the far ice: two short ice posts in the ice language of the wall, a rope between them and a small coral flag (§2.2). Temporary art.
+- **Crossing it is the finish**, on the snow or in the air (§5). He keeps moving through it.
+- It sits 140 pt past the far cliff edge: a clean clearing landing comes down before it while he is still moving fast, and a bigger jump (for example with the lip tap) may fly through it.
+- In dev labels the gate is `F1 gate`.
 
 ---
 
@@ -195,8 +207,8 @@ Speed rules:
 
 ## 9. What a level is
 
-- Each level is **one slope run**: a chain of slope pieces with placed objects, ending at a **ramp and a water gap**, then the far ice and the finish.
-- **Level 1** contains bumps, an uphill, a wall, the ramp and a short gap (§10).
+- Each level is **one slope run**: a chain of slope pieces with placed objects, ending at a **ramp and a water gap**, then the far ice and the finish gate.
+- **Level 1** contains bumps, a long bump, an uphill, a wall, the ramp, a wide sea and the finish gate (§10).
 - **From level 2 on, each level introduces one new concept** (§11). Difficulty rises only **very slightly** between levels. A level never introduces several new things at once.
 - Known concepts may reappear in later levels **only at the counts in the shape table (§12.3)**.
 - At least one line through every level clears. A level is never impossible.
@@ -209,20 +221,20 @@ Speed rules:
 
 ### 10.1 Order
 
-`S1` `O1` `O2` `O3` `S2` `O4` `O5` `O6` `S3` `S4` `C1` `R1` `G1`, then the far ice.
+`S1` `O1` `O2` `O3` `S2` `O4` `O5` `O6` `O7` `S3` `S4` `C1` `R1` `G1` `F1`.
 
-Labelled pieces: `S1`–`S4`, `O1`–`O6` (all ordinary snow bumps), `C1` (wall), `R1` (ramp), `G1` (short water gap). 13 labels.
+Labelled pieces: `S1`–`S4`, `O1`–`O6` (ordinary snow bumps), `O7` (long bump), `C1` (wall), `R1` (ramp), `G1` (wide sea), `F1` (finish gate). 15 labels.
 
 ### 10.2 Slope pieces (the chained ground)
 
 | ID | Kind | Grade | Length | Course x |
 | --- | --- | --- | --- | --- |
 | `S1` | gentle | 0.04 | 1010 | 0–1010 |
-| `S2` | steeper | 0.25 | 2300 | 1010–3310 |
-| `S3` | uphill | −0.06 | 650 | 3310–3960 |
-| `S4` | steeper | 0.25 | 1300 | 3960–5260 |
+| `S2` | steeper | 0.25 | 2800 | 1010–3810 |
+| `S3` | uphill | −0.06 | 650 | 3810–4460 |
+| `S4` | steeper | 0.25 | 1300 | 4460–5760 |
 
-Joints ease over 160 pt. After `S4` comes `G1`, then 1400 pt of flat far ice at the cliff-top height.
+Joints ease over 160 pt. After `S4` comes the sea `G1`, then 1400 pt of flat far ice at the cliff-top height.
 
 ### 10.3 Placed objects
 
@@ -234,32 +246,36 @@ Joints ease over 160 pt. After `S4` comes `G1`, then 1400 pt of flat far ice at 
 | `O4` | bump | `S2` | 250 | 1260 |
 | `O5` | bump | `S2` | 850 | 1860 |
 | `O6` | bump | `S2` | 1550 | 2560 |
-| `C1` | wall | `S4` | 480 (front face) | 4440–4474 |
-| `R1` | ramp | `S4` | end (lip) | 5150–5260 |
-| `G1` | water gap, 200 long | `S4` | end (near edge) | 5260–5460 |
+| `O7` | long bump, 220 long | `S2` | 2150 (center) | 3050–3270 |
+| `C1` | wall | `S4` | 480 (front face) | 4940–4974 |
+| `R1` | ramp | `S4` | end (lip) | 5650–5760 |
+| `G1` | sea, 380 long | `S4` | end (near edge) | 5760–6140 |
+| `F1` | finish gate | `G1` | 140 past the far edge | 6280 |
 
 ### 10.4 The ride
 
 1. He starts sliding on the gentle `S1`, fairly slowly (130 pt/s, cruise 150). He hops `O1`, `O2`, `O3`. `O1` comes about 1.95 s in.
-2. `S2` is longer and steeper. He speeds up gradually toward 375 pt/s while hopping `O4`, `O5`, `O6`. On a clean line he reaches the steeper cruise before `S3`.
+2. `S2` is long and steeper. He speeds up gradually toward 375 pt/s while hopping `O4`, `O5`, `O6`, then meets the long bump `O7` near the cruise: a hop at that speed clears it and lands on `S2`, and he skis a little before `S3`.
 3. `S3` is the uphill right after `S2`. He slows gradually, never stops and never slides back (§3.2). A fast entry is clearly faster at the top than a slow entry.
 4. `S4` goes downhill again (steeper). On it stands the wall `C1`: hop it and keep speed, or hit it, wait, tap, and go on slowly (§6.2).
-5. The rest of `S4` speeds him up again, then the ramp `R1` launches him over the **short** gap `G1`, and he reaches the far ice.
+5. The rest of `S4` speeds him up again, then the ramp `R1` launches him over the wide sea `G1`. Fast enough: he lands on the far ice and skis through the gate `F1`. Not fast enough: he splashes and the level restarts.
 
-On a clean line a bump comes every 2.0–2.3 s, about 4.6 s pass from `O6` across the uphill to the wall, and about 2.2 s from the wall to the ramp.
+On a clean line a bump comes every 1.6–2.3 s, about 4.5 s pass from `O7` across the uphill to the wall, and about 2.2 s from the wall to the ramp.
 
 ### 10.5 Level 1 outcomes
 
-| Line | Run length | Speed at the lip |
-| --- | --- | --- |
-| Clean: hop every bump and the wall, no lip tap | about 23 s | about 352 |
-| Hit only the wall | about 24 s | about 303 |
-| Hit every bump and the wall, tap only at the wall | about 34 s | about 303 |
+| Line | Result | Speed at the lip | Time to `F1` or splash |
+| --- | --- | --- | --- |
+| Clean: hop every bump, `O7` and the wall, no lip tap | clears, lands about 92 pt past the far edge, skis through `F1` | about 352 | about 24 s |
+| Hit `O7` only | clears | about 349 | about 26 s |
+| Hit only the wall (tap to get over it) | splashes | about 303 | about 26 s |
+| Hit every bump, `O7` and the wall, tap only at the wall | splashes | about 303 | about 37 s |
+| The wall-hit line with the lip tap | clears | about 303 | about 26 s |
+| A slow approach, 120 pt/s at the lip | splashes | 120 | — |
 
-- Clearing the gap needs about 210 pt/s at the lip.
-- A clean line always clears. A line that hits every bump and the wall still clears. A child tapping at random almost always clears.
-- A deliberately slow ramp approach (120 pt/s) launches forward, comes up short and splashes.
-- Level 1 does not need the lip tap.
+- Clearing the sea needs about 305–310 pt/s at the lip without the lip tap.
+- A clean line clears without the lip tap. Level 1 does not need the lip tap.
+- A line that is not fast enough at the lip comes up short and splashes. The water is the only fail.
 - Level 1 has no snowman, wind, shelf or slush.
 
 ---
@@ -289,20 +305,21 @@ The generator strings a chain of slope pieces and a set of separately placed obj
 ### 12.2 Object model
 
 - **Slope pieces (`S`)** are the **chained ground**. Each has a kind (gentle, steeper, flat or uphill) and a length. The penguin skis along the chain.
-- **Obstacles (`O`)**, **walls (`C`)**, **shelves (`H`)**, **winds (`W`)**, the **ramp (`R`)** and the **water gap (`G`)** are **separate placed objects**. Each has its own stable ID and a position: the slope piece it sits on, and either a distance in pt from that piece's start or `end` (the ramp's lip and the gap's near edge sit at the end of the last piece). Objects are not painted into a slope piece.
-- A **wall** position is its front face. A **ramp** position is its lip; it rises over the 110 pt before it. A **gap** has a length; a **shelf** has a length and sits at the one extra height over a span of the course.
+- **Obstacles (`O`)**, **walls (`C`)**, **shelves (`H`)**, **winds (`W`)**, the **ramp (`R`)**, the **water gap (`G`)** and the **finish gate (`F`)** are **separate placed objects**. Each has its own stable ID and a position: the slope piece it sits on, and either a distance in pt from that piece's start or `end` (the ramp's lip and the gap's near edge sit at the end of the last piece). The finish gate sits on the gap instead: a distance past its far edge. Objects are not painted into a slope piece.
+- An **obstacle** position is its center. A **wall** position is its front face. A **ramp** position is its lip; it rises over the 110 pt before it. A **gap** has a length; a **shelf** has a length and sits at the one extra height over a span of the course.
 - **Moving or changing one object does not change the slope or any other object.** `L4 H1, move it later` moves only that shelf. `L2 O3, make it a bump` changes only that obstacle's kind.
-- **IDs never renumber.** A new object gets a new ID; existing IDs stay as they are. Level 1's `O1`–`O6` keep those IDs.
+- **IDs never renumber.** A new object gets a new ID; existing IDs stay as they are. Level 1's `O1`–`O6` keep those IDs; the long bump is `O7`.
 
 | Piece | Letter | What it is | Variants / notes |
 | --- | --- | --- | --- |
 | Slope piece | **S** | Chained ground | Gentle, steeper, flat or uphill. Has a length. |
-| Obstacle | **O** | Separate object on the slope | Snow bump, snowman or slush (slush from level 8). Kind shown on the label, e.g. `O3 snowman`. |
+| Obstacle | **O** | Separate object on the slope | Snow bump, long bump, snowman or slush (slush from level 8). Kind shown on the label, e.g. `O3 snowman`, `O7 long bump`. |
 | Wall | **C** | Separate object on the slope | Small ice cliff: hop it or wait against it until the next tap (§6.2). Label `C1 wall`. |
 | Shelf | **H** | Separate object at one extra height | High path over an obstacle, or a bridge over the water. Has a length and a span. |
 | Wind | **W** | Separate object on a path | A swirl crossed on a path. |
 | Ramp | **R** | Separate object at the end | The only place speed becomes a big jump. |
-| Water gap | **G** | Separate object at the end | The sea crossing. The only fail. Short or longer. |
+| Water gap | **G** | Separate object at the end | The sea crossing. The only fail. Short, longer or wide. |
+| Finish gate | **F** | Separate object on the far ice | Crossing it is the finish. Label `F1 gate`. |
 
 ### 12.3 Shapes for levels 2–8
 
@@ -320,7 +337,7 @@ The counts below are the shape of levels 2–8. The generator does not add objec
 
 Labelled pieces count every `S` and every placed object:
 
-- **L1: 13** — `S1`–`S4`, `O1`–`O6` bumps, `C1` wall, `R1`, `G1` (§10)
+- **L1: 15** — `S1`–`S4`, `O1`–`O6` bumps, `O7` long bump, `C1` wall, `R1`, `G1`, `F1` (§10)
 - **L2: 8** — 3 slope pieces, 2 bumps, 1 snowman, 1 ramp, 1 gap
 - **L3: 9** — 3 slope pieces, 2 bumps, 1 snowman, 1 wind, 1 ramp, 1 gap
 - **L4: 10** — 4 slope pieces, 2 bumps, 1 snowman, 1 shelf, 1 ramp, 1 gap
@@ -356,7 +373,7 @@ The IDs and order of objects on levels 2–8 are assigned when the level is gene
 7. On a level with a shelf-bridge (level 7), the bridge is a separate shelf over the gap, and the ramp stays a separate object as the low path's way across.
 8. **Simulate** the level (§12.6). If it fails a check, change positions or slope lengths, or rebuild. Never emit a level that fails the checks.
 
-A level is the chain of `S` pieces plus a list of placed objects (`O`, `C`, `H`, `W`, `R`, `G`), each with its ID and position (and, for a gap or shelf, its length). Level 1 is written this way in `course.ts` (`level1()`).
+A level is the chain of `S` pieces plus a list of placed objects (`O`, `C`, `H`, `W`, `R`, `G`, `F`), each with its ID and position (and, for a gap or shelf, its length). Level 1 is written this way in `course.ts` (`level1()`).
 
 ### 12.6 Simulation checks (must pass)
 
@@ -369,7 +386,7 @@ The simulator rides the course with the game's own rules and values (`simulate()
 - On later levels a hit with no recovery may often splash. On **levels 1–4** a hit is still often recoverable on the downhill before the ramp.
 - **He never stops mid-course except waiting at a wall**, never goes backwards, and an uphill never brings him to 0. Running out of speed shows up as a short jump and a splash at the gap.
 - Things to jump come about every 1.5–2.5 s with no long empty stretch.
-- **Level 1:** the order and positions in §10; a clean line clears; a line hitting every bump and the wall clears; a wall hit followed by the slow restart reaches the ramp fast enough to clear; a child tapping at random almost always clears; a slow ramp approach at 120 pt/s splashes; the steeper cruise is about 2.5× the gentle cruise; reaching it takes about 3–4 s; a fast entry to `S3` is clearly faster at the top than a slow entry.
+- **Level 1:** the order and positions in §10; a clean line (no lip tap) clears and reaches `F1`; a line not fast enough at the lip splashes, including a slow approach at 120 pt/s; a hop at 375 pt/s clears `O7` and lands on `S2`, and a hop at 150 pt/s does not clear it; a tap earlier on the ramp than the last 16 pt adds no air; the steeper cruise is about 2.5× the gentle cruise; reaching it takes about 3–4 s; a fast entry to `S3` is clearly faster at the top than a slow entry.
 
 ---
 
@@ -387,10 +404,11 @@ Labels exist only in dev and test builds. They never appear in the real game.
   - **W** — wind
   - **R** — ramp
   - **G** — water gap
+  - **F** — finish gate: `F1 gate`
 - A small rounded label sits **above each thing**. A slope piece's label repeats along it every 900 pt. The label of the last thing hit (or the gap after a splash) is highlighted.
-- An **order strip** along the top of the screen (right of the back button) shows the whole level in order, with the current piece in brackets, and the last thing hit or splashed from. Level 1: `L1  S1 O1 O2 O3 S2 O4 O5 O6 S3 S4 C1 R1 G1`, and after a hit, for example, `  ·  last: L1 C1 wall (hit)` or `  ·  last: L1 G1 (splash)`.
+- An **order strip** along the top of the screen (right of the back button) shows the whole level in order, with the current piece in brackets, and the last thing hit or splashed from. Level 1: `L1  S1 O1 O2 O3 S2 O4 O5 O6 O7 S3 S4 C1 R1 G1 F1`, and after a hit, for example, `  ·  last: L1 O7 long bump (hit)`, `  ·  last: L1 C1 wall (hit)` or `  ·  last: L1 G1 (splash)`.
 - The last thing hit or splashed from is remembered across restarts.
-- With labels on, two test switches work: `?skiFrom=<id>` starts just before that labelled thing (a slope piece at its start, an object 400 pt before it, the ramp or gap 30 pt before the ramp), and `?skiSpeed=<pt/s>` sets the starting speed. A splash restarts at that same test start.
+- With labels on, two test switches work: `?skiFrom=<id>` starts just before that labelled thing (a slope piece at its start, an obstacle or wall 400 pt before it, the ramp or sea 30 pt before the ramp, the finish gate on the far ice 10 pt past the sea), and `?skiSpeed=<pt/s>` sets the starting speed. A splash restarts at that same test start.
 - Feedback form: `L4 O3, make it a bump`, `L2 H1, move it later`, `L1 C1, move it earlier`.
 
 ---
@@ -418,18 +436,20 @@ Every tuning value lives in `src/games/penguin/knobs.ts` and nowhere else. The t
 
 | Knob | Value |
 | --- | --- |
-| `s1Length` / `s2Length` / `s3Length` / `s4Length` | 1010 / 2300 / 650 / 1300 |
+| `s1Length` / `s2Length` / `s3Length` / `s4Length` | 1010 / 2800 / 650 / 1300 |
 | `grade` gentle / steeper / flat / uphill | 0.04 / 0.25 / 0 / −0.06 |
 | `slopeBlend` | 160 |
 | `farIceLength` | 1400 |
 | `o1At` / `o2At` / `o3At` (on S1) | 260 / 560 / 860 |
 | `o4At` / `o5At` / `o6At` (on S2) | 250 / 850 / 1550 |
+| `o7At` (on S2, center) / `longBumpWidth` | 2150 / 220 |
 | `c1At` (on S4, front face) | 480 |
 | `wallHeight` / `wallWidth` / `wallStandOff` | 46 / 34 / 22 |
 | `wallRestartSpeed` / `wallSlowTime` | 130 / 1.3 |
 | `bumpWidth` / `bumpHeight` / `bumpHitInset` | 64 / 22 / 14 |
-| `rampLength` / `rampHeight` | 110 / 34 |
-| `gapLength` / `waterDrop` | 200 / 60 |
+| `rampLength` / `rampHeight` / `lipTapLength` | 110 / 34 / 16 |
+| `gapLength` / `waterDrop` / `seaDepth` | 380 / 60 / 170 |
+| `f1At` (past the sea's far edge) | 140 |
 
 **Speed**
 
@@ -439,8 +459,7 @@ Every tuning value lives in `src/games/penguin/knobs.ts` and nowhere else. The t
 | `slopePull` / `iceDrag` | 450 / 0.0008 |
 | `minSpeed` | 60 |
 | `bumpSpeedKeep` / `bumpSlowTime` | 0.55 / 1.0 |
-| `bumpPopHeight` | 30 |
-| `wobbleTime` / `wobbleAngle` | 0.7 / 0.3 |
+| `wobbleTime` / `wobbleAngle` / `wobbleRate` | 0.8 / 0.35 / 2.5 |
 
 **Jumping**
 
@@ -448,7 +467,7 @@ Every tuning value lives in `src/games/penguin/knobs.ts` and nowhere else. The t
 | --- | --- |
 | `gravity` / `hopHeight` | 720 / 90 |
 | `rampLiftPerSpeed` / `rampCarry` | 1.3 / 1 |
-| `lipWindow` / `lipBonusLift` | 0.16 / 150 |
+| `lipBonusPerSpeed` | 0.35 |
 | `trickDelay` / `trickTime` | 0.22 / 0.6 |
 | `landingGrace` | 12 |
 
@@ -457,7 +476,7 @@ Every tuning value lives in `src/games/penguin/knobs.ts` and nowhere else. The t
 | Knob | Value |
 | --- | --- |
 | `splashTime` | 1.25 |
-| `finishBrake` / `winPause` | 320 / 0.35 |
+| `winPause` | 0.35 |
 
 **View and camera**
 

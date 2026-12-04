@@ -11,7 +11,7 @@
  *   - the slope, ice body, ramp, wall, cliffs and water are drawn in code in the sheet's white-cap, pale-blue
  *     ice language until a slope kit exists;
  *   - the sky and far hills are the existing penguin scene layers (art/v1/scenes/penguin), hazed.
- * The finish / celebration art is NOT designed: after the far ice the play shell's usual celebration runs
+ * The finish is a temporary ice gate with a flag (F1). Crossing it runs the play shell's usual celebration
  * (api.onWin) with the existing front-facing penguin.riv.
  */
 import { warmImages } from '../../ui/preload.ts'
@@ -54,6 +54,10 @@ interface Bit {
   size: number
   color: string
   star: boolean
+  /** A chunk of burst snow: a tumbling rounded lump. */
+  chunk?: boolean
+  rot?: number
+  spin?: number
 }
 
 function image(src: string): HTMLImageElement {
@@ -146,7 +150,7 @@ export function createPenguinGame(api: GameApi): RunningGame {
   }
 
   function spray(dt: number) {
-    if (s.mode !== 'ski' && s.mode !== 'finish') return
+    if (s.mode !== 'ski') return
     if (s.speed < 20) return
     // More and bigger spray when he is faster; it is just snow, never a "fast enough" sign.
     const fast = s.speed / 150
@@ -188,12 +192,40 @@ export function createPenguinGame(api: GameApi): RunningGame {
     }
   }
 
+  /** He plowed through a bump: it bursts in white snow chunks and spray, thrown up and forward. */
+  function burstBump(x: number) {
+    const y = course.base(x) + K.bumpHeight * 0.6
+    const n = reduced() ? 9 : 22
+    for (let i = 0; i < n; i++) {
+      bits.push({
+        x: x + (Math.random() - 0.3) * 24,
+        y: y + Math.random() * 8,
+        vx: s.speed * (0.55 + Math.random() * 0.5) + (Math.random() - 0.5) * 120,
+        vy: 150 + Math.random() * 220,
+        life: 0,
+        max: 0.6 + Math.random() * 0.35,
+        size: 3.5 + Math.random() * 4,
+        color: Math.random() < 0.75 ? '#ffffff' : '#e4f1fb',
+        star: false,
+        chunk: true,
+        rot: Math.random() * Math.PI,
+        spin: (Math.random() - 0.5) * 14,
+      })
+    }
+    puff(x, y, reduced() ? 8 : 18, 150)
+    // A spray of fine snow thrown forward with him.
+    for (let i = 0; i < (reduced() ? 6 : 16); i++) {
+      bits.push({ x, y, vx: s.speed * (0.7 + Math.random() * 0.4), vy: 60 + Math.random() * 160, life: 0, max: 0.4 + Math.random() * 0.3, size: 1.5 + Math.random() * 2, color: '#ffffff', star: false })
+    }
+  }
+
   function moveBits(dt: number) {
     for (const b of bits) {
       b.life += dt
       b.x += b.vx * dt
       b.y += b.vy * dt
       b.vy -= (b.star ? 120 : 700) * dt
+      if (b.rot !== undefined) b.rot += (b.spin ?? 0) * dt
     }
     bits = bits.filter((b) => b.life < b.max)
   }
@@ -204,7 +236,7 @@ export function createPenguinGame(api: GameApi): RunningGame {
    * too; and soft wind wisps streaming off him only above wispFrom, more and longer the faster he goes.
    */
   function trails(dt: number) {
-    const skiing = (s.mode === 'ski' || s.mode === 'finish') && s.speed > 1
+    const skiing = s.mode === 'ski' && s.speed > 1
     if (skiing) {
       const tail = s.x - K.penguinHeight * PENGUIN.aspect * 0.3
       trail.push({ x: tail, y: groundOr(tail), t: clock, v: s.speed })
@@ -215,7 +247,7 @@ export function createPenguinGame(api: GameApi): RunningGame {
       w.x += s.speed * 0.35 * dt
     }
     wisps = wisps.filter((w) => w.life < w.max)
-    const over = s.mode === 'ski' || s.mode === 'air' || s.mode === 'finish' ? s.speed - K.wispFrom : 0
+    const over = s.mode === 'ski' || s.mode === 'air' ? s.speed - K.wispFrom : 0
     if (over > 0 && !reduced()) {
       let n = over * 0.05 * dt
       while (n > 0) {
@@ -294,7 +326,7 @@ export function createPenguinGame(api: GameApi): RunningGame {
         puff(s.x, s.y, e.hard ? 14 : 8, e.hard ? 120 : 80)
       } else if (e.type === 'bump') {
         api.play('crunch', 0.7)
-        puff(s.x + 10, s.y + 6, 10, 90)
+        burstBump(e.x)
       } else if (e.type === 'wall') {
         // Bonk into the wall: a soft thud and a snow puff. Never a fail; he waits for the next hop.
         squash = 0.22
@@ -304,9 +336,8 @@ export function createPenguinGame(api: GameApi): RunningGame {
       } else if (e.type === 'launch') {
         stretch = 0.18
         api.play('whoosh', 0.8)
+        if (e.lip) api.play('whoosh', 1.2)
         puff(s.x, s.y, 10, 110)
-      } else if (e.type === 'lip') {
-        api.play('whoosh', 1.2)
       } else if (e.type === 'trick') {
         api.play('chime')
         sparkles()
@@ -558,8 +589,8 @@ export function createPenguinGame(api: GameApi): RunningGame {
     const x1 = sx(gap.end)
     if (x1 < 0 || x0 > W) return
     const top = sy(course.waterY)
-    // The water fills the gap down to the slab's underside.
-    const bottom = sy(course.iceTop) + K.iceSlabDepth * scale
+    // The sea fills the gap a little deeper than the slab's underside.
+    const bottom = sy(course.iceTop) + K.seaDepth * scale
     const fill = ctx.createLinearGradient(0, top, 0, bottom)
     fill.addColorStop(0, '#7ccbef')
     fill.addColorStop(1, '#3d97d4')
@@ -594,13 +625,35 @@ export function createPenguinGame(api: GameApi): RunningGame {
     const img = sprites.bump
     for (const b of course.bumps) {
       const x = sx(b.x)
-      if (x < -80 || x > W + 80) continue
+      const reach = (b.width / 2) * scale + 40
+      if (x < -reach || x > W + reach) continue
       const w = b.width * 1.12 * scale
-      const h = w / BUMP.aspect
+      // A long bump is the same sprite stretched (same height as a bump).
+      const h = (K.bumpWidth * 1.12 * scale) / BUMP.aspect
+      const burst = s.burst.includes(b.id)
       ctx.save()
       ctx.translate(x, sy(course.base(b.x)) + 4 * scale)
       ctx.rotate(-course.angle(b.x))
-      if (img.complete && img.naturalWidth) ctx.drawImage(img, -w / 2, -h, w, h)
+      if (burst) {
+        // Plowed through: a low, broken mound with lumps of snow left around it.
+        ctx.globalAlpha = 0.85
+        if (img.complete && img.naturalWidth) ctx.drawImage(img, -w / 2, -h * 0.4, w, h * 0.4)
+        ctx.globalAlpha = 1
+        ctx.fillStyle = '#ffffff'
+        ctx.strokeStyle = 'rgba(140,180,215,0.6)'
+        ctx.lineWidth = 1 * scale
+        const lumps = Math.max(5, Math.round(b.width / 14))
+        for (let i = 0; i < lumps; i++) {
+          const u = ((i * 37) % 100) / 100
+          const lx = (u - 0.5) * (w + 16 * scale)
+          const ly = -h * 0.35 - ((i * 53) % 7) * scale
+          const lr = (2.5 + ((i * 29) % 4)) * scale
+          ctx.beginPath()
+          ctx.ellipse(lx, ly, lr * 1.3, lr, (i % 3) * 0.6, 0, Math.PI * 2)
+          ctx.fill()
+          ctx.stroke()
+        }
+      } else if (img.complete && img.naturalWidth) ctx.drawImage(img, -w / 2, -h, w, h)
       else {
         ctx.beginPath()
         ctx.ellipse(0, 0, w / 2, h, 0, Math.PI, 0)
@@ -609,6 +662,62 @@ export function createPenguinGame(api: GameApi): RunningGame {
       }
       ctx.restore()
     }
+  }
+
+  /** F1 finish gate (temporary art): two short ice posts with a rope between them and a flag. */
+  function gatePost(ctx: CanvasRenderingContext2D, x: number, depth: number) {
+    const w = 12 * scale * (1 - depth * 0.2)
+    const h = 56 * scale * (1 - depth * 0.15)
+    const base = sy(course.base(course.gate.x)) - depth * 10 * scale + 3 * scale
+    const fill = ctx.createLinearGradient(x - w / 2, 0, x + w / 2, 0)
+    fill.addColorStop(0, depth ? '#cfe5f5' : '#e2f2fc')
+    fill.addColorStop(1, depth ? '#93bfe0' : '#a6cfec')
+    ctx.beginPath()
+    ctx.roundRect(x - w / 2, base - h, w, h, [w / 2, w / 2, 2 * scale, 2 * scale])
+    ctx.fillStyle = fill
+    ctx.fill()
+    ctx.strokeStyle = 'rgba(110,160,210,0.75)'
+    ctx.lineWidth = 1.5 * scale
+    ctx.stroke()
+    ctx.fillStyle = '#fbfdff'
+    ctx.beginPath()
+    ctx.ellipse(x, base - h + 2 * scale, w * 0.62, 3.5 * scale, 0, 0, Math.PI * 2)
+    ctx.fill()
+    return { top: base - h }
+  }
+
+  function drawGateBack(ctx: CanvasRenderingContext2D) {
+    const x = sx(course.gate.x)
+    if (x < -60 || x > W + 60) return
+    gatePost(ctx, x + 14 * scale, 1)
+  }
+
+  function drawGateFront(ctx: CanvasRenderingContext2D) {
+    const x = sx(course.gate.x)
+    if (x < -60 || x > W + 60) return
+    const back = { x: x + 14 * scale, top: sy(course.base(course.gate.x)) - 10 * scale + 3 * scale - 56 * 0.85 * scale }
+    const { top } = gatePost(ctx, x, 0)
+    // A soft rope between the post tops, and a coral flag on the front post.
+    ctx.strokeStyle = 'rgba(214,92,72,0.9)'
+    ctx.lineWidth = 2 * scale
+    ctx.beginPath()
+    ctx.moveTo(x, top + 6 * scale)
+    ctx.quadraticCurveTo((x + back.x) / 2, top + 14 * scale, back.x, back.top + 6 * scale)
+    ctx.stroke()
+    ctx.strokeStyle = '#7a5a46'
+    ctx.lineWidth = 2 * scale
+    ctx.beginPath()
+    ctx.moveTo(x, top + 2 * scale)
+    ctx.lineTo(x, top - 26 * scale)
+    ctx.stroke()
+    const wave = Math.sin(clock * 6) * 2 * scale
+    ctx.fillStyle = '#e8644f'
+    ctx.beginPath()
+    ctx.moveTo(x, top - 26 * scale)
+    ctx.quadraticCurveTo(x + 12 * scale, top - 24 * scale + wave, x + 22 * scale, top - 20 * scale + wave)
+    ctx.quadraticCurveTo(x + 12 * scale, top - 15 * scale + wave, x, top - 13 * scale)
+    ctx.closePath()
+    ctx.fill()
   }
 
   function drawPenguin(ctx: CanvasRenderingContext2D) {
@@ -623,7 +732,11 @@ export function createPenguinGame(api: GameApi): RunningGame {
     // A natural tuck forward when he is going fast (skiing, not a meter).
     if (s.mode === 'ski') lean += (K.speedLean * Math.min(1, Math.max(0, (s.speed - 150) / 225)) - lean) * 0.1
     rot += lean
-    if (s.wobble > 0) rot += Math.sin(clock * 26) * K.wobbleAngle * (s.wobble / K.wobbleTime)
+    if (s.wobble > 0) {
+      // A small rock of the body: wobbleRate rocks per second, easing out over the wobble.
+      const t = Math.max(0, K.wobbleTime - s.wobble)
+      rot += Math.sin(2 * Math.PI * K.wobbleRate * t) * K.wobbleAngle * Math.sqrt(s.wobble / K.wobbleTime)
+    }
     const sqY = 1 - squash + stretch
     const sqX = 1 + squash * 0.6 - stretch * 0.4
     ctx.save()
@@ -697,6 +810,19 @@ export function createPenguinGame(api: GameApi): RunningGame {
       const x = sx(b.x)
       const y = sy(b.y)
       const r = b.size * scale * (b.star ? 1 : 0.6 + a * 0.4)
+      if (b.chunk) {
+        ctx.save()
+        ctx.translate(x, y)
+        ctx.rotate(b.rot ?? 0)
+        ctx.beginPath()
+        ctx.roundRect(-r, -r * 0.8, r * 2, r * 1.6, r * 0.6)
+        ctx.fill()
+        ctx.strokeStyle = `rgba(130,175,215,${0.6 * a})`
+        ctx.lineWidth = 1 * scale
+        ctx.stroke()
+        ctx.restore()
+        continue
+      }
       ctx.beginPath()
       if (b.star) {
         for (let i = 0; i < 8; i++) {
@@ -744,7 +870,8 @@ export function createPenguinGame(api: GameApi): RunningGame {
     }
     for (const b of course.bumps) {
       if (b.x < left - 60 || b.x > right + 60) continue
-      pill(ctx, `${b.id} bump`, sx(b.x), sy(course.base(b.x) + 80) - lift, s.lastHit === b.id)
+      const text = course.labels.find((l) => l.id === b.id)?.text ?? b.id
+      pill(ctx, text, sx(b.x), sy(course.base(b.x) + 80) - lift, s.lastHit === b.id)
     }
     const r = course.ramp
     if (r.lip > left - 60 && r.start < right + 60) pill(ctx, r.id, sx((r.start + r.lip) / 2), sy(course.ground(r.lip)! + 80) - lift, false)
@@ -752,6 +879,8 @@ export function createPenguinGame(api: GameApi): RunningGame {
       if (w.back < left - 60 || w.x > right + 60) continue
       pill(ctx, `${w.id} wall`, sx((w.x + w.back) / 2), sy(w.top + 70) - lift, s.lastHit === w.id)
     }
+    const gt = course.gate
+    if (gt.x > left - 60 && gt.x < right + 60) pill(ctx, `${gt.id} gate`, sx(gt.x + 7), sy(course.iceTop + 110) - lift, false)
     const gp = course.gap
     if (gp.end > left - 60 && gp.start < right + 60) pill(ctx, gp.id, sx((gp.start + gp.end) / 2), sy(course.iceTop + 80) - lift, s.lastHit === gp.id)
   }
@@ -784,10 +913,12 @@ export function createPenguinGame(api: GameApi): RunningGame {
     drawRamp(ctx)
     drawBumps(ctx)
     drawWalls(ctx)
+    drawGateBack(ctx)
     drawTrail(ctx)
     drawBits(ctx)
     drawWisps(ctx)
     drawPenguin(ctx)
+    drawGateFront(ctx)
     if (labels.on) drawLabels(ctx, left, right)
     if (flash > 0) {
       ctx.fillStyle = `rgba(255,255,255,${Math.min(1, flash / 0.2) * 0.8})`

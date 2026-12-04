@@ -1,12 +1,12 @@
 /**
- * Penguin ski course model (GENERATOR_SPEC.md §12.2, locked):
+ * Penguin ski course model (GENERATOR_SPEC.md §12.2):
  *   - `S` slope pieces are the chained ground (a kind and a length);
- *   - `O` obstacles, `C` walls, `R` the ramp and `G` the water gap are separate placed objects, each with a stable
- *     id and a position along the course. They are not painted into a slope piece. Moving or changing one
- *     object never rewrites the slope or the other objects, and ids never renumber.
- *   - `H` shelves and `W` winds exist in the model for later levels; level 1 places none.
+ *   - `O` obstacles, `C` walls, `R` the ramp, `G` the water gap and `F` the finish gate are separate placed
+ *     objects, each with a stable id and a position. They are not painted into a slope piece. Moving or
+ *     changing one object never changes the slope or the other objects, and ids never renumber.
+ *   - `H` shelves and `W` winds are in the model for later levels; Level 1 places none.
  *
- * Only level 1 exists in this pass. There is no generator for levels 2–8 yet.
+ * Level 1 is the only level. There is no generator for levels 2–8.
  */
 import { KNOBS, type Knobs } from './knobs.ts'
 
@@ -16,11 +16,14 @@ export interface SlopePiece {
   /** Stable id: S1, S2, … */
   id: string
   kind: SlopeKind
-  /** Horizontal length in pt (a playtest knob). */
+  /** Horizontal length in pt. */
   length: number
 }
 
-/** Where a placed object sits: on one slope piece, `at` pt from that piece's start (or at its end). */
+/**
+ * Where a placed object sits: on one slope piece, `at` pt from that piece's start (or at its end). A
+ * finish gate sits on the water gap instead: `at` pt past its far edge, on the far ice.
+ */
 interface Placed {
   /** Stable id: O1, R1, G1, … Never renumbered. */
   id: string
@@ -28,14 +31,19 @@ interface Placed {
   at: number | 'end'
 }
 
+export type ObstacleKind = 'bump' | 'long bump' | 'snowman' | 'slush'
+
 export type CourseObject =
-  | (Placed & { type: 'obstacle'; kind: 'bump' | 'snowman' | 'slush' })
+  /** An obstacle. `at` is its center. */
+  | (Placed & { type: 'obstacle'; kind: ObstacleKind })
   /** A wall (small ice cliff) across the path: hop it, or stop against it until the next hop. `at` is its front face. */
   | (Placed & { type: 'wall' })
   /** The ramp. `at` is where its lip is. */
   | (Placed & { type: 'ramp' })
   /** The water gap. `at` is where its near edge is. */
   | (Placed & { type: 'gap'; length: number })
+  /** The finish gate on the far ice. `on` is the gap; `at` is the distance past its far edge. */
+  | (Placed & { type: 'gate' })
   /** Model only (later levels): a shelf at the one extra height. */
   | (Placed & { type: 'shelf'; length: number })
   /** Model only (later levels): a wind swirl. */
@@ -48,9 +56,8 @@ export interface LevelDef {
 }
 
 /**
- * Level 1 (playtest 2 shape, Erez 2026-12-04): S1 gentle → O1 O2 O3 bumps → S2 steeper (longer) →
- * O4 O5 O6 bumps → S3 uphill → S4 downhill → C1 wall → rest of S4 → R1 → G1 short → far ice.
- * Six ordinary snow bumps, about one every 1.5–2.5 s. Every length and position is a knob.
+ * Level 1: S1 gentle → O1 O2 O3 bumps → S2 steeper → O4 O5 O6 bumps → O7 long bump → S3 uphill →
+ * S4 steeper → C1 wall → R1 ramp → G1 sea → far ice → F1 finish gate. Every length and position is a knob.
  */
 export function level1(k: Knobs = KNOBS): LevelDef {
   return {
@@ -68,9 +75,11 @@ export function level1(k: Knobs = KNOBS): LevelDef {
       { id: 'O4', type: 'obstacle', kind: 'bump', on: 'S2', at: k.o4At },
       { id: 'O5', type: 'obstacle', kind: 'bump', on: 'S2', at: k.o5At },
       { id: 'O6', type: 'obstacle', kind: 'bump', on: 'S2', at: k.o6At },
+      { id: 'O7', type: 'obstacle', kind: 'long bump', on: 'S2', at: k.o7At },
       { id: 'C1', type: 'wall', on: 'S4', at: k.c1At },
       { id: 'R1', type: 'ramp', on: 'S4', at: 'end' },
       { id: 'G1', type: 'gap', on: 'S4', at: 'end', length: k.gapLength },
+      { id: 'F1', type: 'gate', on: 'G1', at: k.f1At },
     ],
   }
 }
@@ -83,9 +92,21 @@ export interface BuiltSlope {
 }
 export interface Bump {
   id: string
+  kind: 'bump' | 'long bump'
+  /** Center. */
   x: number
   width: number
   height: number
+}
+
+/** A bump's height above the slope at x: rounded ends (each half a bump wide), flat in between. */
+export function bumpTop(b: Bump, x: number, k: Knobs = KNOBS): number {
+  const shoulder = k.bumpWidth / 2
+  const flat = b.width / 2 - shoulder
+  const d = Math.abs(x - b.x) - flat
+  if (d <= 0) return b.height
+  if (d >= shoulder) return 0
+  return b.height * Math.cos((Math.PI / 2) * (d / shoulder)) ** 2
 }
 export interface Wall {
   id: string
@@ -106,6 +127,11 @@ export interface Gap {
   start: number
   end: number
 }
+export interface Gate {
+  id: string
+  /** Crossing this x (on the snow or in the air) is the finish. */
+  x: number
+}
 /** One dev label: a stable id and what kind of thing it is, in course order. */
 export interface LabelItem {
   id: string
@@ -120,6 +146,7 @@ export interface Course {
   walls: Wall[]
   ramp: Ramp
   gap: Gap
+  gate: Gate
   /** Height of the far ice (the cliff tops on both sides of the gap). */
   iceTop: number
   waterY: number
@@ -144,6 +171,7 @@ const BEHIND = 2400
 function label(o: CourseObject): string {
   if (o.type === 'obstacle') return `${o.id} ${o.kind}`
   if (o.type === 'wall') return `${o.id} wall`
+  if (o.type === 'gate') return `${o.id} gate`
   return o.id
 }
 
@@ -157,7 +185,12 @@ export function buildCourse(def: LevelDef, k: Knobs = KNOBS): Course {
   }
   const chainEnd = cursor
 
+  let gap: Gap | null = null
   const xOf = (o: CourseObject) => {
+    if (o.type === 'gate') {
+      if (!gap || gap.id !== o.on) throw new Error(`L${def.level} ${o.id}: place it after gap ${o.on}`)
+      return gap.end + (o.at === 'end' ? 0 : o.at)
+    }
     const s = slopes.find((p) => p.id === o.on)
     if (!s) throw new Error(`L${def.level} ${o.id}: no slope piece ${o.on}`)
     return o.at === 'end' ? s.end : Math.min(s.end, s.start + Math.max(0, o.at))
@@ -166,11 +199,14 @@ export function buildCourse(def: LevelDef, k: Knobs = KNOBS): Course {
   const bumps: Bump[] = []
   const wallAt: Array<{ id: string; x: number }> = []
   let ramp: Ramp | null = null
-  let gap: Gap | null = null
+  let gate: Gate | null = null
+  const placedAt = new Map<string, number>()
   for (const o of def.objects) {
+    placedAt.set(o.id, xOf(o))
     if (o.type === 'obstacle') {
-      if (o.kind !== 'bump') throw new Error(`L${def.level} ${o.id}: ${o.kind} is not built yet`)
-      bumps.push({ id: o.id, x: xOf(o), width: k.bumpWidth, height: k.bumpHeight })
+      if (o.kind !== 'bump' && o.kind !== 'long bump') throw new Error(`L${def.level} ${o.id}: ${o.kind} is not built yet`)
+      const width = o.kind === 'long bump' ? k.longBumpWidth : k.bumpWidth
+      bumps.push({ id: o.id, kind: o.kind, x: xOf(o), width, height: k.bumpHeight })
     } else if (o.type === 'wall') {
       wallAt.push({ id: o.id, x: xOf(o) })
     } else if (o.type === 'ramp') {
@@ -179,9 +215,11 @@ export function buildCourse(def: LevelDef, k: Knobs = KNOBS): Course {
     } else if (o.type === 'gap') {
       const start = xOf(o)
       gap = { id: o.id, start, end: start + o.length }
+    } else if (o.type === 'gate') {
+      gate = { id: o.id, x: xOf(o) }
     } else throw new Error(`L${def.level} ${o.id}: ${o.type} is not built yet`)
   }
-  if (!ramp || !gap) throw new Error(`L${def.level} needs a ramp and a gap`)
+  if (!ramp || !gap || !gate) throw new Error(`L${def.level} needs a ramp, a gap and a finish gate`)
   bumps.sort((a, b) => a.x - b.x)
 
   // Grade along the chain, easing between pieces; flat beyond the chain (the far ice).
@@ -219,7 +257,7 @@ export function buildCourse(def: LevelDef, k: Knobs = KNOBS): Course {
     return heights[i]! * (1 - t) + heights[i + 1]! * t
   }
   const r = ramp
-  const g = gap
+  const g: Gap = gap
   const rampLift = (x: number) => {
     if (x <= r.start || x > r.lip) return 0
     const t = (x - r.start) / (r.lip - r.start)
@@ -244,7 +282,7 @@ export function buildCourse(def: LevelDef, k: Knobs = KNOBS): Course {
   const iceTop = base(g.start)
   const labels: LabelItem[] = [
     ...slopes.map((s) => ({ id: s.id, text: s.id, x: s.start })),
-    ...def.objects.map((o) => ({ id: o.id, text: label(o), x: o.type === 'ramp' ? r.start : xOf(o) })),
+    ...def.objects.map((o) => ({ id: o.id, text: label(o), x: o.type === 'ramp' ? r.start : placedAt.get(o.id)! })),
   ].sort((a, b) => a.x - b.x || a.id.localeCompare(b.id))
 
   return {
@@ -254,9 +292,10 @@ export function buildCourse(def: LevelDef, k: Knobs = KNOBS): Course {
     walls,
     ramp: r,
     gap: g,
+    gate,
     iceTop,
     waterY: iceTop - k.waterDrop,
-    end: g.end + k.farIceLength,
+    end: Math.max(g.end + k.farIceLength, gate.x + 400),
     labels,
     base,
     ground,
@@ -265,7 +304,7 @@ export function buildCourse(def: LevelDef, k: Knobs = KNOBS): Course {
   }
 }
 
-/** The order strip, e.g. "S1 O1 S2 O2 R1 G1". */
+/** The order strip, e.g. "S1 O1 O2 O3 S2 … R1 G1 F1". */
 export function orderStrip(course: Course): string {
   return course.labels.map((l) => l.id).join(' ')
 }

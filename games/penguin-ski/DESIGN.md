@@ -21,18 +21,18 @@ How penguin ski looks and plays, shown in the sheet's words and pictures. The ru
 
 ## 1. The game in one line
 
-The penguin skis downhill, left to right. **One tap = one small hop.** Downhill speeds him up gradually, ice keeps most of that speed, and uphill slows him slowly without ever stopping him. A ramp turns speed into a big jump over a water gap. **The water gap is the only fail:** a comic splash and an instant restart. Bumps cost speed; a wall makes him wait for the next hop.
+The penguin skis downhill, left to right. **One tap = one hop.** Downhill speeds him up gradually, ice keeps most of that speed, and uphill slows him slowly without ever stopping him. A ramp turns speed into a big jump over the sea. **The water is the only fail:** a comic splash and an instant restart. Bumps burst and cost speed; a wall makes him wait for the next hop. Crossing the flag gate on the far ice is the finish.
 
 The loop:
 
 1. The level starts and he is already sliding. There is no start button and no accelerate button.
 2. Tap anywhere = one hop of the same height every time. Speed changes how far he travels, not how high. A double tap on the ground is one hop.
 3. Downhill speeds him up gradually, ice keeps most of it, and an uphill slows him slowly. On an uphill he never stops and never slides back. There is no brake.
-4. Bumps: hop them, or ski into them with a pop, a wobble and a speed drop.
+4. Bumps: hop them, or plow through them: the bump bursts in snow, he wobbles and slows down. A long bump needs a fast hop to clear its whole length.
 5. A wall: hop it and keep going, or bump into it and wait against it. The next tap is the ordinary hop; he rises over it and goes on slowly.
-6. A ramp turns speed into a big jump. A tap right at the lip adds extra air.
+6. A ramp turns speed into a big jump. A tap at the takeoff, the last bit of the ramp, adds extra air.
 7. Once he has been in the air a moment, a second tap does a flip with sparkles. It never changes whether he lands.
-8. He clears the gap and glides to a stop on the far ice, then the celebration. If he comes up short, he splashes and the level restarts at once.
+8. Fast enough at the lip: he clears the sea, lands on the far ice and skis through the flag gate, then the celebration. Not fast enough: he comes up short, splashes, and the level restarts at once.
 
 ## 2. Screen layout
 
@@ -41,7 +41,7 @@ The same world at the same scale and the same penguin size in both orientations.
 | | Portrait 390×844 | Landscape 844×390 |
 | --- | --- | --- |
 | Penguin position | 22 % in from the left; his ground 42 % down | 22 % in from the left; his ground 36 % down |
-| What you see ahead | The slope about 320 pt ahead and the next thing to jump | A longer stretch ahead; near the end, the ramp, the water gap and the far ice together |
+| What you see ahead | The slope about 320 pt ahead and the next thing to jump | A longer stretch ahead; near the end, the ramp, the sea and the far ice with the gate |
 | Below the slope | The ice slab (110 pt deep, soft underside), then the hazed far hills down to the bottom of the screen | The same |
 | Chrome | Standard back-to-zoo button, top-left, under the safe area | Standard back-to-zoo button, top-left, inside the left safe area |
 
@@ -50,7 +50,7 @@ The same world at the same scale and the same penguin size in both orientations.
 - **No HUD and no words** on the play screen. No score, no speed bar, no lives, no progress bar. The whole screen is the tap target (Space and ↑ on a keyboard).
 - **Back button:** the existing tinyZoo back-to-zoo button (72 px cream circle, brown chevron, top-left, `src/ui/icons.ts`, `.icon-btn`). It is the only chrome.
 - **Backdrop:** the existing penguin scene sky and far snow hills under a light white haze. The far hills fill from a little above the run to the bottom of the screen and pan once across their width over the whole run. The penguin scene's flat pond and foreground rocks are not used.
-- **Below the run:** a shallow ice slab 110 pt deep with a soft darker underside line and faint strata, not ice down to the bottom of the screen. The water in the gap fills only down to the slab's underside.
+- **Below the run:** a shallow ice slab 110 pt deep with a soft darker underside line and faint strata, not ice down to the bottom of the screen. The sea fills only the gap between the cliffs, a little deeper than the slab's underside.
 - The sheet's play stills show the framing, scale and penguin size. Their course contents (a snowman ahead, a deep ice body) are illustrations, not the Level 1 layout.
 
 ## 3. The penguin (art)
@@ -69,16 +69,19 @@ Each sheet callout shows the piece in a small side-view scene with the penguin f
 
 | Piece | Picture | What it does |
 | --- | --- | --- |
-| **Snow bump** | `pieces/bump.png` | Low and round (64×22 pt). A hop clears it at no cost. Skiing into it: a 30 pt pop, a wobble, a soft crunch; he keeps 55 % of his speed and holds that for 1 s, then speeds up again gradually. Never a fail. |
+| **Snow bump** | `pieces/bump.png` | Low and round (64×22 pt). A hop clears it at no cost and leaves it whole. Skiing into it: he plows straight through without popping up; the mound bursts in white snow chunks and spray and stays a low, broken mound; he rocks a little (a wobble, not a spin) with a soft crunch; he keeps 55 % of his speed and holds that for 1 s, then speeds up again gradually. Never a fail. |
+| **Long bump** | No sheet picture; the bump cutout stretched | A bump 220 pt long, the same 22 pt height, flat on top. Only a fast hop stays above it for its whole length (a hop at 375 pt/s clears it; at 150 pt/s it does not). Otherwise the same burst, wobble and speed cost as a bump. |
 | **Ice wall / small cliff** | No sheet picture; drawn in code | A block of packed ice across the path, 46 pt tall and 34 pt thick, with a flat snow-capped top: pale-blue ice, rounded top corners, soft blue outline, two white ice lines on its face. Taller than a bump, lower than the hop. Hop it in time: he keeps his speed (he may ski along its top and drop off the back). Bump into it: he stops with his ski tips against it and waits, with a small squash and wobble, a snow puff and a soft bonk. No bounce, no going back, no splash, no fail. The next tap is the ordinary hop: he rises straight up until he clears the top, then goes on at a slow 130 pt/s for 1.3 s, then the downhill speeds him up again gradually. |
 | **Snowman** (level 2 on) | `pieces/snowman.png` | About the penguin's own height, so he must really jump it. A hit is a bigger giggle-bounce and a larger loss of speed. Never a fail. |
 | **Slush** (level 8) | `pieces/slush.png` | A low, wide, grey-lilac mushy strip. It cannot be jumped; skiing through it drags him for as long as he is in it. A shelf is the way around. |
 | **Wind swirl** (level 3 on) | `pieces/wind.png` | Mint/aqua clay swirl on the path, or slightly in the air so a small hop reaches it. He gets the boost **at the moment he crosses it**. Nothing is stored, and it is always optional. |
 | **Ice shelf** (level 4 on) | `pieces/shelf.png` | A raised strip of ice at **one extra height**. He hops up and skis along it. A clean drop off the end keeps his speed; only catching the edge costs speed. Not taking it never slows him. |
-| **Ramp** | `pieces/ramp.png` | A packed-ice kicker at the edge of the gap, 110 pt long, lip 34 pt up. His speed holds on it. It is the only place speed becomes a big jump; a slow approach gives a short launch. A tap right at the lip adds extra air. |
-| **Water gap, short** | `pieces/gap-short.png` | A gap of sea in the ice, seen from the side, with ice cliffs on both sides; the water sits 60 pt below the cliff tops with a gentle wave. Short (200 pt on Level 1) = easy to clear. |
+| **Ramp** | `pieces/ramp.png` | A packed-ice kicker at the edge of the sea, 110 pt long, lip 34 pt up. His speed holds on it, and a tap on it never lifts him off early. It is the only place speed becomes a big jump; a slow approach gives a short launch. A tap at the takeoff (the last 16 pt, up to leaving the lip) adds extra air, more the faster he is. |
+| **Sea, wide (Level 1)** | `pieces/gap-long.png` shows the idea | A wide stretch of sea after the ramp (380 pt on Level 1), with ice cliffs on both sides; the water sits 60 pt below the cliff tops with a gentle wave. A clean, fast line clears it; a line that is not fast enough at the lip comes up short. |
+| **Water gap, short** (level 2 on) | `pieces/gap-short.png` | A short gap of sea in the ice, easy to clear. |
 | **Water gap, longer** (level 5 on) | `pieces/gap-long.png` | The same ramp with a longer gap, which needs more speed. |
 | **Splash (the only fail)** | `pieces/splash.png` | A comic splash with a crown of droplets. He pops up laughing, goggles knocked crooked, shakes off, and 1.25 s after the splash the level restarts at once. No fail screen, no sad face, no "you lost". |
+| **Finish gate** | No sheet picture; drawn in code | Two short ice posts on the far ice in the wall's ice language, a rope between them and a small coral flag. He skis (or flies) through it; crossing it is the finish. |
 
 The second-tap **trick** is a full flip around his middle with star sparkles. There is no trick picture on the sheet.
 
@@ -94,19 +97,19 @@ Natural physical juice is allowed. It is never a meter, a number or a "fast enou
 | --- | --- | --- |
 | Skiing | **Ski trail** (the main speed read): a groove pressed into the snow with kicked-up white snow just above it, laid behind the skis and fading over 0.4 s, so it is short and thin when he is slow and about 3× longer, thicker and lifting higher at the steeper cruise. **Snow spray** behind the skis, denser and bigger when fast. **Wind wisps**, soft white streaks streaming off him, only above 230 pt/s, more and longer the faster he goes; none when slow. He leans into the run when fast. | — |
 | Tap = hop | A short stretch and a snow puff; on landing a squash and a puff | Whoosh; crunch on landing |
-| Bump hit | A 30 pt pop, a wobble, a snow puff; visibly slower (shorter trail) | Soft low crunch |
+| Bump hit | He plows through; the bump bursts in white chunks and spray and stays broken; a small rock of the body; visibly slower (shorter trail). With reduced motion the burst is smaller and the rock stays | Soft low crunch |
 | Wall hit | Stops with his ski tips against the wall: a short squash, a small brief wobble, a snow puff at the face. He waits until the next tap; that hop lifts him straight up and over, and he goes on slowly with a short trail | Soft crunch and a boop |
 | Snowman hit (level 2 on) | Bigger giggle-bounce; the snowman wobbles | Comic boing |
 | Wind crossed (level 3 on) | The swirl wraps around him as he passes | Whoosh |
 | Ramp launch | A stretch and a puff; he lifts off, the jump size coming from his speed | Whoosh |
-| Lip tap | Extra air | Higher whoosh |
+| Lip tap (at the takeoff) | Extra air, more when fast | A second, higher whoosh |
 | Second tap in the air | A flip with star sparkles | Chime |
 | Shelf edge caught (level 4 on) | Small stumble; he lands on the slope below | Soft bump |
 | Slush (level 8) | He slows the whole way through; the spray goes grey and mushy | Squelch |
 | Came up short | Comic splash, droplet crown, goggles knocked crooked, shake-off, instant restart with a soft flash | Splash, then a short happy blip |
-| Cleared the gap | Lands on the far ice with a squash and a big puff, glides to a stop, then the shell's standard celebration | Landing crunch; the celebration's win sound |
+| Cleared the sea | Lands on the far ice with a squash and a big puff and keeps skiing through the flag gate (or flies through it); 0.35 s after the gate, the shell's standard celebration | Landing crunch; the celebration's win sound |
 
-With reduced motion: fewer puffs and sparkles, lighter spray, no wind wisps, no splash shake and no restart flash.
+With reduced motion: fewer puffs and sparkles, a smaller bump burst, lighter spray, no wind wisps, no splash shake and no restart flash.
 
 ## 6. Levels 1–8
 
@@ -116,7 +119,7 @@ Each card on the overview has a small side-view **concept diagram** for that lev
 
 | Level | Diagram | What the level is (spec §10–11) |
 | --- | --- | --- |
-| **L1** Bumps, an uphill, a wall and a short gap | `levels/L1.png` (does not show the Level 1 layout; the layout is in this row and spec §10) | Gentle `S1`, fairly slow: hop `O1`, `O2`, `O3`. Longer, steeper `S2`, speeding up gradually to about 2.5×: hop `O4`, `O5`, `O6`. `S3` uphill right after it: he slows gradually, never stops, never slides back. `S4` steeper downhill with the `C1` wall: hop it, or stop against it until the next tap (the ordinary hop), then go on slowly and speed up again. Then `R1` and a **short** `G1` he almost always clears, and the far ice. Six ordinary snow bumps and one wall, something to jump about every 2 s. A clean run is about 23 s; hitting everything is about 34 s and still clears. |
+| **L1** Bumps, a long bump, an uphill, a wall and the sea | `levels/L1.png` (does not show the Level 1 layout; the layout is in this row and spec §10) | Gentle `S1`, fairly slow: hop `O1`, `O2`, `O3`. Long, steeper `S2`, speeding up gradually to about 2.5×: hop `O4`, `O5`, `O6`, then the long bump `O7`, which only a fast hop clears. `S3` uphill right after it: he slows gradually, never stops, never slides back. `S4` steeper downhill with the `C1` wall: hop it, or stop against it until the next tap (the ordinary hop), then go on slowly. Then `R1` and the wide sea `G1`: a clean line is fast enough and clears it, a slow line splashes. On the far ice he skis through the flag gate `F1`. A clean run is about 24 s. |
 | **L2** The snowman | `levels/L2.png` | A snowman among the bumps. It is about his height, so it needs a real jump, and hitting it costs more speed. The gap stays short. |
 | **L3** Wind on the path | `levels/L3.png` | A wind swirl he crosses gives a boost at that moment. Teal crossed the wind; navy skipped it and **still clears**. |
 | **L4** Shelf over an obstacle | `levels/L4.png` | A shelf above a snowman. Hopping up skips it and keeps his speed. Staying low costs nothing by itself; only hitting the snowman does. |
@@ -127,16 +130,16 @@ Each card on the overview has a small side-view **concept diagram** for that lev
 
 Levels 1–4 have a downhill before the ramp, where a hit can win back speed.
 
-**Finish:** plain flat far ice after the gap, then the shell's standard celebration. There is no finish scene and no igloo.
+**Finish:** the flag gate `F1` on the flat far ice. Crossing it, on the snow or in the air, runs the shell's standard celebration. There is no igloo.
 
 ## 7. Dev labels (test builds only)
 
 The last piece card on the overview (yellow border, "TEST BUILDS ONLY" badge) shows the idea: a tag above each thing and an order strip along the top. The tags on that card are illustrative; the Level 1 labels are the ones below.
 
 - On by default in local dev, off in production. `?labels=1` turns them on (remembered on the device), `?labels=0` turns them off.
-- Stable IDs that never renumber, with a level prefix (`L1 O2`). Letters: `S` slope, `O` obstacle (`O2 bump`), `C` wall (`C1 wall`), `H` shelf, `W` wind, `R` ramp, `G` water gap.
-- Level 1 tags: `S1` `O1 bump` `O2 bump` `O3 bump` `S2` `O4 bump` `O5 bump` `O6 bump` `S3` `S4` `C1 wall` `R1` `G1`.
-- Order strip: `L1  S1 O1 O2 O3 S2 O4 O5 O6 S3 S4 C1 R1 G1`, current piece in brackets, plus the last thing hit or splashed from (`last: L1 C1 wall (hit)`, `last: L1 G1 (splash)`), remembered across restarts. The last-hit tag is highlighted.
+- Stable IDs that never renumber, with a level prefix (`L1 O2`). Letters: `S` slope, `O` obstacle (`O2 bump`, `O7 long bump`), `C` wall (`C1 wall`), `H` shelf, `W` wind, `R` ramp, `G` water gap, `F` finish gate (`F1 gate`).
+- Level 1 tags: `S1` `O1 bump` `O2 bump` `O3 bump` `S2` `O4 bump` `O5 bump` `O6 bump` `O7 long bump` `S3` `S4` `C1 wall` `R1` `G1` `F1 gate`.
+- Order strip: `L1  S1 O1 O2 O3 S2 O4 O5 O6 O7 S3 S4 C1 R1 G1 F1`, current piece in brackets, plus the last thing hit or splashed from (`last: L1 C1 wall (hit)`, `last: L1 G1 (splash)`), remembered across restarts. The last-hit tag is highlighted.
 - **These labels never appear in the real game**, and they are not drawn in the phone-frame play stills.
 
 ## 8. How the sheet relates to the game
@@ -147,18 +150,17 @@ The last piece card on the overview (yellow border, "TEST BUILDS ONLY" badge) sh
 
 ## 9. Art needed
 
-The game runs on temporary art: the sheet's ski pose, bump and splash cutouts, and slope, slab, wall, ramp, cliffs and water drawn in code. Final art to make:
+The game runs on temporary art: the sheet's ski pose, bump and splash cutouts, and slope, slab, long bump, burst bumps, wall, ramp, cliffs, sea and finish gate drawn in code. Final art to make:
 
 - **Rive ski rig for the penguin, side view,** built from art v1 parts, matching art v1 clay exactly: glide on skis, hop (anticipation, squash), landing squash, in-air trick (flip and grab variants), bump wobble, wall bonk and wait, snowman giggle-bounce, edge stumble, slush slow-down, splash pop-up with goggle shake-off, and finish.
-- **Slope kit:** gentle, steeper, flat and uphill slope pieces with the snow cap and the shallow ice slab; the ice wall; the ramp; the ice cliffs at gap edges; the water surface; and the ice shelf (with ends and icicles) at one extra height.
-- **Pieces as final sprites:** snow bump, snowman (plus wobble), slush (plus drag spray), wind swirl (plus a short swirl animation when crossed).
-- **FX:** ski trail, snow spray and wind wisps (natural only, scaled with speed), landing puff, trick sparkles, splash crown and droplets.
-- **Finish scene:** not designed.
+- **Slope kit:** gentle, steeper, flat and uphill slope pieces with the snow cap and the shallow ice slab; the ice wall; the ramp; the ice cliffs at gap edges; the sea surface; the finish gate with its flag; and the ice shelf (with ends and icicles) at one extra height.
+- **Pieces as final sprites:** snow bump and long bump (each whole and burst), snowman (plus wobble), slush (plus drag spray), wind swirl (plus a short swirl animation when crossed).
+- **FX:** ski trail, snow spray and wind wisps (natural only, scaled with speed), bump burst chunks and spray, landing puff, trick sparkles, splash crown and droplets.
 - **Backdrop:** the existing penguin sky and far hills are used. A slope-specific mid layer is not designed.
 
 ## 10. Not designed
 
-- The finish scene after the gap (plain far ice; no igloo) and any penguin-specific celebration. The shell's standard celebration runs.
+- A finish scene beyond the flag gate (no igloo) and any penguin-specific celebration. The shell's standard celebration runs.
 - Final sounds beyond the current effects (§5), including the snowman, wind, shelf and slush sounds.
 - Sizes and values for the level 2–8 pieces (snowman, wind, shelf, slush, longer gap), spec §15.
 

@@ -1,5 +1,5 @@
 /**
- * Dev-only playtest labels (GENERATOR_SPEC.md §13). Never part of the real game:
+ * Dev-only labels (GENERATOR_SPEC.md §13). Never part of the real game:
  *   - on by default in `npm run dev`, off by default in a production build;
  *   - `?labels=1` turns them on (and remembers it on this device, so a home-screen preview keeps them),
  *     `?labels=0` turns them off (and forgets it).
@@ -31,11 +31,13 @@ export function devStart(search: string, course: Course): { x: number; speed: nu
   const speed = Number(params.get('skiSpeed'))
   if (!from && !speed) return undefined
   const item = course.labels.find((l) => l.id.toLowerCase() === from?.toLowerCase())
-  // A slope piece: its start. A bump: a little before it. The ramp or gap: right before the ramp, so
-  // the speed given is the speed he reaches the lip with.
+  // A slope piece: its start. An obstacle or wall: 400 pt before it. The ramp or sea: right before the
+  // ramp, so the speed given is the speed he reaches the lip with. The finish gate: on the far ice just
+  // past the sea.
   let x = 0
   if (item?.id.startsWith('S')) x = item.x
   else if (item?.id.startsWith('R') || item?.id.startsWith('G')) x = course.ramp.start - 30
+  else if (item?.id.startsWith('F')) x = course.gap.end + 10
   else if (item) x = Math.max(0, item.x - 400)
   return { x, speed: speed > 0 ? speed : 160 }
 }

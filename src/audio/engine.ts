@@ -1,6 +1,6 @@
 import { LINES, type LineId } from './lines.ts'
 
-export type SfxName = 'tap' | 'match' | 'miss' | 'pop' | 'special' | 'cheer' | 'snore' | 'win' | 'ui' | 'boing' | 'chime' | 'gold' | 'uhuh' | 'happy' | 'boop'
+export type SfxName = 'tap' | 'match' | 'miss' | 'pop' | 'special' | 'cheer' | 'snore' | 'win' | 'ui' | 'boing' | 'chime' | 'gold' | 'uhuh' | 'happy' | 'boop' | 'whoosh' | 'crunch' | 'splash'
 
 const MELODY: Array<[number, number]> = [
   [523.25, 1],
@@ -126,6 +126,14 @@ export class AudioEngine {
       this.blip(now + 0.18, 196, 0.2, 0.2, 'sine')
     }
     if (name === 'boop') this.blip(now, 392, 0.09, 0.12, 'sine')
+    // Penguin ski: a soft hop whoosh, a snow crunch and a comic splash (temporary, not designed yet).
+    if (name === 'whoosh') this.burst(now, 0.16 / pitch, 600 * pitch, 1700 * pitch, 0.22)
+    if (name === 'crunch') this.burst(now, 0.08, 2400 * pitch, 900 * pitch, 0.16)
+    if (name === 'splash') {
+      this.burst(now, 0.5, 1300, 260, 0.5)
+      this.burst(now + 0.06, 0.32, 3200, 1200, 0.2)
+      this.blip(now + 0.02, 220, 0.12, 0.12, 'sine')
+    }
     if (name === 'gold') {
       ;[659, 880, 1175, 1568].forEach((freq, index) => this.blip(now + index * 0.07, freq, 0.16, 0.16))
     }

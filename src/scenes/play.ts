@@ -153,7 +153,7 @@ export function mountPlay(screen: HTMLElement, ctx: AppContext, animal: AnimalId
   })
 
   const stopIdle =
-    animal === 'monkey' || animal === 'hippo'
+    animal === 'monkey' || animal === 'hippo' || animal === 'penguin'
       ? () => {}
       : idleWatch(
           ctx.hand,

@@ -18,6 +18,10 @@ export const LINES = {
   hippoHint: 'Each toy to its door!',
   hippoClear: 'All out! The tray is empty!',
   hippoWin: 'Hooray! Hippo has all her toys. Here is a rubber duck!',
+  penguinIntro: "Whee! Let's go skiing!",
+  // Registry placeholder only: never spoken (the ski game has no hint and no idle hand).
+  penguinHint: 'Whee!',
+  penguinWin: 'Hooray! The penguin made it across. Here is a sticker.',
 } as const
 
 export type LineId = keyof typeof LINES

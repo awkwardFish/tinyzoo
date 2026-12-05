@@ -1,8 +1,7 @@
 # tinyZoo — Product & Game Spec
 
 **For:** Claude Code (coding agent), Grok Bot (art + first animations), Erez (owner, final say).
-**Version:** draft 7 · 2026-12-02 (draft 1: 2026-11-30) · written by Grok Bot for Erez to review and edit. Draft 2 adds the monkey level redesign (§7.4) and two new game ideas (§10.5). Draft 3 replaces the hippo game with Toy Slide (§7.7). Draft 4 records Erez's Toy Slide decisions (t106u): theme approved, finale stays at 6–7 drags, no sad face. Draft 5 records the bank-tray pick (t111u, Erez delegated): raft is a dropped alternative. Draft 6 is Toy Slide v2 after playtest (t116u / t119u): rim-notch doors (not mini football goals; nothing over the board), slide-out-and-vanish exit, 15-level ramp on boards up to 6×7, no touch ring on press; and a no-regression rule for other games (t117u). Draft 7 records everything decided after draft 6: the Toy Slide v2 look (t120u–t124u — colour-only IDs, chunky clay Duplo bricks with one stud per cell, cream Lego baseplate floor A, v4 bold uniform doors anywhere on the rim; art on `hippo-toyslide` @ 320a014; v2 build pending with Claude); monkey v3 on `main` (finale lands about 34% down in portrait and 41% in landscape; finale tree/branch art is done but held locally until Erez OKs it; the §7.4 12-level twist redesign stays PROPOSED); `hub-lazy-load` (0136062, approved to merge t129u/t130u) and scene WebP art request 9 (staged, not yet pushed); process rules (the no-regression line in every Claude prompt; merge to `main` only on Erez's plain OK; hub to `main` first, then rebase `hippo-toyslide` on the new `main`; the Netlify badge is accepted for test builds); and a fuller, corrected write-up of the ring-stacking tower in §10.5 A from the Games Ideas draft Erez asked to save.
-**Local edit (2026-12-02, not pushed):** §7.4 adds "Level redesign v4, round 3": Phase 1 = 7 levels (today's pop colour + pop shape, then twins, tracking, pattern, steering, and today's finale), Phase 2 held. Phase 1 **APPROVED-BY-EREZ** (t151u "ok"); Phase 2 still PROPOSED (Erez t145u, t147u, t149u, t150u, t151u). Production art for the new parts: `art/v1/games/monkey/v4/` (held locally).
+**Version:** draft 7 · 2026-12-02 (draft 1: 2026-11-30) · written by Grok Bot for Erez to review and edit. Draft 2 adds the monkey level redesign (§7.4) and two new game ideas (§10.5). Draft 3 replaces the hippo game with Toy Slide (§7.7). Draft 4 records Erez's Toy Slide decisions (t106u): theme approved, finale stays at 6–7 drags, no sad face. Draft 5 records the bank-tray pick (t111u, Erez delegated): raft is a dropped alternative. Draft 6 is Toy Slide v2 after playtest (t116u / t119u): rim-notch doors (not mini football goals; nothing over the board), slide-out-and-vanish exit, 15-level ramp on boards up to 6×7, no touch ring on press; and a no-regression rule for other games (t117u). Draft 7 records everything decided after draft 6: the Toy Slide v2 look (t120u–t124u — colour-only IDs, chunky clay Duplo bricks with one stud per cell, cream Lego baseplate floor A, v4 bold uniform doors anywhere on the rim; art on `hippo-toyslide` @ 320a014; v2 build pending with Claude); the monkey game in §7.4 is five sub-games (Balloon Pop, Twins, Banana Tracking, Pattern, Fly Up), with Balloon Pop specified in full in §7.4 and in `games/monkey-balloons/redesign-v4/DESIGN.md`; `hub-lazy-load` (0136062, approved to merge t129u/t130u) and scene WebP art request 9 (staged, not yet pushed); process rules (the no-regression line in every Claude prompt; merge to `main` only on Erez's plain OK; hub to `main` first, then rebase `hippo-toyslide` on the new `main`; the Netlify badge is accepted for test builds); and a fuller, corrected write-up of the ring-stacking tower in §10.5 A from the Games Ideas draft Erez asked to save.
 **Lives at:** `docs/SPEC.md` (branch `docs/spec`). Companion docs: `AGENTS.md` / `CLAUDE.md` (agent rules, on `docs/agent-guide`), `docs/art-requests.md` (new drawings), `art/v1/MANIFEST.md` (art inventory, on `art/v1`).
 
 **Contents:** [0 How to read](#0-how-to-read-this-doc) · [1 Vision](#1-vision-and-audience--approved) · [2 Stack & roles](#2-stack-and-roles) · [3 Process & QA](#3-process) · [4 Art](#4-art-system--approved-art-v1-2026-11-30-branch-artv1--5644b79) · [5 Animation](#5-animation-system-rive--approved-all-8-rigs-2026-11-30) · [6 App shell & hub](#6-app-shell) · [7 Games](#7-games) · [8 Rewards](#8-rewards-and-progress-across-the-zoo) · [9 Cues](#9-spoken-cues-and-text) · [10 Backlog & rejected](#10-idea-backlog-including-rejected-ideas) · [11 Open questions](#11-open-questions-for-erez) · [12 Roadmap](#12-roadmap--proposed-order-based-on-erezs-stated-priorities) · [Appendices](#appendix-a--rive-keyframe-tables-generated-from-artv1riveespecjson)
@@ -69,7 +68,7 @@ tinyZoo is a gentle 2D zoo of mini-games. A child walks into a zoo with eight an
 | Animation runtime | **Rive** — `@rive-app/canvas` (verified with **2.55.1**). In the app as of the Rive integration / `hub-lazy-load`. The runtime is loaded only when an animal animates, so the first script is 102 KB instead of about 500 KB. |
 | App | **PWA**: `public/manifest.webmanifest`, `public/sw.js` (offline after first load), installable icon |
 | Audio | Web Audio synthesized SFX + light music (`src/audio/engine.ts`); spoken lines via **Web Speech API**, English, prefers a warm female voice (Samantha / Google UK English Female / Karen / Moira / Serena, else any `en-*`) |
-| Save | `localStorage` key `tinyzoo.save.v2` (migrates `v1`): `{ v, stickers{animal:count}, sfx 0.85, music 0.32, voice true, monkey{unlocked, stars[12]} }` |
+| Save | `localStorage` key `tinyzoo.save.v2` (migrates `v1`): `{ v, stickers{animal:count}, sfx 0.85, music 0.32, voice true }`. Balloon Pop's best score is stored locally per device and profile (§7.4). |
 | Tests | Vitest unit tests for pure game logic (`src/**/*.test.ts`); Playwright e2e in `e2e/` (phone projects) |
 | Lint/types | ESLint + `tsc --noEmit` |
 | Dev server | `npm run dev` → http://127.0.0.1:43123 |
@@ -263,7 +262,7 @@ Monkey balloon hold: `hold_in` raises `arm_r` to about −144° then settles at 
 ### 5.4 Known limits / gaps
 - **Monkey `holdBalloon` + other triggers:** `happy`/`tap`/`greet` fire from *any* state, so they leave `hold_balloon`; on exit the SM returns to `idle` and, because `holdBalloon` is still true, re-runs `hold_in` (0.6 s). If the balloon must stay in the fist during cheers (it should — physical rule), add held variants (`hold_happy`, `hold_tap`) built from the same parts. **Claude Code may add these; Erez approves a moving sample first.**
 - The monkey game uses more poses than the rig has: *hmm/head-shake, oops, giggle, dance, bonk, cheer, bye-wave, redirect (look at the held balloon)*. Map: cheer/happy → `happy`, bye → `greet` (wave), oops → `tap`. **giggle, dance, bonk, hmm** need new animations from existing parts (Claude Code may build; Erez approves samples).
-- **Monkey finale (level 12):** on `main` (v3) he sits, climbs and settles onto the high branch (lands about 34% down in portrait and 41% in landscape). New tree/branch art is done and held locally until Erez OKs it (§11.8). A hanging-from-balloons pose with both arms up would still need new parts if wanted beyond the current sit/climb/settle.
+- **Monkey in the five sub-games (§7.4):** he sits and holds the target balloon in Balloon Pop. Twins, Banana Tracking, and Pattern keep him on screen as well. In Fly Up he rises with his bunch. The five sub-games do not use a climb finale.
 - Panda and hippo ears are baked into the head (no independent ear motion). Panda wave is a side wave at cheek height (big head covers the shoulders).
 - Turtle head cannot retract inside the shell (no inside-shell layer); tap = duck back in front of the shell.
 - No walk/run/slide/swim cycles and no side views for anyone. Games that need them (penguin belly-slide, turtle walking home, giraffe neck reach to a high leaf, panda carrying) → art requests and/or new animations (§7).
@@ -321,7 +320,7 @@ Grown-up gate = press-and-hold the sun ~3 s. Settings: sound volume, music volum
 | 1 | Elephant | **Memory cards** (3 rounds: 2→3→4 pairs) | **BUILT**; expansion to ~10 levels PROPOSED (not approved) | savanna + watering hole |
 | 2 | Penguin | Slide on ice and catch fish | PROPOSED (idea from day 1, never designed) | ice sheet + water hole |
 | 3 | Lion | Jigsaw, "made genuinely fun" | APPROVED as a jigsaw (2026-11-22); design PROPOSED | golden savanna, rock outcrop |
-| 4 | Monkey | **Pop balloons** (12 levels, map, finale climb) | **BUILT** (v3 on `main`; finale lands about 34% down in portrait and 41% in landscape). New functional twists / §7.4 redesign awaiting Erez's pick. Finale tree/branch art held locally pending OK. | jungle clearing + log (+ beach/night/snow) |
+| 4 | Monkey | **Five sub-games:** Balloon Pop, Twins (match & connect), Banana Tracking, Pattern, Fly Up | §7.4. Balloon Pop is one colours-only round. | beach, snow, candy, night, rising sky |
 | 5 | Giraffe | Leaves small → big | PROPOSED | acacia plains |
 | 6 | Panda | Sort by colour into baskets | PROPOSED | bamboo valley |
 | 7 | Hippo | **Toy Slide** (easy Block Out: slide toys out through matching doors; they vanish at the door) | IN PROGRESS — v2 look approved (t120u–t124u); art on `hippo-toyslide` @ 320a014; v2 build pending with Claude | pond |
@@ -329,7 +328,7 @@ Grown-up gate = press-and-hold the sun ~3 s. Settings: sound volume, music volum
 
 **Priority (APPROVED 2026-11-23):** finish and perfect elephant + monkey before designing more games.
 
-**Shared pattern for every game — PROPOSED (copied from what works in monkey):** the animal is on screen the whole time and *shows* the goal (holds it, points at it, wears it); one big spoken cue; a progress row of empty outlines that fill (no numbers); a level map with big tiles (number + small scene picture); a break card between levels that waits for a big Next; the shell celebration + sticker at the end of a game's set; gentle wrong feedback (wobble, soft boop, the animal's `tap` "oh" face, cue repeated); a soft ring hint after ~4 s idle (a hand only where a *drag* must be taught).
+**Shared pattern for every game — PROPOSED (copied from what works in monkey):** the animal is on screen the whole time and *shows* the goal (holds it, points at it, wears it); one big spoken cue; a progress row of empty outlines that fill (no numbers); a level map with big tiles (number + small scene picture); a break card between levels that waits for a big Next; the shell celebration + sticker at the end of a game's set; gentle wrong feedback (wobble, soft boop, the animal's `tap` "oh" face, cue repeated); a soft ring hint after ~4 s idle (a hand only where a *drag* must be taught). The monkey game is §7.4, not this outline row: Balloon Pop scores bananas in a basket and shows that count as a large number at the end of the round.
 
 ---
 
@@ -369,8 +368,8 @@ Grown-up gate = press-and-hold the sun ~3 s. Settings: sound volume, music volum
 | 9 | 4 | 2×4 / 4×2 | Baby & parent |
 | 10 | 5–6 | 3×4 / 4×3 | Mixed finale; elephant sprays a water-fountain of confetti at the end |
 - Same 3 s preview on every level (**OPEN QUESTION:** longer preview for 5–6 pairs?).
-- Progress: a slot row of empty pair outlines; each match flies a mini card into the next slot (same language as monkey).
-- Level map + break card + sticker per completed set (as monkey).
+- Progress: a slot row of empty pair outlines; each match flies a mini card into the next slot.
+- Level map + break card + sticker per completed set.
 - Art requests needed: zoo-friend faces (can reuse `assembled.png`), silhouettes (generated from the same art), 8 baby animals (new drawings).
 - Edge cases: double-tap the same card = ignored; tapping during the 850 ms mismatch lock = ignored; rotating the phone re-lays the grid without reshuffling; tap targets ≥ 64 px even at 3×4 on 390 px.
 
@@ -439,212 +438,165 @@ Grown-up gate = press-and-hold the sun ~3 s. Settings: sound volume, music volum
 
 ---
 
-### 7.4 Monkey — Pop the balloons
+### 7.4 Monkey — five sub-games
 
-#### Status: **BUILT** — **v3 is on `main`.** In the finale the monkey lands about **34% down** the screen in portrait and about **41% down** in landscape. The finale **tree/branch art is done** but held locally until Erez OKs it (do not push or integrate before that). New functional twists: **awaiting Erez's pick** (§10.1). The twist redesign is now **round 3 of "Level redesign v4"** (below): Phase 1 = 7 levels. Today's pop colour (v3 L1) and pop shape (v3 L4) open, then twins, tracking, pattern and steering, and today's finale. This follows Erez dropping round 2's L1–3 (t150u). Leftover ideas are held as Phase 2. Phase 1 is **APPROVED-BY-EREZ** (t151u "ok" on the design sheet and mockup in `games/monkey-balloons/redesign-v4/`), and Phase 2 is still **PROPOSED**. Build prompt: `games/monkey-balloons/redesign-v4/CLAUDE_PROMPT.md`. New-part art: `art/v1/games/monkey/v4/`. **OPEN:** Erez reported the monkey play area looking smaller on a preview (less screen, top balloons lower); confirm against `main` and by opening the game from the home screen.
+The monkey game has five sub-games, played in this order:
 
-**Goal:** pop the balloons that match the one the monkey is holding, and fill the row.
+1. **Balloon Pop**
+2. **Twins** (match & connect)
+3. **Banana Tracking**
+4. **Pattern**
+5. **Fly Up**
 
-**Screen layout (BUILT):**
-- **Monkey** sits on the left on the scene's ground/perch, holding the **target balloon** in his raised paw (string inside the fist). The held balloon is the instruction — same drawing as the sky balloons, as big as them.
-- **Sky** (right side): 2–3 balloons rise in fixed lanes.
-- **Slot row** at the top, under the corner buttons: one empty cream balloon outline per required pop (the level goal). Slots ≥ 40 px (two rows if one row would shrink them; cap 54 px portrait / 58 px landscape).
-- Corner buttons: back to zoo (top-left), level map (top-right). No words, no score, no hearts.
+Balloon Pop is one game. It uses colours only. Shapes are not part of Balloon Pop.
 
-**Core loop (BUILT):**
-1. Level starts in play (no demo). Voice says the cue at once (`promptLine`): *"Pop the red balloons!"*, *"Pop the stars!"*, etc. Tapping the monkey repeats it.
-2. Balloons spawn below the screen (y = 1.16 screen-heights) and rise at a constant speed (screen-heights per second, so the same crossing time on every device) with a tiny sine sway (±0.035). They only go **up**. A lane takes a new balloon only when the previous one has risen 0.36 screen-heights. Lanes never change → no sideways jumps, no overlap.
-3. **Match guarantee:** if no matching balloon is alive, or the previous spawn was a decoy, the next spawn is a match. The first **2 matches are "guides"**: they rise slower and glow.
-4. **Correct tap:** balloon pops (squash, burst in its colour), `pop` sfx pitched up with the streak, `happy` (or `special` at streak ≥ 3), a small copy flies (~0.7 s arc) into the next empty slot, the slot bounces; the monkey plays one rotating cheer pose (happy / cheer / giggle / dance / bonk, never the same twice in a row) for ~1 s, then holds the target again.
-5. **Wrong tap:** the balloon does **not** pop; it squashes/wobbles and pauses its rise 0.7 s (`MISS_HOLD`) in place; soft `boop`; monkey oops/hmm pose and looks at his balloon; voice *"Hmm, find this one!"* / `oopsLine` (*"Try the red ones!"*). No strike (strikes are off on all 12 levels), slots never empty.
-6. **Missed target** (floats off the top): not a mistake. Monkey waves, voice *"Bye, balloon!"*; more matches keep coming.
-7. **Hint:** after **4 s** without a correct pop, a soft ring pulses behind the lowest matching balloon (between 18 % and 82 % of the height). **No hand anywhere in this game.**
-8. **Level end:** last slot fills → row waves → monkey cheers → big confetti + `win` chime → **break card** (stars earned, the next level's target balloon shown big, its cue spoken) → big **Next** (pulses softly, never auto-advances) → the map/next level. Progress saved (`unlocked`, best `stars[]`).
+The same description is in `games/monkey-balloons/redesign-v4/DESIGN.md`.
 
-**Levels (BUILT — `LEVELS` + `makeTarget` in `src/games/monkey/logic.ts`):**
-| Lv | Scene | Target held | Goal (slots) | Cross time | Cap alive | Spawn gap | The twist today |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | beach | red | 6 | ~14 s | 2 | 1.6–2.2 s | plain, slow, big six-slot row |
-| 2 | beach | blue | 8 | ~13 s | 2 | 1.6–2.2 s | more colours |
-| 3 | beach | red, with **pink** decoys | 8 | ~12 s | 2 | 1.25–1.5 s | near colour |
-| 4 | jungle | **star** (all balloons one ink: blue) | 8 | ~13 s | 2 | 1.25–1.5 s | shapes |
-| 5 | jungle | heart | 9 | ~12 s | 2 | 1.25–1.5 s | shapes |
-| 6 | jungle | moon | 9 | ~11 s | 3 | 1.0–1.25 s | shapes, 3 lanes |
-| 7 | night | yellow, **glow** | 8 | ~13 s | 2 | 1.6–2.2 s | glow (to read at night) |
-| 8 | night | green, glow | 9 | ~12 s | 2 | 1.0–1.25 s | glow |
-| 9 | night | blue, glow | 10 | ~11 s | 3 | 1.0–1.25 s | glow, 3 lanes |
-| 10 | snow | red → **blue after pop 5** | 10 | ~12 s | 2 | 1.0–1.25 s | target swap: *"Now blue!"*, ta-da pose, balloon in hand changes |
-| 11 | snow | star → **heart after pop 5** | 10 | ~11 s | 3 | 1.0–1.25 s | swap on shapes |
-| 12 | jungle | red, shown **big beside the slot row** (≥ 88 px) | 8 | ~14 s | 2 | 1.6–2.2 s | **the flying climb** (finale) |
-Colours: red, blue, yellow, green, orange, purple, pink. Shapes: heart, star, moon, triangle (circle on colour levels). Decoys on combined levels share exactly one attribute with the target.
+#### Balloon Pop
 
-**Finale — level 12 (BUILT, v3 on `main`):** the monkey starts **sitting on a low branch** holding the balloon bunch in a raised paw. Each correct pop = **one equal upward step** on a spring; a second pop mid-step adds a step without restarting. The world scrolls: the low branch scrolls away with the ground, the **high branch slides in** over the last part of the climb. On pop 8 he passes about a tenth of a step above the seat and **settles onto the bark** (phases: sit → liftoff 0.68 s → climb → clear → settle → landed) — one continuous motion, no teleport, no seat pad, a short dark contact shadow only. He lands about **34% down** the screen in portrait and about **41% down** in landscape. Remaining sky balloons drift up and fade; row waves; big confetti; break card. On level 12 the celebration adds no sticker (`sticker: false`; the code comment says "Level 12 has none"). Bunch strings fan within ±20°. **Finale tree/branch art** (replacement for the current branch) is painted and held locally until Erez OKs it.
+##### Overview
 
-**Rewards:** stars per level (always 3 today, strikes are off), confetti, the slot row, a sticker on the celebration for levels 1–11.
+Balloon Pop is a single round that lasts 2:00 in total. Across that round it introduces every Balloon Pop feature, in the phase order below. The round timer is never shown. There is nothing to read anywhere in the round: no words, no timer, and no numeric score on screen while balloons are in play.
 
-**Scenes:** beach (L1–3), jungle (L4–6, L12), night (L7–9), snow (L10–11) — older single paintings. Art v1 adds the layered **jungle clearing + log** for the monkey scene.
+The scene is the beach. It uses the existing Toca-Boca-style clay art and the existing sitting monkey. The monkey holds a balloon in the target colour. The child pops balloons of that colour. The score is the number of bananas collected in the basket beside the monkey.
 
-**Animations (Rive, APPROVED rig):** `idle`, `tap`, `happy`, `greet`=wave, `holdBalloon` (hold_in/hold_balloon/hold_out). Mapping and the missing poses (giggle, dance, bonk, hmm; held-variants; finale hang/fly) → §5.4.
+##### Balloons on screen
 
-**Known issues / in progress:**
-- **Update (draft 7):** v3 is on `main` (Rive monkey + layout work). Remaining opens: the §7.4 twist redesign (round 3 Phase 1 approved t151u; Phase 2 still PROPOSED), the play-area-size report (§11.2), and the held finale tree/branch (§11.8).
-- Earlier layout notes (2026-11-30, sent to Claude Code and worked in the v3 round): looked **too zoomed in**; the **branch floated**; **balloons looked sideways**; **portrait and landscape looked different**. The intended fix was the same composition in both orientations, ground/branch grounded per §4.5, balloons upright. Re-check on `main` if any of this still shows.
-- Switch the monkey to **parts (Rive)** so poses stop swapping whole sprites (no ghosting) — landed with v3 on `main`.
-- Erez (2026-11-30, t84u): *"currently there are no twists (beside maybe the shapes instead of colors)"* → each level needs a **real functional twist** (§10.1). Don't invent one; wait for his pick.
-- **Erez, 2026-12-01: the current levels are "very boring".** Every level is the same pop-the-match action with a cosmetic change. → Proposed level redesign below; needs his approval and a design sheet + moving mockup before any code.
-- Stale docs: `README.md` still says six levels/jar; `docs/balloon-v3-design.md` still says "proposal".
+Balloons drift upward from the bottom edge. Each one starts at a random horizontal position, anywhere across the screen. They sway gently from side to side as they rise. There are no fixed lanes.
 
-**Edge cases (BUILT behaviour to keep):** a balloon tapped twice within 300 ms counts once (`recentTap`); replaying a finished level from the map keeps the best stars (`recordWin` keeps the max); a locked level can't be saved; the break card speaks the *next* level's cue. **Expected (verify in QA):** rotating mid-level keeps progress and lanes; the held balloon is never removed while a level is running.
+A normal balloon is about 110–130 pt across. Nothing the child can tap is smaller than 80 pt. Tap targets never overlap the monkey or the basket.
 
+The number in the phase table is how many balloons are on screen at once, not a total to spawn. When a balloon is popped or floats off the top, a new balloon enters from the bottom about 0.5 s later, so during play the screen is never empty. At least one balloon in the target colour is always on screen. A rainbow balloon counts as the target colour for this.
 
-#### Level redesign v4, round 3 — Phase 1 (7 levels: 2 pop from today + 4 new verbs + finale) + Phase 2 (held) — Phase 1 **APPROVED-BY-EREZ** (t151u, 2026-12-02); Phase 2 **PROPOSED**
+The colours are red, yellow, blue, and green, in strongly distinct hues. They come in as the phase table says. A balloon that floats off the top does nothing to the score or the streak.
 
-**Why round 3:** Erez (t150u): "Levels 1-3 I don't like. Drop them. We can still keep 2 levels with the current balloon popping (color, shape)."
-- Round 2's Tie & lift, Big or small? and Whoosh! are **removed**. They are not in Phase 2; see Rejected.
-- Today's v3 pop opens the game as two levels, as they are.
-- Round 2 is backed up in `previous-round2/` and round 1 in `previous-round1/`.
+The small gold balloon tied to the basket is not one of these drifting balloons, and it does not count toward the on-screen number. Helpers do not count toward that number either.
 
-**Rules:**
-- Pop appears only in L1–L2 (today's game, unchanged) and in the finale's catch.
-- L3–L6 each have a different **core verb**.
-- A new scenery per level.
-- No outlines except the L5 garland gap, which is the question itself. No basket, no birds.
-- The monkey shows each new verb once; there is no hand pointer.
-- No punishment; targets ≥ 44 pt.
+Each phase opens with a breather of 1–2 s, and the phase times below include that breather. During the breather, balloons still on screen float quickly off, the monkey shows the target balloon with a little wave, and then balloons enter.
 
-Files are in `games/monkey-balloons/redesign-v4/` (`DESIGN.md`, `design-sheet.png`/`.pdf`, `stills/L1–L7`, and `mockup/monkey-balloons-v4-phase1-390x844.mp4`, 99 s: pop levels 8 s each, the others 11–18 s).
+##### Right pop
 
-**Phase 1 (APPROVED-BY-EREZ, t151u)**
-| Lv | Scenery | Core verb | What the child does | Why fun / learns |
-| --- | --- | --- | --- | --- |
-| 1 | beach | tap to pop: colour = **today's v3 L1, unchanged** | tap the red balloons in today's lanes; 6 slots; wrong = wobble + 0.7 s pause, "Try the red ones!" | the familiar instant pop; a gentle start with one colour |
-| 2 | jungle (older painting) | tap to pop: shape = **today's v3 L4, unchanged** | all blue; tap the stars among hearts and moons; 8 slots; "Pop the stars!" / "Hmm, find this one!" | the same verb, a new feature: shape, not colour |
-| 3 | snow | match & connect (rope) | drag a rope from a balloon to its twin (colour + shape); the pair floats up; wrong = rope wiggles back | puts L1–L2's colour + shape together; still, self-paced; the first drag |
-| 4 | candy | watch & track | banana in a see-through balloon → all turn red and swap → tap the banana one (2, then 3); wrong = peeks empty | visual tracking (cup-and-ball) |
-| 5 | night | pattern (What comes next?) | garland red-blue-red-blue-gap; tap the right one of two **still** balloons | the most abstract rule, so it comes late |
-| 6 | rising sky (jungle → blue → sunset) | steer (Fly up!) | rises steadily; branches from left/right; drag anywhere and he follows sideways; bananas on the safe side; bump = boing + nudge; gaps narrow and speed up slowly; lands on a banana cloud | flying, anticipation, motor |
-| 7 | finale tree | catch to climb = **today's v3 L12** | tap red balloons = 8 equal steps up the trunk; today's pass-and-settle landing | a calm victory lap that brings back the pop |
+A balloon of the target colour pops with a confetti burst and a pop sound. Bananas fly from that balloon into the basket beside the monkey and land with a little bounce. The number of bananas is the current streak value, from the streak rules below. The basket's banana count goes up by that many. The same pop also adds 1 to the gold balloon's stored count.
 
-**Why this order:**
-- **L1 → L2:** the same familiar verb, changing one feature.
-- **L3 Twins (before tracking):** uses exactly L1–L2's colour + shape, but still and self-paced; the first drag.
-- **L4 Tracking:** needs attention held on motion, so it comes after the still matching.
-- **L5 Pattern:** the most abstract rule.
-- **L6 Steering:** the motor release before the finale.
-- **L7:** the finale.
+##### Wrong pop
 
-No 8th level: no remaining idea is clearly different and fun enough, and Copy the tune stays in Phase 2. Phase 1 is about 6 minutes.
+A balloon of another colour pops with a dull "pfft". There is no confetti and no bananas. The monkey gives a small "oops" reaction. The streak resets to 1. Bananas already in the basket stay there. The basket never loses bananas.
 
-**Steering control (settled):** relative drag anywhere is the default. Hold-left/right-half is a settings fallback, and there is no tilt.
+##### Streak
 
-**Finale:** unchanged v3 climb constants and the held finale tree (`art/v1/scenes/monkey-finale/layout.json`). The round-2 friends' cameo is removed. The mock shows prototype bananas at the top. **DECIDED (t151u):** the finale stays exactly as today; bananas at the top are an optional cosmetic nice-to-have, with no flag needed.
+The streak counts consecutive right pops. The round starts at streak 1.
 
-**Relation to today (v3 on `main`):**
-- **Kept as they are:** v3 L1 → new L1, v3 L4 → new L2, v3 L12 → new L7. Same engine, cues, slots, scenes and art; no v3 behaviour changes.
-- **Retired from the list:** v3 L2–3, L5–11. The code stays in git. Their variants can come back as replay knobs on L1/L2 (Phase 2).
-- **No separate "Classic pop" mode,** because two pop levels remain.
-- **Saves:** a one-time migration from `unlocked` (1–12):
+Bananas per right pop:
 
-  | v3 progress | New unlocked |
-  | --- | --- |
-  | finished L12 | all 7 open |
-  | reached L1–3 | L1 |
-  | reached L4–6 | up to L2 |
-  | reached L7–8 | up to L3 |
-  | reached L9 | up to L4 |
-  | reached L10 | up to L5 |
-  | reached L11 | up to L6 |
-  | reached L12 | up to L7 |
+- Streak 1 and streak 2 each give 1 banana. These are the 1st and 2nd consecutive right pops.
+- Streak 3, 4, and 5 each give 2 bananas. The 2-banana pay starts on the 3rd consecutive right pop.
+- Streak 6 and every streak after it each give 3 bananas. The 3-banana pay starts on the 6th consecutive right pop. 3 is the maximum.
 
-  Stars stay 3.
+A right pop pays the bananas for the streak it reaches, and that number is the streak value. The first right pop of a run reaches streak 1 and gives 1 banana. The next reaches streak 2 and gives 1 banana. The one after that reaches streak 3 and gives 2 bananas. A wrong pop sets the streak back to 1. The following right pop is streak 1 again and gives 1 banana.
 
-**Phase 2 — held for later (adds levels or knobs, never reworks Phase 1)**
-- **Copy the tune** (listen & repeat; after L5).
-- **Harder patterns** (shapes / ABB; after L5).
-- **Replay knobs:** today's v3 L2–3 / L5–6 variants on L1/L2, and the "Now blue!" swap on the finale.
-- **Shoo the birds** (held; only back with a clearer idea).
+The basket glows in three levels to show the bananas per pop:
 
-**Rejected (not Phase 2):**
-- **Round 2 (t150u):** Tie & lift (incl. Rescue friends), Big or small? (hold to inflate), Whoosh! (swipe wind).
-- **Round 1 (t147u):** inflate by pressing a circle, build-the-bunch outlines, the counting basket, birds, repeated pop variants.
+- No glow: 1 banana.
+- Warm glow: 2 bananas.
+- Bright glow: 3 bananas.
 
-**Build rule:** stable level ids (`pop-colour`, `pop-shape`, `twins`, `track`, `pattern`, `steer`, `climb`), progress keyed by id. One module per action: `pop`, `twins-rope`, `track-banana`, `pattern`, `steer`, `climb`. `pop-colour` and `pop-shape` both run the `pop` module with today's exact v3 L1 / L4 code and config, and `climb` wraps v3 L12.
+A small rising chime plays when the glow steps up. A soft drop sound plays when the streak resets and the glow returns to none.
 
-**Art (production, made after t151u; held locally in `art/v1/games/monkey/v4/`, see its README):**
-- L1, L2, L7: none (today's art). L3–L5 reuse today's `snow`, `candy` and `night` scenes (`src/assets/backgrounds/*.webp` + `-land`).
-- Steering sky: `steer-sky-bottom` + `steer-sky-tile` (vertically seamless, repeat) + `steer-sky-top` (sunset), `steer-canopy`, `cloud-puff-*`, and `banana-cloud` to land on. The stack is kept as separate images, never one bitmap > 4096 px.
-- Side branches: `branch-side-{left,right}-{long,short}` (recut from the finale branch; hit boxes are in `layout.json`).
-- Bananas: single, upright, bunch, peeled ×3 (munch). Rope: tile, caps, knot. See-through balloon: banana / empty, in today's silhouette.
-- Rive `rive/monkey-v4.riv` = v3 + `clap`, `munch` (triggers), and `leanLeft` / `leanRight` (bools while flying). It is pixel-identical to v3 for every v3 input.
-- The mock and stills still show the round-3 prototypes.
+Helpers do not break the streak. A balloon that floats off the top does not break the streak.
 
-**DECIDED (Erez t151u, recommended answers):**
-1. Pop levels: exactly v3 L1 / L4. Today's L2–3 / L5–6 variants become **replay options in Phase 2**.
-2. Finale: exactly as today. Bananas at the top are an optional cosmetic nice-to-have only (no flag).
-3. 7 levels. Copy the tune stays in Phase 2.
+##### Helpers
 
-#### Level redesign: a functional twist in every level — 12-level source plan — **superseded by "Level redesign v4" above** (kept for the per-level detail; 2026-12-01, not approved)
+Helpers are earned. Each time the streak reaches a multiple of 5 — the 5th, 10th, 15th consecutive right pop, and so on — one helper floats in from the bottom. It is chosen at random from the helpers the current phase has unlocked. Tapping a helper is never a wrong pop. A helper that floats off untapped has no penalty. Only one helper is on screen at a time. If a helper is already on screen when the streak next hits a multiple of 5, another helper does not enter.
 
-**Why:** Erez, 2026-12-01: the current levels are **"very boring"**. Every level today is the same action (pop the matching balloon) with a cosmetic change (colour → shape → glow → swap). Erez wants **a twist in every level that changes what the child does** (t84u/t85u, §10.2). This redesign builds the 12 levels from the seven functional twists in §10.1. It leads with the three favourites: **#2 build the bunch → rise to a banana**, **#3 tap birds away**, **#4 steer through the jungle**.
+- **Snail balloon**, unlocked from phase 2. Tapping it slows every balloon's movement to half speed for 5 s. The snail shell shows on it, and the screen takes a slow-motion tint. The snail itself gives no bananas and does not change the streak.
+- **Storm cloud**, unlocked from phase 3. Tapping it sends lightning that pops every target-colour balloon on screen at once. Each of those pops is a right pop, resolved in order: the streak advances one step per balloon, that balloon pays bananas at the streak value it reaches, and the gold balloon gains 1 for each. The bananas shower into the basket. When target-changing is active, the target changes once after the whole burst, not once per balloon.
 
-**Design rules for the redesign (from §1 and §10.2):**
-- **One new action per level.** A twist is introduced alone, reused once, then combined with an earlier one. Never two new things at once.
-- **The goal is a picture, never words.** Every level shows its end state from the first second: a banana hanging above, a basket with N dot spots, a row of bird outlines, a gap in a pattern string. Progress fills that picture.
-- **The sitting monkey holding a clear target** stays on levels 1–9. He leaves the ground only for the short end-of-level reach on bunch levels and the level-12 finale. This respects the approved rule "flying climb only as the finale" (2026-11-23).
-- **No punishment.** Nothing is lost permanently and no level can fail. Wrong = the item wobbles and bounces back, a soft boop, the monkey's "oh" (`tap`), then the cue again.
-- **Pacing stays as Erez approved it:** slow balloons (12–14 s to cross), 2 alive at once (3 only late), fixed lanes, **no overlapping**, upright balloons, strings in the fist, nothing floating wrongly. A balloon that joins his bunch flies *to his fist* along a visible arc and its string ends in the fist.
-- **Confetti in the balloon's colour** on a right action, as today. No animals pop out of balloons (rejected, §10.4).
-- Every level is about **45–75 s** for a child who plays steadily.
+##### Target changes
 
-**The 12 levels at a glance**
-| Lv | Scene | Twist (new = ★) | What the child does | The goal they see | Cue (spoken) |
+From phase 3, the target changes after every pop, right or wrong. The monkey's held balloon puffs and becomes a new target colour, picked at random from the colours currently on screen. About 1 time in 3 it "changes" to the same colour it already is, and it still does the puff. The change finishes instantly on the pop, before any other tap is judged. The target never changes on a timer.
+
+A dent on a tough balloon is not a pop, so it does not change the target. The change happens when that balloon pops.
+
+##### Tough balloons
+
+From phase 4, about 1 in 4 newly spawned balloons is tough. A tough balloon is thicker, slightly bigger, and visibly patched. It needs 2 taps. The first tap dents it: it squashes and plays a crack sound. The second tap pops it.
+
+A tough balloon of the target colour gives double bananas: 2 times the streak value for that pop. It is still one right pop, so the gold balloon gains 1. The first tap only dents it: no confetti, no bananas, no streak change, and no gold-balloon increase.
+
+A tough balloon of a wrong colour pops on the first tap. That tap already counts as a wrong pop: the streak resets to 1, the balloon pops with the dull "pfft", and there is no second tap.
+
+The first tough balloon of the round enters alone. Other balloons wait to spawn until that tough balloon is popped or has floated off. While it is the only balloon on screen, it is the target colour.
+
+##### Bunch balloon
+
+From phase 5, a bunch balloon appears about 1 time per 8 spawns, and only one bunch balloon is on screen at a time. It is a big multicolour cluster. Tapping it is never wrong. It splits into 3 small balloons, each at least 80 pt, in mixed colours. At least one of the three is the target colour. Those three then drift up as normal balloons.
+
+##### Rainbow balloon
+
+In phase 6, a rainbow balloon appears about 1 time per 6 spawns. It counts as the target colour for any target, so popping it is a right pop whichever colour the monkey is holding.
+
+##### Phases
+
+Everything from an earlier phase stays active in later phases. Times include the 1–2 s breather at the start of the phase.
+
+Tuning values:
+
+| Phase | Time | Balloons on screen | Colours | Rise time (bottom to top) | New in this phase |
 | --- | --- | --- | --- | --- | --- |
-| 1 | beach | ★ #2 **Build the bunch** | tap red balloons → they fly into his fist | a banana hanging above him + 4 empty balloon outlines over his fist | "Catch the red balloons!" |
-| 2 | beach | ★ #1 **Hold to inflate** | press and hold a deflated balloon, let go inside the dotted outline | a dotted outline around a flat balloon in his hands; 3 outlines to fill | "Hold to blow it up!" |
-| 3 | beach | ★ #7 **Counting basket** | tap blue balloons → each one lowers a gift into the basket | a basket with 3 empty dot spots | "Fill the basket!" |
-| 4 | jungle | ★ #3 **Tap birds away** | tap birds flying at his bunch | his bunch of 3 balloons + a row of 4 bird outlines (birds still to send home) | "Shoo the birds!" |
-| 5 | jungle | #2 + #3 | catch star balloons into the bunch while birds come now and then | banana above + 5 outlines; birds are an interruption | "Catch the stars! Watch the birds!" |
-| 6 | jungle | ★ #6 **What comes next** | pop the sky balloon that completes the pattern string in his hand | a string red-blue-red-blue-○ with a glowing gap | "What comes next?" |
-| 7 | night | ★ #5 **Pairs** | drag a line from a glowing balloon to its twin | balloons waiting in two columns; each tied pair floats to the moon | "Find the twins!" |
-| 8 | night | #6 + #3 | complete patterns (shapes now) while birds come by | pattern string with a gap + bird row | "What comes next?" |
-| 9 | night | #1 + #7 | inflate balloons to the outline, each one lifts a gift into a 5-spot basket | basket with 5 dots + outline | "Blow up 5 balloons!" |
-| 10 | snow | #2 + #3 + target swap | build a bunch of 6; halfway the colour changes; birds | banana + 6 outlines; held balloon shows the colour | "Catch the red ones!" → "Now blue!" |
-| 11 | snow | #5 + #7 | match twins; each pair drops into a basket of 4 | basket with 4 pair-spots | "Find the twins! Fill the basket!" |
-| 12 | jungle | ★ #4 **Steer** (finale) | bunch built → he floats up; tap left/right of him to steer past soft branches, collecting bananas, to the high branch | the high branch with a big banana pile at the top of a vertical jungle | "Fly up to the bananas!" |
+| 1 | 0:00–0:15 | 3 | red, yellow | ~8 s | Pop the target colour |
+| 2 | 0:15–0:35 | 4 | red, yellow, and blue | ~7 s | Snail can be earned |
+| 3 | 0:35–0:55 | 4 | red, yellow, blue (3) | ~7 s | Target changes after every pop; storm cloud can be earned |
+| 4 | 0:55–1:15 | 5 | red, yellow, blue, and green | ~6 s | Tough balloons. The first tough balloon of the round enters alone; other spawns wait until it is popped or gone |
+| 5 | 1:15–1:35 | 5 | red, yellow, blue, green (4) | ~6 s | Bunch balloons |
+| 6 | 1:35–1:55 | 6 | red, yellow, blue, green (4) | ~5 s | Rush: the fastest stretch, and rainbow balloons |
+| 7 | 1:55–2:00 | gold balloon only | — | — | Gold finale |
 
-**Per level detail**
+##### Gold balloon and finale
 
-**Level 1 — Build the bunch (beach).** *Shown goal:* a banana hangs from a palm frond just above his head. Four empty balloon outlines hang from his raised fist like a ghost bunch. *Mechanic:* red balloons (2 alive, cap 2) and other colours rise slowly. Tapping a red one makes it **fly to his fist** (0.6 s arc); its string joins the fist and the outline fills. *Right:* soft "pip" + colour confetti + `happy`. The bunch tugs him up a little: a 2 % body lift that settles, which teaches that balloons lift. *Wrong:* the balloon wobbles and keeps rising; boop; `tap`; "Try the red ones!". *Reward:* on the 4th balloon he floats up ~1 body height, grabs the banana, munches it (`happy` + `mouth_open`) and sinks back to sit. That is one smooth spring, no teleport. *Art/Rive:* bunch prop in 7 colours (**art request**: single-balloon props per colour, strings to the fist, so code fans them like `bunchAngles`); banana on frond (**art request**); Rive: `reach_up` + `eat` animations from existing parts (Claude Code may build; Erez approves a sample). *Knobs:* bunch size 4, crossing 14 s, decoys 1 colour.
+From the start of the round, a small gold balloon is tied to the basket. It holds a banana count. That count goes up by 1 for every right pop, including each balloon a storm cloud pops, and it never goes down. A tough target-colour pop is one right pop, so the gold balloon gains 1 while the basket receives double bananas. The gold balloon's size grows with its stored count, between a minimum size and a maximum size.
 
-**Level 2 — Hold to inflate (beach).** *Shown goal:* the monkey holds a flat balloon in both hands with a **dotted outline** around it at full size. Three small outlines at the top show how many to make. *Mechanic:* **press and hold anywhere on the balloon** to inflate it smoothly (~1.5 s to fill). Release inside the outline window (generous: 80–110 %) and it ties itself and floats into his bunch. *Right:* the outline flashes, a squeaky "tie" sound, confetti. *Too early:* the balloon stays where it is and a little wobble invites "Hold it!". *Too long:* it squeaks and lets a puff of air out back to ~90 % (**never bursts**). *Reward:* 3 balloons → the bunch lifts the banana basket from the sand to him. *Art/Rive:* deflated → full balloon, as 4 inflation stages or one scalable shape (**art request**); Rive `hold_two_hands` pose (**art request** if the arms can't reach the front from the current parts); a breath-in face. *Knobs:* outline window width, fill speed, count 3.
+At 1:55 every other balloon floats off, and the gold balloon floats to the centre of the screen at a large size. For 5 s, each tap shakes it — a wobble and a jingle — and drops 1 stored banana into the basket, until its stored bananas run out. When it empties, it bursts in big gold confetti. Stored bananas that are not shaken out when the round time ends are lost: the gold balloon floats away. Taps during the finale are never wrong.
 
-**Level 3 — Counting basket (beach).** *Shown goal:* a woven basket on the sand beside him with **3 empty dot spots** on its rim. *Mechanic:* tap blue balloons; each one lowers a little gift into the basket, which fills a dot. At 3 the lid closes. Extra balloons tapped after that **bounce off the closed lid** with a funny boing. This makes counting real, which answers Erez's t85u point about "pop until the number". *Right:* gift drops with a thud, dot lights, a counting voice "One!… Two!… Three!" (numbers are spoken, never written). *Wrong colour:* boop, "Try the blue ones!". *Reward:* the basket opens on bananas, and the monkey claps. *Art:* basket, lid, gifts (**art request**). *Knobs:* N = 3 (later 4, 5), decoy colours.
+##### End of round
 
-**Level 4 — Tap birds away (jungle).** *Shown goal:* he holds a bunch of 3 balloons. A row of **4 bird outlines** at the top shows the birds to send home. *Mechanic:* one bird at a time glides slowly toward the bunch from left or right (≥ 4 s to arrive, a clear flight line). Tap the bird → it does a loop-the-loop and flies home, and its outline fills. If a bird reaches the bunch it **nudges one balloon loose**. The balloon floats up, "Bye, balloon!", and a new balloon drifts down to his hand after 2 s, so nothing is lost permanently. *Right:* bird chirp + loop, `happy`. *Reward:* all birds home → they come back together and sing on the branch. *Art/Rive:* **bird rig (art request + Rive)**: fly loop, loop-away, land/sing, cute and never scary (Erez: "no mean birds"). *Knobs:* bird speed, number of birds, side of approach.
+The basket is shown big, with the banana pile and the banana count as a large number, plus a marker for the child's best score. The best score is stored locally on the device, per profile. A new best gets an extra celebration: sparkles, and the monkey cheers. Then the normal tinyZoo celebration and next flow runs.
 
-**Level 5 — Bunch + birds (jungle).** Level 1's goal (banana + 5 outlines, star balloons, all one ink so shape is the rule) with level 4's birds coming every ~8 s. A bird pauses the catching: the child switches action and comes back. *Knobs:* bird frequency, bunch size 5.
+##### Test builds
 
-**Level 6 — What comes next (jungle).** *Shown goal:* hanging from his fist is a short **pattern string** (red-blue-red-blue-○), with the last spot a glowing dotted gap. *Mechanic:* sky balloons rise in 2 lanes, one the right next colour and one wrong. Tap the right one → it flies into the gap; then the string slides along and shows a new gap. Five gaps per level. *Right:* the string plays a little xylophone run over its notes, confetti. *Wrong:* boop, the gap pulses, "What comes next?". *Ramp:* AB colour patterns → AAB → shapes (level 8). *Art:* pattern string holder (**art request**). *Knobs:* pattern type, string length 4–6.
+Test builds show a small overlay with the phase number, the elapsed time, the streak value, and the gold-balloon count. The released game never shows this overlay. The round timer stays hidden in the released game.
 
-**Level 7 — Pairs (night).** *Shown goal:* glowing balloons hover still in two columns (3 pairs). Matching twins share colour and shape. *Mechanic:* **drag** from one balloon to its twin. A glowing rope draws under the finger. Release on the twin → the rope ties them, and the pair floats up to the moon. Release elsewhere → the rope fades back. *Right:* twinkle chord. *Wrong twin:* the two balloons bump gently and the rope fades, then a soft boop. *Reward:* the moon collects the pairs as new stars. *Note:* this is the first **drag** in the monkey game, so a **one-time hand demo** is allowed (it draws one rope). *Art:* rope/glow line (code-drawn OK), moon-star payoff. *Knobs:* pairs 3 → 4, distractor similarity.
+#### Twins (match & connect)
 
-**Level 8 — Pattern + birds (night).** Level 6's mechanic with **shape** patterns (star-moon-star-moon-○) plus a bird every ~10 s. *Knobs:* pattern type AB / ABC.
+Snow scene. Six balloons hover still. The child drags a glowing rope from a balloon to its twin. A twin matches in both colour and shape. The twins tie together and float up. A rope let go on a balloon that is not the twin wiggles back.
 
-**Level 9 — Inflate + counting basket (night).** Inflate to the outline. Each finished balloon lifts a lantern gift into a **5-dot basket**, and the basket closes at 5. Combines precise hold with real counting.
+The monkey shows the action once, with the voice. There is no hand pointer. If nothing happens for 4 s, the balloon to touch wiggles toward its twin and back.
 
-**Level 10 — Bunch + birds + swap (snow).** Build a bunch of 6. After 3 the held target changes colour: the monkey ta-das and the voice says "Now blue!" (today's swap, kept because it is functional). Birds come every ~8 s. Balloons already in the bunch stay.
+Twin balloons are 72 pt. The rope end snaps onto a balloon within 48 pt. A miss takes nothing away.
 
-**Level 11 — Pairs + basket (snow).** Find twins (4 pairs). Each tied pair drops into a basket with 4 pair-spots, and the lid closes at 4.
+#### Banana Tracking
 
-**Level 12 — Steer to the bananas (finale, jungle).** *Shown goal:* a giant banana pile on the high branch at the top. A vertical jungle scrolls past (camera follows him; he stays in one band, which matches the v4c lesson "move the world, not the monkey"). *Mechanic:* he starts sitting on the low branch. 4 balloons float down into his fist (no tapping needed; a quick recap of the bunch), and he lifts off. Then the jungle scrolls down past him. **Tap the left or right half of the screen** (or drag him) to drift him **left/right** around soft leafy branches and through banana bunches. A branch bump = a gentle boing and a slowdown, never a loss. Collected bananas fill a 6-banana row. *Reward:* he settles **onto** the high branch (the approved v4c pass-and-settle landing) and eats with all the birds from levels 4–10 cheering. *Art/Rive:* tall jungle strip / tiled vertical layers (**art request**), hang-from-bunch pose (**art request**, already listed in §5.4), soft branches, banana bunches. *Knobs:* scroll speed (slow; it pauses if the child doesn't steer), obstacle spacing (always a wide gap), banana count. *Note:* §10.1 described #4 as a sideways-scrolling flight steered up/down. Here it is turned vertical so it is also the climb to the high branch. **OPEN QUESTION:** vertical climb vs. sideways flight; taps vs. drag; whether steering replaces or follows the current 8-pop climb.
+Candy scene. A banana sits inside a see-through balloon. Then all of the balloons turn red and swap places. The child taps the balloon that has the banana. This happens first with 2 balloons, then with 3. A wrong tap peeks into an empty balloon ("Not here!").
 
-**New art and animation summary (all art requests go to Grok Bot through `docs/art-requests.md`):** single balloon props in 7 colours + 4 shapes with strings that end in the fist; deflated/inflating balloon; banana on frond, banana pile; basket with lid + gifts/lanterns; bird Rive rig (fly, loop-away, nudge, land, sing); pattern string; tall layered jungle for the finale; moon-stars payoff. Rive (from existing parts, Claude Code may build, Erez approves samples): `reach_up`, `eat`, `clap`, `hold_two_hands`, `ta_da` (swap), `shoo`; held-balloon variants of `happy`/`tap` (§5.4).
+The monkey shows the action once, with the voice. There is no hand pointer. If nothing happens for 4 s, the balloon that has the banana wiggles.
 
-**Difficulty knobs (one place in `LEVELS`):** crossing time, alive cap, lanes, bunch/basket size N, decoy rule (colour / near colour / shape), bird speed and frequency, inflate window and fill time, pattern type and length, pairs count, steering scroll speed and gap width.
+Tracking balloons are 80 pt, with a hit area of 96 pt. A miss takes nothing away.
 
-**Stars:** still no strikes. **OPEN QUESTION:** keep 3 stars always, or base stars on something non-punishing (e.g. a bonus golden banana you can catch)?
+#### Pattern
 
----
+Night scene. A garland shows red, blue, red, blue, and a gap. Two balloons wait still beside the monkey. The child taps the balloon that comes next. A wrong choice bounces back.
+
+The monkey shows the action once, with the voice. There is no hand pointer. If nothing happens for 4 s, the balloon that comes next wiggles.
+
+The choice balloons are 74 pt, with a hit area of 96 pt. A miss takes nothing away.
+
+#### Fly Up
+
+Rising sky, from jungle to blue to sunset. The monkey rises steadily with his bunch, past branches that stick out from the left and from the right. The child slides a finger anywhere on the screen and the monkey follows that finger's sideways movement, collecting bananas on the safe side. The gaps narrow, and the speed rises slowly. A bump on a branch is a boing and a nudge. It never takes bananas away. He lands on a banana cloud.
+
+The control is a relative drag. Wherever the finger touches, the monkey follows its sideways movement. Holding the left half or the right half of the screen is a settings fallback. Tilt is not used. Steering works anywhere on the screen.
+
+The monkey shows the action once, with the voice. There is no hand pointer. If nothing happens for 4 s, he wiggles toward the open side and back.
+
 ### 7.5 Giraffe — Leaves small → big
 
 #### Status: **PROPOSED** (one-line idea "tap leaves smallest to biggest"; not designed)
@@ -791,7 +743,7 @@ Full metrics and the hint/demo solution: `games/hippo-blockout/levels.json` / `l
 ## 9. Spoken cues and text
 
 - Every cue is short, warm, and repeated on demand (tap the animal or the held target).
-- The cue names the thing the animal is showing (*"Pop the red balloons!"*). Wrong-tap lines redirect, never scold (*"Try the red ones!"*, *"Hmm, find this one!"*).
+- The cue names the thing the animal is showing. Balloon Pop (§7.4) has nothing to read: the monkey holds the target colour, and a wrong pop is a dull "pfft" and a small oops.
 - Words are never required on screen. `aria-label`s mirror spoken lines for screen readers.
 - Full list of fixed lines: Appendix B.
 
@@ -799,8 +751,9 @@ Full metrics and the hint/demo solution: `games/hippo-blockout/levels.json` / `l
 
 ## 10. Idea backlog (including rejected ideas)
 
-### 10.1 Monkey balloon twists — functional proposals — **awaiting Erez's pick**
-Erez (t84u): *"How can we make the balloon game more interesting. We need a twist in each level, currently there are none (beside maybe the shapes instead of colors)."* After rejecting a first list (§10.2) he asked: *"Suggest new ideas base on my review. Focus on functionality twists."* Grok Bot proposed these seven (descriptions below are expanded proposals; the pick comes first, then a design sheet + moving mockup):
+### 10.1 Other balloon ideas
+
+The monkey game is the five sub-games in §7.4. Balloon Pop is colours only. The table below is not that game.
 
 | # | Twist | How it plays (PROPOSED) | Bot's view |
 | --- | --- | --- | --- |
@@ -812,7 +765,7 @@ Erez (t84u): *"How can we make the balloon game more interesting. We need a twis
 | 6 | **What comes next (pattern)** | A short string of balloons in a pattern (red-blue-red-blue-?) hangs from the monkey's hand; pop the balloon in the sky that completes it. | next best |
 | 7 | **Counting basket** | A basket under the monkey shows N empty spots (dots, not numbers). Tap balloons to drop them into the basket; at N it closes and **won't take more** (extra balloons bounce off) — so counting is real, not "pop until done". | ok |
 
-Bot's ranking: **2, 3, 4** first, then **1** and **6**. A level-by-level plan using all seven is in §7.4 "Level redesign" (PROPOSED). **Update 2026-12-02:** after a trim (t145u) and Erez's reviews (t147u, t149u, t150u), **round 3 Phase 1** opens with two of today's pop levels (colour, shape). It then uses #5 pairs (rope), track-the-banana, #6 pattern and #4 steering (vertical, branches from the sides); the finale stays the climb. #1 inflate (size = height), drag & tie and swipe wind are rejected (t150u). #3 birds, #7 basket and #2 outlines are dropped or held. Design sheet and mockup are in `games/monkey-balloons/redesign-v4/`. Phase 1 **APPROVED-BY-EREZ** (t151u); Phase 2 still PROPOSED.
+The monkey game is the five sub-games in §7.4. Balloon Pop is the colours-only round. Twins, Banana Tracking, Pattern, and Fly Up are the other four. The full rules are in §7.4 and in `games/monkey-balloons/redesign-v4/DESIGN.md`.
 
 ### 10.2 First twist list — REJECTED or doubted by Erez (t85u), with his reasons
 The first list had nine ideas. Erez commented on items 3–9 (items 1–2 got no comment). Item names below are reconstructed from his comments — **Erez/Grok Bot to confirm the exact wording from the chat**:
@@ -834,17 +787,17 @@ From `docs/jungle-twist-options.md` after the leaf twist was rejected: (1) **Pat
 | Idea | Where | Why it was dropped |
 | --- | --- | --- |
 | Hair salon | lion | Erez passed; prefers a jigsaw made genuinely fun |
-| Candy **jar** as balloon progress | monkey v1–v2 | unclear to kids; replaced by the slot row |
+| Candy **jar** as balloon progress | monkey | not part of the monkey game. Balloon Pop scores bananas in the basket (§7.4) |
 | Animals/surprises climbing out of balloons (bird, frog, butterfly, parachute animal, farting balloon, dolphin, whale… 16-item list in balloon-v2) | monkey v2 | not working in playtest; heavy animation; right pops use confetti only |
-| Flying monkey as the main loop of every level | monkey v2 | child can't tell which balloon to pop in the air; kept only as the level-12 finale |
+| Flying monkey as the main loop of every level | monkey | Fly Up is its own sub-game (§7.4). The other sub-games do not fly |
 | Jungle **leaves covering balloons** | monkey v3 (2026-11-23) | hid the shape, stayed on screen after the pop |
-| Sandcastle / flower vine / constellations / snowman progress meters | monkey v2 | each needed lots of new art to look finished; one consistent slot row instead |
-| Gift balloons, gold balloons, boss balloon (5 taps), cloud obstacle, big/little levels | older balloon-levels sketch | replaced by the v3 12-level table; size and counting doubted (§10.2) |
+| Sandcastle / flower vine / constellations / snowman progress meters | monkey | not part of the monkey game. Balloon Pop scores bananas in the basket (§7.4) |
+| Gift balloons, a 5-tap boss balloon, and big/little levels | monkey | not part of Balloon Pop. The gold balloon tied to the basket, and the storm-cloud helper, are part of Balloon Pop (§7.4) |
 | Strikes / 3 wrong taps restart / hearts row | monkey early | punishment; strikes are off on all levels |
 | Choreographed lesson demo, acted-out wrong tap | monkey early | slow, unclear; the held balloon is the instruction now |
 | Pointing tutorial hand on the hub, "zzz" sleeping animals | hub | Erez: remove; animals look awake and grounded |
 | Auto-advancing break card | monkey | a 3-year-old needs to tap Next |
-| Sideways repulsion / re-targeting of balloons | monkey | looked like teleports; fixed lanes instead |
+| Sideways jumps of rising balloons | monkey | Balloon Pop balloons drift up from the bottom at random horizontal positions, with a gentle sway and no fixed lanes (§7.4) |
 | Pale "seat pad" disc under the sitting monkey | monkey finale | looked bizarre; short dark contact shadow only |
 
 ### 10.5 Other ideas on the table (PROPOSED, not discussed in depth)
@@ -881,14 +834,14 @@ From `docs/jungle-twist-options.md` after the leaf twist was rejected: (1) **Pat
 ---
 
 ## 11. Open questions for Erez
-1. **Balloon levels are "very boring" (Erez, 2026-12-01):** approve the proposed 12-level redesign in §7.4 (bunch, inflate, counting basket, birds, pattern, pairs, steering finale) as the basis for a design sheet + moving mockup? Change the order or drop any twist? Does steering replace the current 8-pop climb on level 12, or follow it? Is the small end-of-level rise to the banana on bunch levels OK given the "fly only in the finale" rule? Still **PROPOSED**, awaiting his pick. **Superseded:** the round 3 7-level Phase 1 in §7.4 was approved (t151u), and its three questions are decided there.
+1. **Monkey balloons** are the five sub-games in §7.4. Balloon Pop is specified in full there and in `games/monkey-balloons/redesign-v4/DESIGN.md`.
 2. **Monkey play-area size:** Erez reported a preview where Monkey Balloons had less screen and the top balloons sat lower than on `main`. Confirm it is fixed on `main` / from the home screen, and whether any further framing change is wanted.
 3. **Hub art:** keep the current top-down pen map, or move to the art v1 side-view park meadow (needs pen stations)?
 4. **Turtle:** shape-to-area + pattern shells combined ("fix the turtle's shell"), or another mix? Does the star path stay as the finale? (Scene is dusk beach.)
 5. **Elephant expansion:** approve ~10 levels with zoo friends / shadows / baby-and-parent? Longer preview for 5–6 pairs?
 6. **Next new game** after elephant + monkey are perfect: lion jigsaw (already approved as an idea) or another? (Hippo Toy Slide v2 is already in progress.)
 7. **Hippo Toy Slide (§7.7):** theme, rising finale and "oh" face are decided (t106u). **Bank tray** chosen (t111u). v2 levels liked (t119u). Look approved (t120u–t124u): colour-only, Duplo bricks, cream baseplate floor A, v4 doors. Still open: **tap-to-move fallback** on by default, or only in settings? **Bonus trays** for replay? **Colour-only IDs** — enough for colour-blind play, or should a second cue come back?
-8. **Finale tree/branch:** the new tree and branch art is done and held locally. OK to push it and give Claude the integration prompt? (Hanging/flying parts for the monkey, if still wanted beyond the current sit/climb/settle, can be decided with that.)
+8. **Monkey scenes:** the five sub-games in §7.4 use the beach (Balloon Pop), snow (Twins), candy (Banana Tracking), night (Pattern), and the rising sky (Fly Up). Fly Up lands on a banana cloud. They do not use a climb finale.
 9. **Voice:** stay with device Web Speech or record a fixed voice?
 10. **New game ideas (A) ring tower and (B) early addition (§10.5):** which animal hosts each, and do they replace a game in §7 or come as extra games?
 11. **Monetisation / store:** stays a free web PWA with no purchases or ads? (Affects sticker book and parent gate.)
@@ -900,7 +853,7 @@ From `docs/jungle-twist-options.md` after the leaf twist was rejected: (1) **Pat
 1. **Now:** merge `hub-lazy-load` (0136062) into `main` — Erez approved this step (t129u / t130u). Then merge the new `main` into `hippo-toyslide` (keep the hub loading code from `main`) and build Toy Slide v2 from the art already at 320a014. Deploy a hippo preview; do not merge hippo to `main` until Erez has played it and said OK.
 2. Push the staged scene WebPs (art request 9) once the hub is on `main`, and give Claude a short integration prompt.
 3. Finale tree/branch: wait for Erez's OK, then push and write the tree-integration prompt.
-4. Balloon twists: Erez picks or adjusts the §7.4 redesign → design sheet + moving mockup → build round.
+4. Monkey balloons: five sub-games, specified in §7.4 and `games/monkey-balloons/redesign-v4/DESIGN.md`.
 5. Rive animals already lazy-load on the hub once `hub-lazy-load` is on `main`; the hub *art* decision (top-down map vs side-view meadow) is still open.
 6. Elephant memory expansion once approved.
 7. Lion jigsaw → design sheet + mockup.
@@ -1096,20 +1049,18 @@ Regenerate with `python3 scripts/gen_spec_anim_appendix.py art/v1/rive` (needs t
 | monkeyHint | "Tap a balloon." |
 | monkeyWin | "Hooray! The monkey loved that. Here is a sticker." |
 | monkeyRetry | "Let's try again!" |
-| monkey cue (`promptLine`) | "Pop the {colour} balloons!" · "Pop the {shapes}!" · "Pop the {colour} {shapes}!" · "Pop {n} balloons!" · "Pop the big/little ones!" · "Pop the ones with a gift!" |
-| monkey wrong (`oopsLine` / say) | "Hmm, find this one!" · "Try the {colour} ones!" · "Try the {shapes}!" · "Try another one!" · "Keep going!" |
-| monkey swap | "Now {colour}!" / "Now {shape}!" |
-| monkey missed | "Bye, balloon!" |
-| break card | the next level's cue (`promptLine`) |
+| Balloon Pop | Nothing to read during the round. The monkey holds a balloon in the target colour. A wrong pop is a dull "pfft" and a small oops. A balloon that floats off the top has no effect. The target change is the held balloon puffing, with no words. |
+| Banana Tracking, wrong tap | "Not here!" |
+| After Balloon Pop | The basket is shown big with the banana count as a large number, then the normal tinyZoo celebration and next flow. |
 
 ## Appendix C — Where things are
 | Thing | Location |
 | --- | --- |
-| Approved code | GitHub `awkwardFish/tinyzoo` `main` (includes monkey v3; finale lands ~34% / ~41% down) |
+| Approved code | GitHub `awkwardFish/tinyzoo` `main`. The monkey game is §7.4. |
 | Hub speed-up | branch `hub-lazy-load` (`0136062`), approved to merge to `main` (t129u / t130u), not yet confirmed on `main` |
 | Hippo Toy Slide v2 art | branch `hippo-toyslide` (`320a014`); v2 build pending with Claude |
 | Scene WebPs (request 9) | staged by Grok Bot, not yet pushed |
-| Finale tree/branch art | done, held locally until Erez OKs it |
+| Monkey scenes | beach, snow, candy, night, rising sky (§7.4). No climb finale. |
 | Agent guide | branch `docs/agent-guide` → `AGENTS.md` (+ `CLAUDE.md` symlink), `docs/art-requests.md` |
 | Art v1 + Rive | branch `art/v1` (`5644b79`) → `art/v1/` |
 | This spec | branch `docs/spec` → `docs/SPEC.md` |

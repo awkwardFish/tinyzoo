@@ -125,6 +125,24 @@ The basket is shown big, with the banana pile and the banana count as a large nu
 
 Test builds show a small overlay with the phase number, the elapsed time, the streak value, and the gold-balloon count. The released game never shows this overlay. The round timer stays hidden in the released game.
 
+### Art
+
+Balloons are clay picture sprites, not drawn in code. The files are in `art/v1/games/monkey/v4/balloon-pop/`. Each sprite exists as a PNG and a WebP.
+
+The balloon sprites are `balloon-red`, `balloon-blue`, `balloon-yellow`, `balloon-green`, `balloon-orange`, `balloon-purple`, `balloon-pink`, `balloon-gold`, `balloon-rainbow`, and `balloon-snail`. `balloon-snail` is a lilac base with a snail. `balloon-lilac` is that base only, and it is not a gameplay colour. All of them are 512×666, with the same silhouette and the knot tip at (256, 626). They share one anchor, so they swap and overlay with no offset.
+
+Palette: red `#ff4b5c`, blue `#3aa0ff`, yellow `#ffd23a`, green `#3dce5a`, orange `#ff8a2a`, purple `#b06bff`, pink `#ff8ab8`, lilac `#c7a9ee`, knot `#c4843a`, gold knot `#a86a12`.
+
+`balloon-bunch` is a 900×720 cluster of red, yellow, and blue balloons. On tap it splits into three single balloon sprites.
+
+`tough-overlay` and `tough-overlay-dented` are 512×666, with the same anchor, drawn over any colour balloon. The overlay is a brown rim and two plasters. `tough-overlay-dented` adds a dent and cracks after the first tap.
+
+The basket is `basket-back` and `basket-front`, both 600×400, on the same canvas. `banana-pile-1`, `banana-pile-2`, `banana-pile-3`, and `banana-pile-4` are on that same canvas, with 3, 6, 10, and 15 bananas. Draw order is back, pile, front, with no offsets. The basket is shown small beside the monkey, and up to about 300 px wide on the end-of-round card.
+
+`storm-cloud` is 400×300, a grey cloud with a bolt. `lightning-stroke` is 128×384, the zap that hits each balloon.
+
+Art sheet: [`games/monkey-balloons/redesign-v4/balloon-pop-art.png`](balloon-pop-art.png).
+
 ## Twins (match & connect)
 
 Snow scene. Six balloons hover still. The child drags a glowing rope from a balloon to its twin. A twin matches in both colour and shape. The twins tie together and float up. A rope let go on a balloon that is not the twin wiggles back.
